@@ -5,9 +5,9 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 15개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-28.11';
+var SERVER_VER = '2026-12-28.12';
 var DB_KEY = 'DB_ID';
-var CACHE_KEY = 'home_v9';
+var CACHE_KEY = 'home_v10';
 var CACHE_SEC = 60;
 
 var TABS = {
@@ -261,6 +261,7 @@ function seed_() {
       ['전화_목양실', '055-533-2439', ''],
       ['유튜브', 'https://www.youtube.com/@cncc1944', ''],
       ['콘티메이커', 'https://sinchangclaude-blip.github.io/conti/', '찬양 메뉴에서 열려요'],
+      ['밴드', 'https://band.us/band/51590783', '첫 화면의 교회 사진첩 버튼에 쓰여요'],
       ['예배안내', '주일오전예배는 15분 전부터 찬양이 시작됩니다. 월요일 새벽은 자율기도입니다.', '예배 시간 아래에 보여요']
     ],
     '소개': [

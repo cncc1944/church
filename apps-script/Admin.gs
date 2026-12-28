@@ -354,7 +354,7 @@ function clean_(x, v, tab, id) {
   if (x.type === 'choice' && x.opts.indexOf(v) < 0) fail_('bad_value', name);
   if (x.type === 'date') { v = ymd_(v); if (!v) fail_('bad_value', name); }
   if (x.type === 'num' && !/^\d{1,3}$/.test(v)) fail_('bad_value', name);
-  var link = x.type === 'url' || (tab === '설정' && (id === '유튜브' || id === '콘티메이커'));
+  var link = x.type === 'url' || (tab === '설정' && (id === '유튜브' || id === '콘티메이커' || id === '밴드'));
   if (link && !/^https:\/\/[^\s"'<>]+$/.test(v)) fail_('bad_url', name);
   if ((x.type === 'photo' || x.type === 'pdf') && !/^[\w-]{10,80}$/.test(v)) fail_('bad_value', name);
   if (x.type === 'links') {

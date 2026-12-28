@@ -289,6 +289,11 @@
     return (out.length ? planHtml(out) : '<p class="empty">이번 주에 올라온 일정이 없습니다.</p>') + (e.length ? '<p class="meta">' + esc(e.join(', ')) + '입니다.</p>' : '');
   }
 
+  /** 교회 네이버 밴드: 행사 사진첩 */
+  var PHOTOS = '<rect x="4" y="10" width="29" height="25" rx="4"/><path d="M10 5H34A4 4 0 0 1 38 9V28M5 30 13 22 19 27 24 22 32 30"/><circle cx="23" cy="17" r="2.500"/>';
+  function album() {
+    return web(set('밴드')) ? '<a class="paper album" href="' + esc(set('밴드')) + '" target="_blank" rel="noopener"><span><strong>교회 사진첩</strong><small>행사·모임 사진, 네이버 밴드</small></span>' + icon(PHOTOS) + '</a>' : '';
+  }
   function menu(list, cls) {
     return '<nav class="menu ' + (cls || '') + '" aria-label="메뉴">' + list.map(function (m) { return '<a href="' + m[0] + '">' + icon(m[2]) + '<span>' + m[1] + '</span></a>'; }).join('') + '</nav>';
   }
@@ -342,13 +347,13 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0] || news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<div class="hero"><img src="img/hero.jpg?v=22" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<div class="hero"><img src="img/hero.jpg?v=23" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice' + (pin.type === '긴급' ? ' urgent' : '') + '" href="#/news/' + encodeURIComponent(pin.id) + '"><b>' + (pin.type === '긴급' ? '긴급' : '공지') + '</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
         '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
         (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(MORE[0][2]) + '</a>' : '') +
-        (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') +
+        (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') + album() +
         '<section><h2>교회 소식</h2>' + newsList(news.slice(0, 3)) + '<a class="btn line" href="#/news">소식 모두 보기</a></section>' +
         '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[4][2]) + '<strong>처음 오셨나요?</strong><small>예배 시간과 오시는 길</small></a><a href="#/ask">' + icon(MORE[3][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목회자에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
         '<section><h2>교회력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() +
@@ -363,7 +368,7 @@
       }), '이전 말씀', '다음 말씀') + '<button type="button" class="btn" data-share="now">이 말씀 보내기</button>' +
         '<p class="meta">본문은 성경전서 개역한글판(대한성서공회)입니다. 매일의 구절은 Midvash와 OurManna의 공개 자료를 따릅니다.</p>', day(today, true));
     },
-    all: function () { return page('전체 메뉴', menu(MENU.concat(MORE), 'rows'), set('비전')); },
+    all: function () { return page('전체 메뉴', menu(MENU.concat(MORE), 'rows') + album(), set('비전')); },
     calendar: function () { return page('교회력', '<div class="stack calbox" id="cal" data-full="1">' + calHtml(true) + '</div>' + pastor(true)); },
     welcome: function () {
       var info = (data.intro || []).filter(function (i) { return i.type === '새가족 안내'; });
@@ -477,7 +482,7 @@
         return '<section><h2>' + esc(g) + '</h2><ul class="orgs c' + k % 5 + '">' + groups[g].map(function (o) {
           return '<li><a href="#/community/' + encodeURIComponent(o.id) + '"><span class="mono" aria-hidden="true">' + esc(o.name.charAt(0)) + '</span><strong>' + esc(o.name) + '</strong><small>' + (n[o.id] ? '글 ' + n[o.id] + '개' : links(o).length ? '연결 사이트 ' + links(o).length + '곳' : '들어가기') + '</small></a></li>';
         }).join('') + '</ul></section>';
-      }).join(''));
+      }).join('') + album());
     },
     help: function () {
       var g = {}, all = data.helps || [];
