@@ -406,13 +406,13 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0] || news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=28" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=29" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice' + (pin.type === '긴급' ? ' urgent' : '') + '" href="#/news/' + encodeURIComponent(pin.id) + '"><b>' + (pin.type === '긴급' ? '긴급' : '공지') + '</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' + bellHtml() +
         '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
-        (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(MORE[0][2]) + '</a>' : '') +
-        (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') + album() +
+        (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') +
+        '<div class="stack">' + (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(MORE[0][2]) + '</a>' : '') + album() + '</div>' +
         '<section><h2>교회 소식</h2>' + newsList(news.slice(0, 3)) + '<a class="btn line" href="#/news">소식 모두 보기</a></section>' +
         '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[4][2]) + '<strong>처음 오셨나요?</strong><small>예배 시간과 오시는 길</small></a><a href="#/ask">' + icon(MORE[3][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목회자에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
         '<section><h2>교회력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() +
