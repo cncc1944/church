@@ -28,7 +28,7 @@ function video_(id) {
   if (!dbId_()) return { ok: false, error: 'not_ready' };
   var r = videoRows_(SpreadsheetApp.openById(dbId_())).filter(function (x) { return x.id === id; })[0];
   if (!r) return { ok: false, error: 'not_found' };
-  var s = sermonRows_().filter(function (x) { return x.video === id; })[0];
+  var s = sermonRows_().filter(function (x) { return x.video === id && readable_(x); })[0];
   r.sermon = s ? { id: s.id, title: s.title, verse: s.verse } : null;
   return { ok: true, row: r };
 }

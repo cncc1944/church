@@ -5,7 +5,7 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 15개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-28.8';
+var SERVER_VER = '2026-12-28.9';
 var DB_KEY = 'DB_ID';
 var CACHE_KEY = 'home_v7';
 var CACHE_SEC = 60;
@@ -15,7 +15,7 @@ var TABS = {
   '소개': ['소개ID', '구분', '제목', '본문', '사진파일ID', '순서', '표시'],
   '예배': ['예배ID', '예배명', '요일', '시간', '장소', '순서', '표시'],
   '영상': ['영상ID', '제목', '예배ID', '예배일', '썸네일주소', '표시', '가져온시각'],
-  '설교칼럼': ['글ID', '구분', '예배ID', '제목', '성경본문', '설교자', '날짜', '본문', '첨부파일ID', '영상ID', '상태', '수정시각'],
+  '설교칼럼': ['글ID', '구분', '예배ID', '제목', '성경본문', '설교자', '날짜', '본문', '첨부파일ID', '영상ID', '상태', '수정시각', '자료사진'],
   '소식': ['소식ID', '구분', '제목', '본문', '사진파일ID', '행사일', '게시시작일', '게시종료일', '상단고정', '공개범위', '상태', '작성자ID', '작성시각'],
   '주보': ['주보ID', '날짜', '제목', '주일오전', '주일오후', '수요저녁', '교회소식', '상태', '작성자ID', '수정시각'],
   '일정': ['일정ID', '구분', '제목', '날짜', '시간', '장소', '내용', '예배ID', '상태', '작성자ID', '수정시각'],
@@ -141,8 +141,11 @@ function careOn_(ss) {
 /** 설교·칼럼 목록(내용은 빼고)과 한 편 읽기 */
 function sermons_() {
   if (!dbId_()) return { ok: false, error: 'not_ready' };
-  return { ok: true, rows: sermonRows_().map(function (r) { delete r.body; delete r.file; delete r.video; return r; }).slice(0, 500) };
+  return { ok: true, rows: sermonRows_().filter(readable_).map(function (r) { delete r.body; delete r.file; delete r.pics; delete r.video; return r; }).slice(0, 500) };
 }
+
+/** 읽을 원고나 자료가 있는 글만 목록에 보여요. 영상만 있는 예배는 예배 다시보기에 있어요. */
+function readable_(r) { return !!(r.body || r.file || r.pics.length); }
 
 function sermon_(id) {
   if (!dbId_()) return { ok: false, error: 'not_ready' };
@@ -158,7 +161,7 @@ function sermonRows_() {
   videoRows_(ss).forEach(function (v) { auto[v.id] = v.id; if (v.wid && !auto[v.wid + v.date]) auto[v.wid + v.date] = v.id; });
   return rows_(ss, '설교칼럼').map(withId_('글ID')).filter(function (r) { return r['제목'] && r['상태'] === '게시'; }).map(function (r) {
     return { id: r['글ID'], type: r['구분'], worship: names[r['예배ID']] || '', title: r['제목'], verse: r['성경본문'],
-      by: r['설교자'], date: ymd_(r['날짜']), body: r['본문'], file: r['첨부파일ID'],
+      by: r['설교자'], date: ymd_(r['날짜']), body: r['본문'], file: r['첨부파일ID'], pics: String(r['자료사진'] || '').split(',').filter(Boolean),
       video: r['영상ID'] ? auto[r['영상ID']] || '' : r['구분'] === '설교' && auto[r['예배ID'] + ymd_(r['날짜'])] || '' };
   }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
 }

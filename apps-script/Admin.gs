@@ -54,8 +54,9 @@ var FORMS = {
     { k: '설교자', label: '설교자·글쓴이', type: 'text', max: 30 },
     { k: '날짜', type: 'date', req: true, today: true },
     { k: '본문', label: '원고·내용', type: 'long', max: 40000 },
-    { k: '첨부파일ID', label: 'PDF 파일', type: 'pdf' },
-    { k: '영상ID', label: '예배 영상', type: 'video', help: '고르지 않으면 날짜와 예배가 같은 영상을 자동으로 연결합니다.' }] },
+    { k: '자료사진', label: '설교 자료 사진 (JPG)', type: 'photos', max: 40, help: 'PPT는 JPG로 저장해 한꺼번에 고르면 앱에서 한 장씩 넘겨 볼 수 있습니다. 40장까지 올립니다.' },
+    { k: '첨부파일ID', label: '설교 원고 PDF', type: 'pdf' },
+    { k: '영상ID', label: '예배 영상', type: 'video', help: "영상은 '예배 다시보기'에만 나옵니다. 그 영상 아래에 이 글로 가는 버튼이 생깁니다. 고르지 않으면 날짜와 예배가 같은 영상을 찾습니다." }] },
   '영상': { id: '영상ID', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['예배일'], newest: '예배일', noNew: true, fields: [
     { k: '예배ID', label: '예배 구분', type: 'worship', help: "고르지 않으면 '행사·기타'에 보입니다. 제목은 유튜브에서 고쳐 주세요." }] },
   '소개': { id: '소개ID', prefix: 'I', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['구분'], fields: [
@@ -307,6 +308,11 @@ function clean_(x, v, tab, id) {
   var name = x.label || x.k;
   v = String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim();
   if (!v) { if (x.req) fail_('need', name); return ''; }
+  if (x.type === 'photos') {
+    var ids = v.split(/[\s,]+/).filter(Boolean);
+    if (ids.length > x.max || ids.some(function (d) { return !/^[\w-]{10,80}$/.test(d); })) fail_('bad_value', name);
+    return ids.join(',');
+  }
   if (x.max && v.length > x.max) fail_('too_long', name + ' (최대 ' + x.max + '자)');
   if (x.type !== 'long') v = v.replace(/\n/g, ' ');
   if (x.type === 'choice' && x.opts.indexOf(v) < 0) fail_('bad_value', name);
@@ -382,13 +388,14 @@ function folder_() {
 
 /** 공개된 글의 파일만 링크로 볼 수 있게 하고, 숨기거나 바꾼 파일은 다시 비공개로 돌려요. */
 function share_(f, before, after) {
-  var ff = f.fields.filter(function (x) { return x.type === 'photo' || x.type === 'pdf'; })[0];
-  if (!ff) return '';
-  var now = after[ff.k] || '', was = (before && before[ff.k]) || '';
-  var open = after[f.state] === f.on && (!('공개범위' in after) || after['공개범위'] === '전체');
+  var ff = f.fields.filter(function (x) { return x.type === 'photo' || x.type === 'photos' || x.type === 'pdf'; });
+  if (!ff.length) return '';
+  var ids = function (r) { return r ? ff.map(function (x) { return r[x.k] || ''; }).join(',').split(',').filter(Boolean) : []; };
+  var now = ids(after), was = ids(before), live = function (r) { return !!r && r[f.state] === f.on && (!('공개범위' in r) || r['공개범위'] === '전체'); };
+  var open = live(after), same = live(before) === open;
   var warn = '';
-  if (was && was !== now) warn = perm_(was, false) || warn;
-  if (now) warn = perm_(now, open) || warn;
+  was.forEach(function (id) { if (now.indexOf(id) < 0) warn = perm_(id, false) || warn; });
+  now.forEach(function (id) { if (!same || was.indexOf(id) < 0) warn = perm_(id, open) || warn; });
   return warn;
 }
 
@@ -524,9 +531,21 @@ function read_(tab) {
 
 function adminRows_() { return read_('관리자').filter(function (r) { return r['관리자ID']; }); }
 
+/** 첫 줄의 칸 이름. 앱이 바뀌어 새로 생긴 칸은 맨 끝에 붙여요. */
+function head_(sh, tab) {
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  (TABS[tab] || []).forEach(function (k) {
+    if (head.indexOf(k) >= 0) return;
+    if (sh.getMaxColumns() <= head.length) sh.insertColumnAfter(head.length);
+    sh.getRange(1, head.length + 1).setValue(k);
+    head.push(k);
+  });
+  return head;
+}
+
 function writeCells_(tab, row, ch) {
   var sh = sheet_(tab);
-  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  var head = head_(sh, tab);
   Object.keys(ch).forEach(function (k) {
     var c = head.indexOf(k);
     if (c >= 0) sh.getRange(row, c + 1).setNumberFormat('@').setValue(cell_(ch[k]));
@@ -535,7 +554,7 @@ function writeCells_(tab, row, ch) {
 
 function append_(tab, o) {
   var sh = sheet_(tab);
-  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  var head = head_(sh, tab);
   var row = sh.getLastRow() + 1;
   if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 50);
   sh.getRange(row, 1, 1, head.length).setNumberFormat('@').setValues([head.map(function (h) { return cell_(o[h]); })]);

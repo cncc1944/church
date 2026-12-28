@@ -153,7 +153,7 @@
       '<button class="btn" type="submit">저장하기</button></form>', ['#/list/' + encodeURIComponent(tab), '저장하지 않고 목록으로']);
     var form = $('#f');
     form.addEventListener('input', function () { dirty = true; });
-    f.fields.forEach(function (x, i) { if (x.type === 'photo' || x.type === 'pdf') filePart(form, x, 'x' + i); });
+    f.fields.forEach(function (x, i) { if (x.type === 'photo' || x.type === 'pdf') filePart(form, x, 'x' + i); if (x.type === 'photos') picsPart(form, x, 'x' + i); });
     submit(function (v) {
       var row = {}; f.fields.forEach(function (x, i) { row[x.k] = v['x' + i] || ''; });
       var risky = (tab === '주보' || tab === '소식') && CAREFUL.exec(Object.keys(row).map(function (k) { return row[k]; }).join('\n'));
@@ -174,6 +174,7 @@
       return '<label><input type="radio" name="' + n + '" value="' + esc(o) + '"' + (o === v ? ' checked' : '') + '>' + esc(o) + '</label>'; }).join('') + '</div>' + h + '</fieldset>';
     if (x.type === 'photo' || x.type === 'pdf') return '<div class="field"><label for="' + n + '-f">' + esc(label) + '</label><input type="hidden" name="' + n + '" value="' + esc(v) + '"><p class="meta" id="' + n + '-s" role="status">' +
       (v ? '올린 파일이 있습니다.' : '올린 파일이 없습니다.') + '</p><input id="' + n + '-f" type="file" accept="' + (x.type === 'pdf' ? 'application/pdf' : 'image/*') + '"><button class="btn danger" type="button" id="' + n + '-d"' + (v ? '' : ' hidden') + '>파일 빼기</button></div>';
+    if (x.type === 'photos') return '<div class="field"><label for="' + n + '-f">' + esc(label) + '</label><input type="hidden" name="' + n + '" value="' + esc(v) + '"><p class="meta" id="' + n + '-s" role="status"></p><ol class="pics" id="' + n + '-l"></ol><input id="' + n + '-f" type="file" multiple accept="image/*"' + d + '>' + h + '</div>';
     var box = x.type === 'long' ? '<textarea ' + a + '>' + esc(v) + '</textarea>' :
       x.type === 'worship' ? '<select ' + a + '><option value="">고르지 않음</option>' + S.worship.map(function (w) { return '<option value="' + esc(w.id) + '"' + (w.id === v ? ' selected' : '') + '>' + esc(w.name) + '</option>'; }).join('') + '</select>' :
       x.type === 'video' ? '<select ' + a + '><option value="">자동으로 연결</option>' + (v && !S.videos.some(function (w) { return w.id === v; }) ? '<option value="' + esc(v) + '" selected>지금 연결된 영상</option>' : '') + S.videos.map(function (w) { return '<option value="' + esc(w.id) + '"' + (w.id === v ? ' selected' : '') + '>' + esc(w.name) + '</option>'; }).join('') + '</select>' :
@@ -194,6 +195,32 @@
         .catch(function (e) { pick.value = ''; stat.textContent = '파일을 올리지 못했습니다.'; if (!S.token) login(); err(e); })
         .then(function () { if (form.isConnected) busy(form, false); });
     };
+  }
+  /* 여러 장: 파일 이름 순서대로 한 장씩 올려요 */
+  function picsPart(form, x, n) {
+    var pick = $('#' + n + '-f'), stat = $('#' + n + '-s'), box = $('#' + n + '-l'), hid = form.elements[n];
+    var ids = function () { return hid.value.split(',').filter(Boolean); };
+    function draw(msg) {
+      var a = ids();
+      box.innerHTML = a.map(function (id, i) { return '<li>' + (i + 1) + '번째 <button class="btn danger" type="button" data-i="' + i + '">' + (i + 1) + '번째 사진 빼기</button></li>'; }).join('');
+      stat.textContent = msg || (a.length ? a.length + '장이 올라가 있습니다.' : '올린 사진이 없습니다.');
+    }
+    box.onclick = function (e) { var b = e.target.closest('[data-i]'); if (!b) return; var a = ids(); a.splice(+b.dataset.i, 1); hid.value = a.join(','); dirty = true; draw("'저장하기'를 누르면 사진이 빠집니다."); };
+    pick.onchange = function () {
+      var list = Array.prototype.slice.call(pick.files).sort(function (a, b) { return a.name.localeCompare(b.name, 'ko', { numeric: true }); }), k = 0;
+      if (!list.length) return;
+      if (ids().length + list.length > x.max) { pick.value = ''; return draw(x.max + '장까지 올릴 수 있습니다.'); }
+      busy(form, true, '사진을 올리고 있습니다'); dirty = true;
+      (function next() {
+        if (k === list.length) return Promise.resolve();
+        stat.textContent = list.length + '장 가운데 ' + (k + 1) + '번째를 올리고 있습니다.';
+        return shrink(list[k]).then(base64).then(function (data) { return api('upload', { kind: 'photo', name: list[k].name, data: data }); })
+          .then(function (d) { hid.value = ids().concat(d.id).join(','); k++; return next(); });
+      })().then(function () { draw(k + "장을 올렸습니다. '저장하기'를 눌러야 앱에 나타납니다."); })
+        .catch(function (e) { draw(k + '장까지 올리고 멈췄습니다. 나머지를 다시 골라 주세요.'); if (!S.token) login(); err(e); })
+        .then(function () { pick.value = ''; if (form.isConnected) busy(form, false); });
+    };
+    draw();
   }
   /* 사진은 1600px로 줄여요. 이 과정에서 촬영 위치 정보도 지워져요. */
   function shrink(file) {

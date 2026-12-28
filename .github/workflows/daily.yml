@@ -1,0 +1,39 @@
+# 매일 오늘의 말씀과 추천 찬양을 받아 daily 폴더에 넣어요. 비밀 열쇠는 쓰지 않아요.
+name: 오늘의 말씀과 추천 찬양
+
+on:
+  schedule:
+    - cron: '17 1 * * *'   # 한국 시간 오전 10:17 (내일 것을 미리 받아요)
+    - cron: '17 9 * * *'   # 한국 시간 오후 6:17 (빠진 것이 있으면 다시 받아요)
+  push:
+    branches: [main]
+    paths: ['daily/make.py', '.github/workflows/daily.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 daily/make.py
+      - name: 바뀐 것이 있으면 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add daily
+          if git diff --cached --quiet; then echo "바뀐 것이 없어요."; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "오늘의 말씀과 추천 찬양 새로 받음"
+          git pull --rebase origin main
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "화면 새로 만들기는 자동으로 됩니다."
