@@ -401,7 +401,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=36" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=37" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
@@ -625,7 +625,7 @@
   }
   /* ---------- 사영리 ----------
      영상은 한국CCC 공식 채널의 것을 그대로 불러와요. 그림 네 장과 설명은 우리 앱에서 새로 만들었어요. */
-  var GOSPEL = 'UqhXlxiLrDU';
+  var GOSPEL = 'UqhXlxiLrDU', BY = '영상: 한국대학생선교회(CCC) 공식 유튜브';
   var LAWS = [
     ['하나님은 당신을\n사랑하십니다', '하나님은 우리를 사랑으로 지으셨고, 함께 살며 참된 기쁨을 누리기를 바라십니다.', '하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라', '요한복음 3:16', '빛이 비치는 땅에 한 사람이 서 있는 그림'],
     ['죄가 그 사이를\n갈라놓았습니다', '사람은 하나님을 떠나 제 뜻대로 살다가 그 사랑을 잃어버렸습니다. 착한 일이나 노력만으로는 이 틈을 건널 수 없습니다.', '모든 사람이 죄를 범하였으매 하나님의 영광에 이르지 못하더니', '로마서 3:23', '땅이 갈라져 사람과 빛이 멀어진 그림'],
@@ -646,13 +646,12 @@
       deck(LAWS.map(function (l, i) {
         return '<article class="slide dark law">' + scene(i + 1, l[4]) + '<div><h2>' + l[0] + '</h2><p>' + l[1] + '</p><blockquote>' + l[2] + '<cite>' + l[3] + '</cite></blockquote></div></article>';
       })) + '<p class="meta">성경 본문은 성경전서 개역한글판(대한성서공회)입니다.</p><h3>영상으로 보는 사영리</h3>' +
-      '<div id="gfilm"><button type="button" class="film" data-play><span class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + GOSPEL + '/mqdefault.jpg"><svg aria-hidden="true" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="rgba(12,24,44,.62)" stroke="#fff" stroke-width="2"/><path d="M25 19 42 30 25 41Z" fill="#fff"/></svg></span><strong>사영리에 대하여 들어 보셨습니까?</strong><small>모래 그림 애니메이션, 약 7분</small></button></div>' +
-      '<p class="meta">영상: 한국대학생선교회(CCC) 공식 유튜브</p></section>';
+      '<div id="gfilm"><button type="button" class="film" data-play aria-label="사영리 영상 보기. ' + BY + '"><span class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + GOSPEL + '/mqdefault.jpg"><svg aria-hidden="true" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="rgba(12,24,44,.62)" stroke="#fff" stroke-width="2"/><path d="M25 19 42 30 25 41Z" fill="#fff"/></svg></span><small class="by">' + BY + '</small></button></div></section>';
   }
   app.addEventListener('click', function (e) {
     if (!e.target.closest('[data-play]')) return;
     var b = document.getElementById('gfilm');
-    b.innerHTML = player(GOSPEL, '사영리에 대하여 들어 보셨습니까?').replace('?rel=0', '?autoplay=1&rel=0');
+    b.innerHTML = player(GOSPEL, '사영리에 대하여 들어 보셨습니까?').replace('?rel=0', '?autoplay=1&rel=0') + '<p class="meta">' + BY + '</p>';
   });
   /** 오늘의 추천 찬양: 채널마다 한 곡씩, 날마다 다른 곡 */
   var songTurn = 0;
