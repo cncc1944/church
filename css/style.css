@@ -145,7 +145,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .fs svg{width:1.3rem;height:1.3rem}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=26) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=27) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
@@ -290,10 +290,10 @@ html.big .hero{padding-bottom:6.2rem}
 .dt::before,.dt::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(255,213,155,.6))}
 .dt::after{transform:scaleX(-1)}
 .lines{display:grid;place-items:center;min-height:3.3rem;width:100%}
-.flow{display:block;max-width:15em;font-size:1.12rem;font-weight:600;line-height:1.45;text-wrap:balance;text-shadow:0 1px 6px rgba(5,14,40,.6);animation:mist 6.5s linear forwards}
+.flow{display:block;max-width:15em;font-size:1.12rem;font-weight:600;line-height:1.45;text-wrap:balance;text-shadow:0 1px 6px rgba(5,14,40,.6);animation:mist 7s ease-in-out forwards}
 .drift small{font-size:.85rem;color:#DCE6F8}
 .still-word .flow{animation:none;font-size:1rem;max-width:none}
-@keyframes mist{0%{opacity:0;filter:blur(7px);transform:translateX(1.6rem)}16%{opacity:1;filter:blur(0)}82%{opacity:1;filter:blur(0)}100%{opacity:0;filter:blur(7px);transform:translateX(-1.6rem)}}
+@keyframes mist{0%{opacity:0}22%{opacity:1}78%{opacity:1}100%{opacity:0}}
 .verse{margin:0;padding:1.6rem 1.2rem;border-radius:24px;background:linear-gradient(170deg,#142A57,#3C62A8 62%,#E7A45C);color:#fff;text-align:center}
 .verse blockquote{margin:0;font-size:1.4rem;font-weight:600;line-height:1.6;text-wrap:balance}
 .verse figcaption{margin-top:.9rem;font-weight:600;color:#FFE9CB;text-shadow:0 1px 6px rgba(10,20,50,.6)}

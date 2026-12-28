@@ -266,7 +266,7 @@
     if (!w) return '';
     return '<a class="drift" id="drift" href="#/word" aria-label="' + esc('한 줄 말씀 묵상. ' + w.text + ' ' + w.ref + (w.line ? '. 한 줄 묵상. ' + w.line : '')) + '"><b class="dt" aria-hidden="true">한 줄 말씀 묵상</b><span class="lines" aria-hidden="true"><span class="flow"></span></span><small aria-hidden="true"></small></a>';
   }
-  /** 한 토막이 안개처럼 떠올라 흘러가면 다음 토막이 나와요 */
+  /** 한 토막이 제자리에서 서서히 나타났다 사라지면 다음 토막이 나와요 */
   function flow() {
     var box = document.getElementById('drift'), w = wordOf(iso(korea()));
     if (!box || !w) return;
@@ -406,7 +406,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0] || news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<div class="hero"><img src="img/hero.jpg?v=26" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<div class="hero"><img src="img/hero.jpg?v=27" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice' + (pin.type === '긴급' ? ' urgent' : '') + '" href="#/news/' + encodeURIComponent(pin.id) + '"><b>' + (pin.type === '긴급' ? '긴급' : '공지') + '</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' + bellHtml() +
