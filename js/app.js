@@ -401,7 +401,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=35" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=36" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
@@ -429,10 +429,10 @@
       var info = (data.intro || []).filter(function (i) { return i.type === '새가족 안내'; });
       return page('처음 오셨나요?', gospel() +
         '<section><h2>예배 시간 안내</h2>' + times(data.worship || [], true) + '</section>' +
-        '<section><h2>오시는 길</h2>' + place() + '</section>' +
         info.map(function (i) { return '<section><h2>' + esc(i.title) + '</h2><div class="card">' + photo(i.photo, i.title) + '<p class="body">' + esc(i.body) + '</p></div></section>'; }).join('') +
         '<p class="hello">예배 시간에 맞춰 편하게 오시면 됩니다. 궁금한 점은 사무실로 전화해 주세요.</p>' +
-        '<a class="btn" href="' + esc(tel(set('전화_사무실'))) + '">' + icon(PHONE) + '<span class="tel">사무실 ' + esc(set('전화_사무실')) + '</span>' + '</a>');
+        '<a class="btn" href="' + esc(tel(set('전화_사무실'))) + '">' + icon(PHONE) + '<span class="tel">사무실 ' + esc(set('전화_사무실')) + '</span>' + '</a>' +
+        '<section><h2>오시는 길</h2>' + place() + '</section>');
     },
     bulletin: function (id) {
       var one = id || (data.bulletin && data.bulletin.id);
