@@ -81,6 +81,8 @@
     ['#/welcome', '처음 오셨나요? <small>(예배 시간 안내)</small>', '<path d="M8 38V6H28V38M4 38H38M28 12H33V38M22 21V24"/>']
   ];
   var PAPER = '<rect x="8" y="4" width="26" height="34" rx="3"/><path d="M14 13H28M14 20H28M14 27H22"/>';
+  // 넓은 화면의 왼쪽 메뉴에만 더 보이는 것
+  var WIDE = [['community', '#/community', '기관', MENU[5][2]], ['word', '#/word', '말씀', MORE[0][2]], ['calendar', '#/calendar', '교회력', MORE[1][2]], ['bulletins', '#/bulletins', '주보', PAPER], ['ask', '#/ask', '기도·심방', MORE[2][2]]];
   var NAV = [['home', '#/', '처음', MENU[0][2]], ['video', '#/video', '예배', MENU[1][2]], ['sermon', '#/sermon', '설교', MENU[2][2]], ['praise', '#/praise', '찬양', MENU[3][2]], ['news', '#/news', '소식', MENU[4][2]], ['all', '#/all', '전체', '<path d="M6 11H36M6 21H36M6 31H36"/>']];
 
   /* ---------- 날짜와 다음 예배 (항상 한국 시간) ---------- */
@@ -394,7 +396,7 @@
   };
   function page(title, html, sub) {
     var text = sub === undefined ? (location.hash.split('/').length < 3 ? SUB[cur] : '') : sub;
-    return '<div class="banner b-' + cur + (title.length > 14 ? ' long' : '') + '"><h1>' + esc(title) + '</h1>' + (text ? '<p>' + esc(text) + '</p>' : '') + '</div><div class="wrap sheet page">' + offline() + html + '</div>';
+    return '<div class="banner b-' + cur + (title.length > 14 ? ' long' : '') + '"><h1>' + esc(title) + '</h1>' + (text ? '<p>' + esc(text) + '</p>' : '') + '</div><div class="wrap sheet page p-' + cur + '">' + offline() + html + '</div>';
   }
 
   /* ---------- 화면 ---------- */
@@ -403,17 +405,17 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=45" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
-        '<div class="wrap sheet"><div class="stack">' + offline() +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=46" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+        '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
-        menu(MENU) + '</div>' +
+        menu(MENU) + '</div><div class="cols"><div class="col">' +
         '<section><h2>교회 소식</h2>' + newsList(news.slice(0, 3)) + '<a class="btn line" href="#/news">소식 모두 보기</a></section>' +
         (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') +
-        '<div class="stack">' + (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(PAPER) + '</a>' : '') + album() + '</div>' +
+        '<div class="stack">' + (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(PAPER) + '</a>' : '') + album() + '</div></div><div class="col side-b">' +
         '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
-        '<section><h2>교회력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() +
+        '<section><h2>교회력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() + '</div><div class="col last">' +
         '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[4][2]) + '<strong>처음 오셨나요?</strong><small>사영리, 예배 시간 안내</small></a><a href="#/ask">' + icon(MORE[2][2]) + '<strong>기도·심방 부탁</strong><small>' + '담임 목회자만 볼 수 있습니다' + '</small></a></div></section>' +
-        contact() + '</div>';
+        contact() + '</div></div></div>';
     },
     word: function () {
       var list = verses(), today = iso(korea());
@@ -645,7 +647,7 @@
   ];
   function scene(n, alt) {
     var man = '<g class="man"><circle cx="0" cy="-31" r="7"/><path d="M-8 0V-13a8 9 0 0 1 16 0V0Z"/></g>';
-    return '<svg class="scene s' + n + '" role="img" aria-label="' + alt + '" viewBox="0 0 320 170"><defs><linearGradient id="sk' + n + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17306A"/><stop offset=".62" stop-color="#6F8CC6"/><stop offset="1" stop-color="#FFC27A"/></linearGradient><radialGradient id="gl' + n + '"><stop offset="0" stop-color="#FFF6DC"/><stop offset=".35" stop-color="#FFDf9A" stop-opacity=".85"/><stop offset="1" stop-color="#FFC878" stop-opacity="0"/></radialGradient></defs>' +
+    return '<svg preserveAspectRatio="xMidYMid slice" class="scene s' + n + '" role="img" aria-label="' + alt + '" viewBox="0 0 320 170"><defs><linearGradient id="sk' + n + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17306A"/><stop offset=".62" stop-color="#6F8CC6"/><stop offset="1" stop-color="#FFC27A"/></linearGradient><radialGradient id="gl' + n + '"><stop offset="0" stop-color="#FFF6DC"/><stop offset=".35" stop-color="#FFDf9A" stop-opacity=".85"/><stop offset="1" stop-color="#FFC878" stop-opacity="0"/></radialGradient></defs>' +
       '<rect width="320" height="170" fill="url(#sk' + n + ')"/><g class="sun"><circle cx="262" cy="72" r="70" fill="url(#gl' + n + ')"/><circle cx="262" cy="72" r="17" fill="#FFF8E6"/></g>' +
       (n === 1 ? '<path class="land" d="M0 120H320V170H0Z"/>' : '<path class="land l" d="M0 120H112L104 145 110 170H0Z"/><path class="land r" d="M208 120H320V170H212L218 146Z"/>') +
       (n > 2 ? '<g class="cross"><path d="M98 113H222V123H98Z"/><path d="M155 66H165V123H155ZM139 80H181V90H139Z"/></g>' : '') +
@@ -1092,7 +1094,7 @@
     loadDaily();
     if (name === 'home') flow();
     document.body.classList.toggle('home', name === 'home');
-    document.getElementById('nav').innerHTML = NAV.map(function (n) { return '<a href="' + n[1] + '"' + (n[0] === ({ wed: 'sermon', song: 'praise', post: 'community' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
+    document.getElementById('nav').innerHTML = NAV.slice(0, 5).concat(WIDE, NAV.slice(5)).map(function (n) { return '<a href="' + n[1] + '"' + (WIDE.indexOf(n) < 0 ? '' : ' class="more"') + (n[0] === ({ wed: 'sermon', song: 'praise', post: 'community', bulletin: 'bulletins' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
     var h = app.querySelector('h1');
     document.title = (h && name !== 'home' ? h.textContent + ' - ' : '') + set('교회이름');
     document.getElementById('denom').textContent = set('교단');
