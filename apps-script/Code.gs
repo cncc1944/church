@@ -2,12 +2,12 @@
  * 창녕중앙교회 웹앱 서버 (Google Apps Script)
  *
  * 처음 한 번: 편집기 위쪽에서 함수 'setup'을 고르고 [실행] → 교회 계정으로 권한 허용
- *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 14개와 기본 내용이 들어가요.
+ *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 15개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-28.7';
+var SERVER_VER = '2026-12-28.8';
 var DB_KEY = 'DB_ID';
-var CACHE_KEY = 'home_v6';
+var CACHE_KEY = 'home_v7';
 var CACHE_SEC = 60;
 
 var TABS = {
@@ -19,6 +19,7 @@ var TABS = {
   '소식': ['소식ID', '구분', '제목', '본문', '사진파일ID', '행사일', '게시시작일', '게시종료일', '상단고정', '공개범위', '상태', '작성자ID', '작성시각'],
   '주보': ['주보ID', '날짜', '제목', '주일오전', '주일오후', '수요저녁', '교회소식', '상태', '작성자ID', '수정시각'],
   '일정': ['일정ID', '구분', '제목', '날짜', '시간', '장소', '내용', '예배ID', '상태', '작성자ID', '수정시각'],
+  '묵상': ['묵상ID', '날짜', '한줄묵상', '말씀', '출처', '상태', '작성자ID', '수정시각'],
   '부탁': ['부탁ID', '구분', '이름', '연락처', '내용', '처리', '받은시각', '마친시각'],
   '기관': ['기관ID', '묶음', '기관명', '소개', '웹앱주소', '담당자', '순서', '표시'],
   '게시글': ['글ID', '기관ID', '제목', '본문', '작성자이름', '글비밀번호해시', '사진파일ID', '공개범위', '상단고정', '상태', '작성시각', '수정시각'],
@@ -84,6 +85,7 @@ function home_() {
     }),
     events: events_(ss),
     bulletin: bulletinRows_(ss).slice(0, 1).map(function (b) { return { id: b.id, date: b.date, title: b.title }; })[0] || null,
+    words: words_(ss),
     ask: careOn_(ss),
     orgs: rows_(ss, '기관').filter(shown_).sort(byOrder_).map(function (r) {
       return { id: r['기관ID'], group: r['묶음'], name: r['기관명'], intro: r['소개'], url: r['웹앱주소'] };
@@ -101,6 +103,15 @@ function events_(ss) {
     return { id: r['일정ID'], type: r['구분'], title: r['제목'], date: ymd_(r['날짜']), time: r['시간'], place: r['장소'], body: r['내용'], wid: r['예배ID'], on: r['상태'] === '게시' };
   }).filter(function (r) { var ok = r.on && r.title && r.date >= start && r.date <= end; delete r.on; return ok; })
     .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+}
+
+/** 지난 여섯 날부터 이틀 뒤까지의 한 줄 묵상 */
+function words_(ss) {
+  var day = function (n) { return Utilities.formatDate(new Date(Date.now() + n * 24 * 3600 * 1000), 'Asia/Seoul', 'yyyy-MM-dd'); };
+  var from = day(-6), to = day(2);
+  return rows_(ss, '묵상').filter(function (r) { var d = ymd_(r['날짜']); return r['상태'] === '게시' && d >= from && d <= to; }).map(function (r) {
+    return { date: ymd_(r['날짜']), line: r['한줄묵상'], text: r['말씀'], ref: r['출처'] };
+  });
 }
 
 /** 주보 */

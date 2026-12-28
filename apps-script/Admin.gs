@@ -41,6 +41,11 @@ var FORMS = {
     { k: '장소', type: 'text', max: 30 },
     { k: '내용', type: 'long', max: 1000 },
     { k: '예배ID', label: '쉬는 예배', type: 'worship', help: "'예배 쉼'일 때만 고릅니다. 그날 그 예배가 일정에서 빠집니다." }] },
+  '묵상': { id: '묵상ID', prefix: 'M', state: '상태', on: '게시', off: '숨김', title: '날짜', sub: ['한줄묵상', '출처'], newest: '날짜', fields: [
+    { k: '날짜', type: 'date', req: true, today: true },
+    { k: '한줄묵상', label: '한 줄 묵상', type: 'long', max: 150, help: '그날 첫 화면에서 말씀에 이어 흘러갑니다.' },
+    { k: '말씀', label: '성경 말씀', type: 'long', max: 250, help: '비우면 그날의 말씀이 자동으로 나옵니다. 직접 적을 때는 저작권 허가가 필요 없는 개역한글판으로 적어 주세요.' },
+    { k: '출처', label: '성경 장절', type: 'text', max: 40, help: '예: 시편 23:1' }] },
   '설교칼럼': { id: '글ID', prefix: 'S', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['구분', '날짜'], newest: '날짜', fields: [
     { k: '구분', type: 'choice', opts: ['설교', '칼럼'], req: true },
     { k: '예배ID', label: '예배', type: 'worship' },
@@ -251,6 +256,8 @@ function save_(q, me) {
     row[x.k] = clean_(x, input[x.k], q.tab, q.id);
   });
   if (row['게시종료일'] && row['게시종료일'] < row['게시시작일']) fail_('bad_period');
+  if (q.tab === '묵상' && !row['한줄묵상'] && !row['말씀']) fail_('need', '한 줄 묵상');
+  if (q.tab === '묵상' && row['말씀'] && !row['출처']) fail_('need', '성경 장절');
   if (q.tab === '일정' && row['구분'] !== '예배 쉼') row['예배ID'] = '';
   if (q.tab === '일정' && row['구분'] === '예배 쉼' && !row['예배ID']) fail_('need', '쉬는 예배');
   if (q.tab === '부탁') row['마친시각'] = row['처리'] === '마침' ? now_() : '';

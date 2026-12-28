@@ -75,7 +75,8 @@
 
   var MORE = [
     ['#/bulletin', '주보', '<rect x="8" y="4" width="26" height="34" rx="3"/><path d="M14 13H28M14 20H28M14 27H22"/>'],
-    ['#/calendar', '교회 달력', '<rect x="4" y="8" width="34" height="30" rx="4"/><path d="M4 17H38M13 4V11M29 4V11"/>'],
+    ['#/word', '오늘의 말씀', '<path d="M21 4V11M9 9 13 14M33 9 29 14M4 27H38M10 27A11 11 0 0 1 32 27M12 34H30"/>'],
+    ['#/calendar', '교회력', '<rect x="4" y="8" width="34" height="30" rx="4"/><path d="M4 17H38M13 4V11M29 4V11"/>'],
     ['#/ask', '기도·심방 부탁', '<path d="M21 36C8 27 4 21 4 15A8.500 8.500 0 0 1 21 12 8.500 8.500 0 0 1 38 15C38 21 34 27 21 36Z"/>'],
     ['#/welcome', '처음 오셨나요?', '<path d="M8 38V6H28V38M4 38H38M28 12H33V38M22 21V24"/>']
   ];
@@ -135,7 +136,7 @@
       }).join('') + '</ul></li>';
     }).join('') + '</ol>';
   }
-  /* ---------- 교회 달력 ---------- */
+  /* ---------- 교회력 ---------- */
   /** 그날의 절기. 관리자가 같은 이름의 절기를 올린 해에는 올린 날짜를 따라요. */
   function feasts(date) {
     var Y = window.CHURCH_YEAR; if (!Y) return [];
@@ -210,6 +211,43 @@
     if (!b.dataset.m && k && k.getBoundingClientRect().top > window.innerHeight - 180) k.scrollIntoView({ block: 'center', behavior: 'smooth' });
   });
 
+  /* ---------- 오늘의 말씀 ---------- */
+  function wordOf(date) {
+    var W = window.CHURCH_WORDS, Y = window.CHURCH_YEAR, mine = (data.words || []).filter(function (w) { return w.date === date; })[0] || {}, v = null;
+    if (W && Y) {
+      var n = Math.round(Date.parse(date + 'T00:00:00Z') / 864e5), y = Y.year(+date.slice(0, 4)), s = Y.season(date)[0];
+      var from = function (name) { var f = y.filter(function (x) { return x.name === name; })[0]; return f ? n - Math.round(Date.parse(f.date + 'T00:00:00Z') / 864e5) : -1; };
+      var key = { '대림절': 'advent', '성탄절기': 'xmas', '사순절': 'lent', '고난주간': 'holy' }[s] || 'all', a = from('부활주일'), b = from('성령강림주일'), c = from('추수감사주일'), d = from('맥추감사주일');
+      if (a >= 0 && a < 20) key = 'easter'; else if (b >= 0 && b < 14) key = 'spirit'; else if (c >= 0 && c < 7 || d >= 0 && d < 7) key = 'thanks';
+      v = W[key][key === 'all' ? n * 97 % W.all.length : n % W[key].length];
+    }
+    if (mine.text) v = [mine.text, mine.ref];
+    return v || mine.line ? { date: date, text: v ? v[0] : '', ref: v ? v[1] : '', line: mine.line || '' } : null;
+  }
+  /** 말씀을 두 줄에 들어갈 만큼씩 나눠요 */
+  function pieces(t) {
+    var out = [], cur = '', max = 26, n = Math.ceil(t.length / max), want = Math.ceil(t.length / n);
+    t.split(/\s+/).forEach(function (w) { if (cur && (cur + ' ' + w).length > want + 3) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; });
+    if (cur) out.push(cur);
+    return out;
+  }
+  function drift() {
+    var w = wordOf(iso(korea()));
+    if (!w) return '';
+    return '<a class="drift" id="drift" href="#/word" aria-label="' + esc('오늘의 말씀. ' + w.text + ' ' + w.ref + (w.line ? '. 한 줄 묵상. ' + w.line : '')) + '"><span class="flow" aria-hidden="true"></span><small aria-hidden="true"></small></a>';
+  }
+  /** 한 토막이 안개처럼 떠올라 흘러가면 다음 토막이 나와요 */
+  function flow() {
+    var box = document.getElementById('drift'), w = wordOf(iso(korea()));
+    if (!box || !w) return;
+    var span = box.firstChild, ref = box.lastChild, i = 0;
+    var list = pieces(w.text).map(function (t) { return [t, w.ref]; }).concat(w.line ? pieces(w.line).map(function (t) { return [t, '한 줄 묵상']; }) : []);
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { span.textContent = w.line || w.text; ref.textContent = w.line ? '한 줄 묵상' : w.ref; box.classList.add('still-word'); return; }
+    function next() { span.textContent = list[i][0]; ref.textContent = list[i][1]; i = (i + 1) % list.length; span.style.animation = 'none'; void span.offsetWidth; span.style.animation = ''; }
+    span.addEventListener('animationend', next);
+    next();
+  }
+
   function week() {
     var out = [];
     for (var n = 0; n < 7; n++) {
@@ -254,11 +292,13 @@
   function contact() {
     return '<div class="two"><a class="btn" href="' + esc(tel(set('전화_사무실'))) + '">' + icon(PHONE) + '전화하기</a>' + out(mapUrl(), '오시는 길', '', PIN) + '</div>';
   }
+  /** 길 이름과 번호가 떨어져 줄이 바뀌지 않게 묶어요 */
+  function addr() { return set('주소').replace(/\s+(\d[\d-]*)$/, '\u00a0$1'); }
   function place() {
-    return '<div class="place">' + icon(PIN) + '<p><strong>' + esc(set('주소')) + '</strong><small>우편번호 ' + esc(set('우편번호')) + '</small></p></div>' + out(mapUrl(), '네이버 지도에서 보기');
+    return '<div class="place">' + icon(PIN) + '<p><strong>' + esc(addr()) + '</strong><small>우편번호 ' + esc(set('우편번호')) + '</small></p></div>' + out(mapUrl(), '네이버 지도에서 보기');
   }
   var cur = 'home', SUB = {
-    intro: '', video: '지난 예배를 다시 드릴 수 있습니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
+    intro: '', wed: '수요예배 강해 자료', video: '지난 예배를 다시 드릴 수 있습니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
     community: '함께 모이고 섬기는 기관들', calendar: '절기와 예배, 모임', bulletin: '예배 순서와 교회 소식', ask: '함께 기도하겠습니다', welcome: '반갑습니다', all: ''
   };
   function page(title, html, sub) {
@@ -272,20 +312,31 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<div class="hero"><img src="img/hero.jpg?v=13" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div></div>' +
+      return '<div class="hero"><img src="img/hero.jpg?v=15" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice" href="#/news/' + encodeURIComponent(pin.id) + '"><b>공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
-        '<section><h2>이번 주 일정</h2>' + week() + '<a class="btn line" href="#/calendar">달력으로 보기</a></section>' +
+        '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
         (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(MORE[0][2]) + '</a>' : '') +
         (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') +
         '<section><h2>교회 소식</h2>' + newsList(news.slice(0, 3)) + '<a class="btn line" href="#/news">소식 모두 보기</a></section>' +
-        '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[3][2]) + '<strong>처음 오셨나요?</strong><small>예배 시간과 오시는 길</small></a><a href="#/ask">' + icon(MORE[2][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목양 담당에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
-        '<section><h2>교회 달력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() +
+        '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[4][2]) + '<strong>처음 오셨나요?</strong><small>예배 시간과 오시는 길</small></a><a href="#/ask">' + icon(MORE[3][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목양 담당에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
+        '<section><h2>교회력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() +
         '<section><h2>예배 시간</h2>' + times(data.worship || [], true) + contact() + '</section></div>';
     },
+    word: function () {
+      var t = korea(), days = [];
+      for (var i = 0; i < 7; i++) { var w = wordOf(iso(korea(-i))); if (w) days.push(w); }
+      var w0 = days.shift();
+      if (!w0) return page('오늘의 말씀', '<p class="empty">말씀을 불러오지 못했습니다.</p>');
+      return page('오늘의 말씀', '<figure class="verse"><blockquote>' + esc(w0.text) + '</blockquote><figcaption>' + esc(w0.ref) + '</figcaption></figure>' +
+        (w0.line ? '<section class="card line-word"><h2>한 줄 묵상</h2><p class="body">' + esc(w0.line) + '</p></section>' : '') +
+        '<button type="button" class="btn" data-share="' + esc((w0.text ? w0.text + '\n' + w0.ref : '') + (w0.line ? '\n\n' + w0.line : '')) + '">가족과 이웃에게 보내기</button>' +
+        '<section><h2>지난 말씀</h2><ul class="list">' + days.map(function (w) { return '<li><div class="row"><strong>' + esc(w.text) + '</strong><small>' + esc([w.ref, day(w.date)].filter(Boolean).join(', ')) + '</small>' + (w.line ? '<small>' + esc(w.line) + '</small>' : '') + '</div></li>'; }).join('') + '</ul></section>' +
+        '<p class="meta">성경전서 개역한글판, 대한성서공회</p>', day(iso(t), true));
+    },
     all: function () { return page('전체 메뉴', menu(MENU.concat(MORE), 'rows'), set('비전')); },
-    calendar: function () { return page('교회 달력', '<div class="stack calbox" id="cal" data-full="1">' + calHtml(true) + '</div>' + pastor(true)); },
+    calendar: function () { return page('교회력', '<div class="stack calbox" id="cal" data-full="1">' + calHtml(true) + '</div>' + pastor(true)); },
     welcome: function () {
       var info = (data.intro || []).filter(function (i) { return i.type === '새가족 안내'; });
       return page('처음 오셨나요?', '<p class="hello">예배 시간에 맞춰 편하게 오시면 됩니다. 궁금한 점은 사무실로 전화해 주세요.</p>' +
@@ -359,9 +410,16 @@
     },
     sermon: function (id) {
       if (id) return sermonOne(id);
-      if (!sermons) { loadSermons(); return page('설교·칼럼', '<p class="empty">' + (sermonFail ? '목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' : '목록을 불러오고 있습니다.') + '</p>'); }
-      if (!sermons.length) return page('설교·칼럼', '<p class="empty">아직 올라온 설교나 칼럼이 없습니다.</p>');
-      return page('설교·칼럼', '<label class="stack" for="q"><strong>제목, 성경 본문, 날짜로 찾기</strong><input id="q" type="search" autocomplete="off" value="' + esc(query) + '"></label><div id="found" aria-live="polite">' + found() + '</div>');
+      loadWed();
+      var top = wed && wed.length ? '<section><h2>수요성경강해 자료</h2>' + wedList(wed.slice(0, 3)) + (wed.length > 3 ? '<a class="btn line" href="#/wed">수요강해 자료 모두 보기</a>' : '') + '</section>' : '';
+      if (!sermons) { loadSermons(); return page('설교·칼럼', top + '<p class="empty">' + (sermonFail ? '목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' : '목록을 불러오고 있습니다.') + '</p>'); }
+      if (!sermons.length) return page('설교·칼럼', top + '<p class="empty">아직 올라온 설교나 칼럼이 없습니다.</p>');
+      return page('설교·칼럼', top + '<section><h2>설교와 칼럼</h2><label class="stack" for="q"><strong>제목, 성경 본문, 날짜로 찾기</strong><input id="q" type="search" autocomplete="off" value="' + esc(query) + '"></label><div id="found" aria-live="polite">' + found() + '</div></section>');
+    },
+    wed: function (id) {
+      if (id) return wedView(id);
+      loadWed();
+      return page('수요성경강해', wed && wed.length ? wedList(wed) : '<p class="empty">자료를 불러오고 있습니다.</p>');
     },
     praise: function () {
       return page('찬양', '<section class="song"><svg class="staff" aria-hidden="true" viewBox="0 0 320 90" fill="none" stroke="currentColor"><path d="M0 20Q80 8 160 22T320 18M0 32Q80 20 160 34T320 30M0 44Q80 32 160 46T320 42M0 56Q80 44 160 58T320 54M0 68Q80 56 160 70T320 66" stroke-width="1.200" opacity=".55"/><g fill="currentColor" stroke-width="2"><ellipse cx="62" cy="51" rx="6" ry="4.500"/><path d="M68 50V18"/><ellipse cx="118" cy="40" rx="6" ry="4.500"/><path d="M124 39V8"/><ellipse cx="176" cy="60" rx="6" ry="4.500"/><path d="M182 59V28"/><ellipse cx="232" cy="46" rx="6" ry="4.500"/><path d="M238 45V14L256 10V41"/><ellipse cx="250" cy="42" rx="6" ry="4.500"/></g></svg>' +
@@ -529,6 +587,61 @@
     return page(b.title, player(b.video, b.title + ' 예배 영상') + (b.body ? '<article class="story"><p class="body">' + esc(b.body) + '</p></article>' : '') +
       (/^[\w-]{10,80}$/.test(b.file || '') ? out('https://drive.google.com/file/d/' + b.file + '/view', 'PDF 파일 보기') : '') + back, info(b));
   }
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-share]');
+    if (!b) return;
+    var text = b.dataset.share + '\n\n' + set('교회이름') + ' ' + location.href.split('#')[0].split('?')[0];
+    if (navigator.share) navigator.share({ text: text }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { b.textContent = '복사했습니다. 붙여 넣어 보내세요.'; }).catch(function () {});
+  });
+
+  /* ---------- 수요성경강해 자료 (wed 폴더) ---------- */
+  var wed = null, wedOne = {}, wedVid = null;
+  function file(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function loadWed() {
+    if (wed) return;
+    wed = [];
+    file('wed/index.json').then(function (d) { wed = d; if (here(/^#\/(sermon|wed)\/?$/)) render(); }).catch(function () { wed = null; });
+  }
+  function wedList(list) {
+    return '<ul class="list">' + list.map(function (w) {
+      var d = w.date.split('-');
+      return '<li><a class="row dated" href="#/wed/' + esc(w.date) + '"><span class="date"><b>' + +d[2] + '</b><span>' + d[0].slice(2) + '년 ' + +d[1] + '월</span></span><span class="txt"><span class="tag">' + esc(w.series) + '</span><strong>' + esc(w.title) + '</strong><small>' + esc(w.verse) + '</small></span></a></li>';
+    }).join('') + '</ul>';
+  }
+  function wedCard(c, i, n) {
+    return '<article class="slide' + (c.tone === 'dark' ? ' dark' : '') + '" aria-label="' + n + '장 가운데 ' + (i + 1) + '장">' + (c.eyebrow ? '<p class="eye">' + esc(c.eyebrow) + '</p>' : '') + (c.title ? '<h2>' + esc(c.title) + '</h2>' : '') +
+      (c.big ? '<p class="big">' + esc(c.big) + '</p>' : '') + (c.note ? '<p class="note">' + esc(c.note) + '</p>' : '') +
+      (c.items ? '<ul>' + c.items.map(function (t) { return '<li>' + (t.n ? '<b>' + esc(t.n) + '</b>' : '') + '<div>' + (t.h ? '<strong>' + esc(t.h) + '</strong>' : '') + '<p>' + esc(t.t) + '</p>' + (t.s || []).map(function (x) { return '<small>' + esc(x) + '</small>'; }).join('') + '</div></li>'; }).join('') + '</ul>' : '') + '</article>';
+  }
+  function wedView(id) {
+    var back = '<a class="btn line" href="#/wed">수요강해 자료 모두 보기</a>';
+    if (!/^\d{4}-\d\d-\d\d$/.test(id)) return page('수요성경강해', '<p class="empty">없는 자료입니다.</p>' + back);
+    var d = wedOne[id];
+    if (!d) {
+      d = wedOne[id] = 'wait';
+      file('wed/' + id + '.json').then(function (x) { wedOne[id] = x; }).catch(function (e) { wedOne[id] = /404/.test(e.message) ? 'none' : 'fail'; })
+        .then(function () { if (location.hash === '#/wed/' + id) render(); if (wedOne[id] === 'fail') delete wedOne[id]; });
+      if (!wedVid) { wedVid = {}; call('action=videos&w=W03&from=0').then(function (v) { (v.rows || []).forEach(function (r) { wedVid[r.date] = r.id; }); if (wedVid[id] && location.hash === '#/wed/' + id) render(); }).catch(function () { wedVid = null; }); }
+    }
+    if (typeof d === 'string') return page('수요성경강해', '<p class="empty">' + { wait: '자료를 불러오고 있습니다.', none: '없는 자료입니다.', fail: '자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' }[d] + '</p>' + back);
+    var v = wedVid && vid(wedVid[id]);
+    return page(d.title, '<div class="deck"><div class="slides" id="slides" tabindex="0" aria-label="옆으로 밀어서 넘겨 보세요">' + d.cards.map(function (c, i) { return wedCard(c, i, d.cards.length); }).join('') + '</div>' +
+      '<div class="turn"><button type="button" class="btn line" data-go="-1" disabled>이전</button><span id="count" aria-live="polite">1 / ' + d.cards.length + '</span><button type="button" class="btn" data-go="1">다음</button></div></div>' +
+      (v ? '<a class="btn line" href="#/video/' + v + '">이날 예배 영상 보기</a>' : '') + back, '수요성경강해 ' + d.series + ', ' + day(d.date, true));
+  }
+  function slideAt(box) { return Math.round(box.scrollLeft / box.clientWidth); }
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-go]'), box = document.getElementById('slides');
+    if (b && box) box.scrollTo({ left: (slideAt(box) + +b.dataset.go) * box.clientWidth, behavior: 'smooth' });
+  });
+  app.addEventListener('scroll', function (e) {
+    if (e.target.id !== 'slides') return;
+    var i = slideAt(e.target), n = e.target.children.length, t = (i + 1) + ' / ' + n, c = document.getElementById('count');
+    if (c.textContent !== t) c.textContent = t;
+    app.querySelector('[data-go="-1"]').disabled = i === 0; app.querySelector('[data-go="1"]').disabled = i === n - 1;
+  }, true);
+
   app.addEventListener('input', function (e) {
     if (e.target.closest('#ask')) askDirty = true;
     if (e.target.id === 'q') { query = e.target.value; document.getElementById('found').innerHTML = found(); }
@@ -543,13 +656,14 @@
     if (name !== 'ask') { askSent = false; askDirty = false; }
     cur = name;
     app.innerHTML = VIEWS[name](id);
+    if (name === 'home') flow();
     document.body.classList.toggle('home', name === 'home');
-    document.getElementById('nav').innerHTML = NAV.map(function (n) { return '<a href="' + n[1] + '"' + (n[0] === name ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
+    document.getElementById('nav').innerHTML = NAV.map(function (n) { return '<a href="' + n[1] + '"' + (n[0] === (name === 'wed' ? 'sermon' : name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
     var h = app.querySelector('h1');
     document.title = (h ? h.textContent + ' - ' : '') + set('교회이름');
     document.getElementById('denom').textContent = set('교단');
     document.getElementById('churchName').textContent = set('교회이름');
-    document.getElementById('footAddr').textContent = set('주소');
+    document.getElementById('footAddr').textContent = addr();
     document.getElementById('footTel').textContent = '사무실 ' + set('전화_사무실');
     if (moved) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
   }
@@ -581,7 +695,7 @@
         if (!again) call('action=sync').then(function (s) { if (s.ok && s.changed) { if (!here(/^#\/video/)) V.cats = null; refresh(true); } }).catch(function () {});
       })
       .catch(function () { state = 'offline'; })
-      .then(function () { clearTimeout(timer); if (!here(/^#\/(video|sermon)\/./) && !(askDirty && here(/^#\/ask/))) render(); });
+      .then(function () { clearTimeout(timer); if (!here(/^#\/(video|sermon|wed)\/./) && !(askDirty && here(/^#\/ask/))) render(); });
   }
   window.addEventListener('hashchange', function () { render(true); });
   setInterval(function () { var n = document.getElementById('next'); if (n && !document.hidden) { var h = nextHtml(); if (n.dataset.h !== h) { n.innerHTML = h; n.dataset.h = h; } } }, 30000);
