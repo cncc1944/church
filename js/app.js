@@ -401,7 +401,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=37" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=38" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
@@ -645,7 +645,7 @@
       '<h3>그림으로 보는 사영리</h3>' +
       deck(LAWS.map(function (l, i) {
         return '<article class="slide dark law">' + scene(i + 1, l[4]) + '<div><h2>' + l[0] + '</h2><p>' + l[1] + '</p><blockquote>' + l[2] + '<cite>' + l[3] + '</cite></blockquote></div></article>';
-      })) + '<p class="meta">성경 본문은 성경전서 개역한글판(대한성서공회)입니다.</p><h3>영상으로 보는 사영리</h3>' +
+      })) + '<h3>영상으로 보는 사영리</h3>' +
       '<div id="gfilm"><button type="button" class="film" data-play aria-label="사영리 영상 보기. ' + BY + '"><span class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + GOSPEL + '/mqdefault.jpg"><svg aria-hidden="true" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="rgba(12,24,44,.62)" stroke="#fff" stroke-width="2"/><path d="M25 19 42 30 25 41Z" fill="#fff"/></svg></span><small class="by">' + BY + '</small></button></div></section>';
   }
   app.addEventListener('click', function (e) {
