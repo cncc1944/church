@@ -14,7 +14,7 @@ var ALL = '전체', ORG = '기관';
 
 /** 화면에 보일 입력 칸. 서버도 이 목록에 있는 것만 저장해요. */
 var FORMS = {
-  '소식': { id: '소식ID', prefix: 'N', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['구분', '게시시작일'], newest: true, fields: [
+  '소식': { id: '소식ID', prefix: 'N', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['구분', '게시시작일'], newest: '게시시작일', fields: [
     { k: '구분', type: 'choice', opts: ['공지', '광고', '행사'], req: true },
     { k: '제목', type: 'text', max: 80, req: true },
     { k: '본문', type: 'long', max: 5000 },
@@ -24,7 +24,7 @@ var FORMS = {
     { k: '게시종료일', type: 'date', help: '이날까지 보이고 자동으로 사라집니다. 비우면 계속 보입니다.' },
     { k: '상단고정', label: '첫 화면 맨 위에 고정', type: 'choice', opts: ['아니오', '예'], req: true },
     { k: '공개범위', type: 'choice', opts: ['전체', '교인'], req: true, help: '교인 전용 글은 교인 코드 기능이 생긴 뒤에 보입니다.' }] },
-  '설교칼럼': { id: '글ID', prefix: 'S', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['구분', '날짜'], newest: true, fields: [
+  '설교칼럼': { id: '글ID', prefix: 'S', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['구분', '날짜'], newest: '날짜', fields: [
     { k: '구분', type: 'choice', opts: ['설교', '칼럼'], req: true },
     { k: '예배ID', label: '예배', type: 'worship' },
     { k: '제목', type: 'text', max: 80, req: true },
@@ -32,7 +32,10 @@ var FORMS = {
     { k: '설교자', label: '설교자·글쓴이', type: 'text', max: 30 },
     { k: '날짜', type: 'date', req: true, today: true },
     { k: '본문', label: '원고·내용', type: 'long', max: 40000 },
-    { k: '첨부파일ID', label: 'PDF 파일', type: 'pdf' }] },
+    { k: '첨부파일ID', label: 'PDF 파일', type: 'pdf' },
+    { k: '영상ID', label: '예배 영상', type: 'video', help: '고르지 않으면 날짜와 예배가 같은 영상을 자동으로 연결합니다.' }] },
+  '영상': { id: '영상ID', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['예배일'], newest: '예배일', noNew: true, fields: [
+    { k: '예배ID', label: '예배 구분', type: 'worship', help: "고르지 않으면 '행사·기타'에 보입니다. 제목은 유튜브에서 고쳐 주세요." }] },
   '소개': { id: '소개ID', prefix: 'I', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['구분'], fields: [
     { k: '구분', type: 'text', max: 20, req: true, help: "예: 인사말, 교회 역사, 섬기는 분" },
     { k: '제목', type: 'text', max: 60, req: true, help: "'섬기는 분'이면 직분을 적습니다." },
@@ -74,7 +77,7 @@ function doPost(e) {
     var q = JSON.parse(e.postData.contents);
     var open = { login: login_, join: join_ };
     var priv = { me: me_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, password: password_,
-      admins: admins_, invite: invite_, adminState: adminState_ };
+      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_ };
     if (has_(open, q.action)) return json_(open[q.action](q));
     if (!has_(priv, q.action)) fail_('bad_request');
     return json_(priv[q.action](q, auth_(q.token)));
@@ -167,6 +170,7 @@ function me_(q, me) {
   return {
     ok: true, me: me, forms: forms,
     worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
+    videos: me.role === ALL ? read_('영상').slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
     orgs: me.role === ALL ? read_('기관').map(function (r) { return { id: r['기관ID'], name: r['기관명'] }; }) : []
   };
 }
@@ -197,13 +201,14 @@ function form_(tab, me) {
 
 function list_(q, me) {
   var f = form_(q.tab, me);
-  if (!f.fixed) fillIds_(q.tab, f);
+  if (!f.fixed && !f.noNew) fillIds_(q.tab, f);
   var rows = read_(q.tab).filter(function (r) { return r[f.id] && (me.role === ALL || r[f.id] === me.org); });
-  var keep = [f.id, f.state].concat(f.fields.map(function (x) { return x.k; })).filter(Boolean);
+  var keep = [f.id, f.state, f.title].concat(f.sub, f.fields.map(function (x) { return x.k; })).filter(Boolean);
   rows = rows.map(function (r) { var o = {}; keep.forEach(function (k) { o[k] = r[k]; }); return o; });
   if (f.newest) {
-    var by = f.sub[1];
+    var by = f.newest;
     rows.sort(function (a, b) { var x = ymd_(a[by]), y = ymd_(b[by]); return x < y ? 1 : x > y ? -1 : 0; });
+    rows = rows.slice(0, 500);
   } else if (rows[0] && '순서' in rows[0]) rows.sort(byOrder_);
   return { ok: true, rows: rows };
 }
@@ -226,7 +231,7 @@ function save_(q, me) {
       if (!old) fail_('not_found');
       if (me.role !== ALL && id !== me.org) fail_('denied');
     } else {
-      if (f.fixed || me.role !== ALL) fail_('denied');
+      if (f.fixed || f.noNew || me.role !== ALL) fail_('denied');
       id = row[f.id] = f.prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
       row[f.state] = f.on;
     }
@@ -270,6 +275,7 @@ function clean_(x, v, tab, id) {
   var link = x.type === 'url' || (tab === '설정' && (id === '유튜브' || id === '콘티메이커'));
   if (link && !/^https:\/\/[^\s"'<>]+$/.test(v)) fail_('bad_url', name);
   if ((x.type === 'photo' || x.type === 'pdf') && !/^[\w-]{10,80}$/.test(v)) fail_('bad_value', name);
+  if (x.type === 'video' && !read_('영상').some(function (r) { return r['영상ID'] === v; })) fail_('bad_value', name);
   if (x.type === 'worship' && !read_('예배').some(function (r) { return r['예배ID'] === v; })) fail_('bad_value', name);
   return v;
 }

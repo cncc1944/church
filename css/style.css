@@ -73,3 +73,17 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .code{font-size:1.4rem;font-weight:700;letter-spacing:.04em;text-align:center;user-select:all}
 .btn[aria-pressed="true"]{background:var(--green);color:#fff}
 #err:empty,#newcode:empty{display:none}
+/* 예배 영상 */
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tabs .btn{min-height:60px;font-size:1rem;padding:.3rem .5rem;background:#fff}
+.tabs .btn[aria-pressed="true"]{background:var(--green)}
+.videos{display:flex;flex-direction:column;gap:1rem}
+.film{display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;padding-bottom:.7rem;color:var(--ink);text-decoration:none;line-height:1.4}
+.film strong,.film small{padding:0 .8rem}
+.film strong{padding-top:.6rem;font-size:1.1rem}
+.film small{font-size:.9rem;color:#3F5B58}
+.thumb{position:relative;display:block;aspect-ratio:16/9;background:#C4D9D6}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.thumb svg{position:absolute;left:50%;top:50%;width:3.2rem;height:3.2rem;transform:translate(-50%,-50%)}
+.player{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#16302E}
+.player iframe{display:block;width:100%;height:100%;border:0}

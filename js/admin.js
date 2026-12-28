@@ -3,7 +3,7 @@
   'use strict';
 
   var app = document.getElementById('app');
-  var NAMES = { '소식': '소식·광고', '설교칼럼': '설교·칼럼', '소개': '교회 소개', '예배': '예배 시간', '기관': '기관', '설정': '기본 정보' };
+  var NAMES = { '소식': '소식·광고', '설교칼럼': '설교·칼럼', '영상': '예배 영상', '소개': '교회 소개', '예배': '예배 시간', '기관': '기관', '설정': '기본 정보' };
   var SAY = {
     bad_login: '아이디나 비밀번호가 맞지 않습니다.', locked: '여러 번 틀려 잠시 잠겼습니다. 10분 뒤에 다시 해 주세요.',
     bad_code: '초대 코드가 맞지 않거나 기한이 지났습니다. 여러 번 틀리면 코드가 취소되니, 그때는 새 코드를 받아 주세요.', bad_id: '아이디는 영문 소문자와 숫자로 4~20자여야 합니다.', taken: '이미 있는 아이디입니다.',
@@ -11,11 +11,11 @@
     need: '꼭 적어야 합니다', too_long: '글이 너무 깁니다', bad_value: '적은 내용을 확인해 주세요', bad_url: '주소는 https://로 시작해야 합니다',
     bad_period: '게시 종료일이 시작일보다 빠릅니다.', not_found: '글을 찾지 못했습니다. 목록을 다시 열어 주세요.', busy: '다른 분이 저장하고 있습니다. 잠시 뒤 다시 눌러 주세요.',
     bad_file: '올릴 수 없는 파일입니다. 사진이나 PDF를 골라 주세요.', big_file: '파일이 너무 큽니다. 15MB보다 작아야 합니다.', self: '자기 계정은 중지할 수 없습니다.',
-    not_ready: '구글 시트가 아직 준비되지 않았습니다.', net: '서버에 연결하지 못했습니다. 인터넷을 확인하고 다시 해 주세요.',
+    youtube: '유튜브에서 가져오지 못했습니다. 유튜브 권한이 허용되어 있는지 확인해 주세요.', not_ready: '구글 시트가 아직 준비되지 않았습니다.', net: '서버에 연결하지 못했습니다. 인터넷을 확인하고 다시 해 주세요.',
     share_failed: '저장은 되었지만 파일을 공개하지 못했습니다. 다시 저장해 주세요.', unshare_failed: '저장은 되었지만 예전 파일을 비공개로 바꾸지 못했습니다. 구글 드라이브에서 확인해 주세요.'
   };
-  var S = { token: get('church_admin'), me: null, forms: {}, worship: [], orgs: [] };
-  var rows = {}, flash = '', dirty = false, seq = 0, hidden = false;
+  var S = { token: get('church_admin'), me: null, forms: {}, worship: [], orgs: [], videos: [] };
+  var rows = {}, flash = '', dirty = false, seq = 0, hidden = false, limit = 40;
 
   /* ---------- 도우미 ---------- */
   function get(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -39,7 +39,7 @@
   }
   function enter(d) {
     if (d.token) { S.token = d.token; put('church_admin', d.token); }
-    S.me = d.me; S.forms = d.forms; S.worship = d.worship; S.orgs = d.orgs;
+    S.me = d.me; S.forms = d.forms; S.worship = d.worship; S.orgs = d.orgs; S.videos = d.videos;
   }
   function out() { S.token = ''; S.me = null; rows = {}; dirty = false; put('church_admin', ''); }
   function go(h) { dirty = false; if (location.hash === h) render(); else location.hash = h; }
@@ -102,23 +102,29 @@
   function list(tab) {
     var f = S.forms[tab], my = ++seq;
     if (!f) return go('#/');
-    var note = flash; flash = '';
+    var note = flash; flash = ''; limit = 40;
     show(NAMES[tab], '<p class="empty">불러오고 있습니다.</p>', ['#/', '관리자 처음으로']);
     api('list', { tab: tab }).then(function (d) { if (my !== seq) return; rows[tab] = d.rows; flash = note; draw(tab); }).catch(function (e) { if (my === seq) { if (!S.token) login(); err(e); } });
   }
   function draw(tab) {
     var f = S.forms[tab], off = f.state && rows[tab].some(function (r) { return r[f.state] !== f.on; });
     if (!off) hidden = false;
-    var view = rows[tab].filter(function (r) { return !f.state || (r[f.state] === f.on) === !hidden; });
-    show(NAMES[tab], (f.fixed ? '' : '<a class="btn" href="#/edit/' + encodeURIComponent(tab) + '">새로 쓰기</a>') +
+    var view = rows[tab].filter(function (r) { return !f.state || (r[f.state] === f.on) === !hidden; }), all = view.length;
+    view = view.slice(0, limit);
+    show(NAMES[tab], (f.fixed ? '' : f.noNew ? '<button class="btn" type="button" id="pull">유튜브에서 새로 가져오기</button>' : '<a class="btn" href="#/edit/' + encodeURIComponent(tab) + '">새로 쓰기</a>') +
       (off && !f.fixed ? '<div class="two"><button class="btn line" type="button" data-v="0" aria-pressed="' + !hidden + '">보이는 글</button><button class="btn line" type="button" data-v="1" aria-pressed="' + hidden + '">숨긴 글</button></div>' : '') +
       (view.length ? '<ul class="list">' + view.map(function (r) {
         var id = esc(encodeURIComponent(r[f.id]));
         return '<li class="item"><div><strong>' + esc(r[f.title]) + '</strong><br><small class="meta">' + esc(f.sub.map(function (k) { return r[k]; }).filter(Boolean).join(', ')) + '</small></div><div class="' + (f.fixed ? '' : 'two') + '">' +
           '<a class="btn line" href="#/edit/' + encodeURIComponent(tab) + '/' + id + '" aria-label="' + esc(r[f.title]) + ' 고치기">고치기</a>' +
           (f.fixed ? '' : '<button class="btn ' + (hidden ? 'line' : 'danger') + '" type="button" data-id="' + esc(r[f.id]) + '" aria-label="' + esc(r[f.title]) + (hidden ? ' 다시 보이기' : ' 숨기기') + '">' + (hidden ? '다시 보이기' : '숨기기') + '</button>') + '</div></li>';
-      }).join('') + '</ul>' : '<p class="empty">아직 없습니다.</p>'), ['#/', '관리자 처음으로']);
-    app.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { hidden = b.dataset.v === '1'; draw(tab); }; });
+      }).join('') + '</ul>' + (all > limit ? '<button class="btn line" type="button" id="more">더 보기 (' + (all - limit) + '개 남음)</button>' : '') : '<p class="empty">아직 없습니다.</p>'), ['#/', '관리자 처음으로']);
+    if ($('#more')) $('#more').onclick = function () { var y = window.scrollY; limit += 40; draw(tab); window.scrollTo(0, y); };
+    if ($('#pull')) $('#pull').onclick = function () {
+      this.disabled = true; this.textContent = '가져오고 있습니다. 1분쯤 걸릴 수 있습니다.';
+      api('syncNow').then(function (d) { flash = d.changed ? '새로 가져왔습니다.' : '새로 바뀐 영상이 없습니다.'; list(tab); }).catch(function (e) { if (!S.token) login(); else draw(tab); err(e); });
+    };
+    app.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { hidden = b.dataset.v === '1'; limit = 40; draw(tab); }; });
     app.querySelectorAll('[data-id]').forEach(function (b) {
       b.onclick = function () {
         var on = hidden; b.disabled = true; b.textContent = '바꾸는 중';
@@ -133,7 +139,7 @@
   /* ---------- 쓰기, 고치기 ---------- */
   function edit(tab, id) {
     var f = S.forms[tab], my = ++seq;
-    if (!f || (!id && f.fixed)) return go('#/');
+    if (!f || (!id && (f.fixed || f.noNew))) return go('#/');
     if (id && !rows[tab]) {
       show(NAMES[tab], '<p class="empty">불러오고 있습니다.</p>');
       return api('list', { tab: tab }).then(function (d) { if (my !== seq) return; rows[tab] = d.rows; edit(tab, id); }).catch(function (e) { if (my === seq) { if (!S.token) login(); err(e); } });
@@ -162,6 +168,7 @@
       (v ? '올린 파일이 있습니다.' : '올린 파일이 없습니다.') + '</p><input id="' + n + '-f" type="file" accept="' + (x.type === 'pdf' ? 'application/pdf' : 'image/*') + '"><button class="btn danger" type="button" id="' + n + '-d"' + (v ? '' : ' hidden') + '>파일 빼기</button></div>';
     var box = x.type === 'long' ? '<textarea ' + a + '>' + esc(v) + '</textarea>' :
       x.type === 'worship' ? '<select ' + a + '><option value="">고르지 않음</option>' + S.worship.map(function (w) { return '<option value="' + esc(w.id) + '"' + (w.id === v ? ' selected' : '') + '>' + esc(w.name) + '</option>'; }).join('') + '</select>' :
+      x.type === 'video' ? '<select ' + a + '><option value="">자동으로 연결</option>' + (v && !S.videos.some(function (w) { return w.id === v; }) ? '<option value="' + esc(v) + '" selected>지금 연결된 영상</option>' : '') + S.videos.map(function (w) { return '<option value="' + esc(w.id) + '"' + (w.id === v ? ' selected' : '') + '>' + esc(w.name) + '</option>'; }).join('') + '</select>' :
       '<input ' + a + ' type="' + ({ date: 'date', url: 'url', num: 'text' }[x.type] || 'text') + '"' + (x.type === 'num' ? ' inputmode="numeric"' : '') + ' value="' + esc(v) + '">';
     return '<div class="field"><label for="' + n + '">' + esc(label + req) + '</label>' + box + h + '</div>';
   }

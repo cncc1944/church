@@ -1,0 +1,154 @@
+/**
+ * 교회 유튜브 채널의 공개 영상을 '영상' 탭으로 가져와요.
+ * 앱을 여는 분이 있으면 10분에 한 번 새 영상을, 하루에 한 번 전체를 확인해요(따로 예약하지 않아도 돼요).
+ */
+var CHANNEL_ID = 'UCjBQQ6sspZGtBxpdR6jC0yw';
+var SYNC_NEW = 10 * 60 * 1000;
+var SYNC_ALL = 24 * 3600 * 1000;
+var VIDEO_PAGE = 20;
+
+/* ---------- 앱이 읽어 가는 곳 ---------- */
+
+/** w: 예배ID, 'all'(모든 예배), 'etc'(행사·기타) */
+function videos_(p) {
+  if (!dbId_()) return { ok: false, error: 'not_ready' };
+  var ss = SpreadsheetApp.openById(dbId_());
+  var rows = videoRows_(ss);
+  var count = {};
+  rows.forEach(function (r) { var k = r.wid || 'etc'; count[k] = (count[k] || 0) + 1; });
+  var cats = rows_(ss, '예배').sort(byOrder_).filter(function (r) { return count[r['예배ID']]; })
+    .map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; });
+  var w = String(p.w || 'all');
+  var from = Math.max(0, Math.floor(Number(p.from) || 0));
+  var hit = rows.filter(function (r) { return w === 'all' ? r.wid : w === 'etc' ? !r.wid : r.wid === w; });
+  return { ok: true, cats: cats, etc: !!count.etc, rows: hit.slice(from, from + VIDEO_PAGE), more: hit.length > from + VIDEO_PAGE };
+}
+
+function video_(id) {
+  if (!dbId_()) return { ok: false, error: 'not_ready' };
+  var r = videoRows_(SpreadsheetApp.openById(dbId_())).filter(function (x) { return x.id === id; })[0];
+  if (!r) return { ok: false, error: 'not_found' };
+  var s = sermonRows_().filter(function (x) { return x.video === id; })[0];
+  r.sermon = s ? { id: s.id, title: s.title, verse: s.verse } : null;
+  return { ok: true, row: r };
+}
+
+function videoRows_(ss) {
+  var names = {};
+  rows_(ss, '예배').forEach(function (r) { names[r['예배ID']] = r['예배명']; });
+  return rows_(ss, '영상').filter(function (r) { return shown_(r) && /^[\w-]{11}$/.test(r['영상ID']); }).map(function (r) {
+    var wid = names[r['예배ID']] ? r['예배ID'] : '';
+    return { id: r['영상ID'], title: cleanTitle_(r['제목']), date: ymd_(r['예배일']), wid: wid, worship: names[wid] || '' };
+  });
+}
+
+/** 제목 앞의 날짜는 빼요. 날짜는 실제 방송일을 따로 보여 줘요. */
+function cleanTitle_(t) {
+  return t.replace(/^\s*\d{4}\s*\.\s*\d{1,2}\s*\.\s*\d{1,2}\s*\.?\s*/, '') || t;
+}
+
+/* ---------- 가져오기 ---------- */
+
+/** 앱이 부르는 곳. 때가 되지 않았거나 다른 분이 가져오는 중이면 아무것도 하지 않아요. */
+function sync_() {
+  if (!dbId_()) return { ok: false, error: 'not_ready' };
+  var props = PropertiesService.getScriptProperties();
+  var due = function () { return Date.now() - Number(props.getProperty('SYNC_AT') || 0) > SYNC_NEW; };
+  if (!due()) return { ok: true, changed: false };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(100)) return { ok: true, changed: false };
+  lockDepth_++;
+  try {
+    if (!due()) return { ok: true, changed: false };
+    props.setProperty('SYNC_AT', String(Date.now())); // 실패해도 10분은 쉬어요
+    var full = Date.now() - Number(props.getProperty('SYNC_ALL_AT') || 0) > SYNC_ALL;
+    var changed = pull_(full);
+    if (full) props.setProperty('SYNC_ALL_AT', String(Date.now()));
+    SpreadsheetApp.flush();
+    return { ok: true, changed: changed };
+  } finally { lockDepth_--; lock.releaseLock(); }
+}
+
+/** 관리자가 '유튜브에서 새로 가져오기'를 누를 때 */
+function syncNow_(q, me) {
+  if (me.role !== ALL) fail_('denied');
+  return locked_(function () {
+    var props = PropertiesService.getScriptProperties();
+    var changed;
+    try { changed = pull_(true); } catch (e) { console.error(e); fail_('youtube'); }
+    props.setProperty('SYNC_AT', String(Date.now()));
+    props.setProperty('SYNC_ALL_AT', String(Date.now()));
+    return { ok: true, changed: changed };
+  });
+}
+
+function pull_(full) {
+  var ids = [], page = '';
+  do {
+    var r = YouTube.PlaylistItems.list('contentDetails', { playlistId: 'UU' + CHANNEL_ID.slice(2), maxResults: 50, pageToken: page });
+    (r.items || []).forEach(function (x) { ids.push(x.contentDetails.videoId); });
+    page = full ? r.nextPageToken : '';
+  } while (page);
+  if (!ids.length) return false; // 빈 답이 오면 있던 목록을 지우지 않아요
+
+  var found = [];
+  for (var i = 0; i < ids.length; i += 50) {
+    var v = YouTube.Videos.list('snippet,status,contentDetails,liveStreamingDetails', { id: ids.slice(i, i + 50).join(','), maxResults: 50 });
+    found = found.concat(v.items || []);
+  }
+  if (!found.length) return false;
+
+  var worship = read_('예배').filter(function (r) { return r['예배ID'] && r['예배명']; });
+  var old = read_('영상'), byId = {}, seen = {};
+  old.forEach(function (r) { byId[r['영상ID']] = r; });
+  ids.forEach(function (id) { seen[id] = true; });
+
+  var rows = found.filter(function (v) {
+    return v.status.privacyStatus === 'public' && v.snippet.channelId === CHANNEL_ID && v.snippet.liveBroadcastContent !== 'upcoming';
+  }).map(function (v) {
+    var was = byId[v.id], title = v.snippet.title;
+    var same = was && was['제목'] === title.trim();
+    return {
+      '영상ID': v.id, '제목': title, '예배일': videoDay_(v),
+      '예배ID': same ? was['예배ID'] : kind_(title, worship), // 관리자가 바꾼 분류는 그대로 둬요
+      '썸네일주소': 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg',
+      '표시': was ? was['표시'] : cut_(v) ? '아니오' : '예',
+      '가져온시각': was ? was['가져온시각'] : now_()
+    };
+  });
+  if (!full) old.forEach(function (r) { if (!seen[r['영상ID']]) rows.push(r); });
+  rows.sort(function (a, b) { var x = ymd_(a['예배일']), y = ymd_(b['예배일']); return x < y ? 1 : x > y ? -1 : 0; });
+
+  var head = TABS['영상'];
+  var flat = function (list) { return list.map(function (r) { return head.map(function (h) { return String(r[h] || '').trim(); }); }); };
+  var next = flat(rows);
+  if (JSON.stringify(next) === JSON.stringify(flat(old))) return false;
+  var sh = sheet_('영상');
+  var need = next.length + 1 - sh.getMaxRows();
+  if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need + 50);
+  if (next.length) sh.getRange(2, 1, next.length, head.length).setNumberFormat('@').setValues(next.map(function (r) { return r.map(cell_); }));
+  var extra = sh.getLastRow() - 1 - next.length;
+  if (extra > 0) sh.getRange(2 + next.length, 1, extra, head.length).clearContent();
+  CacheService.getScriptCache().remove(CACHE_KEY);
+  return true;
+}
+
+/** 방송은 실제 시작한 날, 올린 영상은 올린 날 (한국 시간) */
+function videoDay_(v) {
+  var live = v.liveStreamingDetails && v.liveStreamingDetails.actualStartTime;
+  return Utilities.formatDate(new Date(live || v.snippet.publishedAt), 'Asia/Seoul', 'yyyy-MM-dd');
+}
+
+function kind_(title, worship) {
+  var t = title.replace(/\s/g, '');
+  var w = worship.filter(function (r) { return t.indexOf(r['예배명'].replace(/\s/g, '')) >= 0; })[0];
+  return w ? w['예배ID'] : '';
+}
+
+/** 5분이 안 되는 방송은 중간에 끊긴 것으로 보고 숨겨 둬요. 관리자 화면에서 다시 보이게 할 수 있어요. */
+function cut_(v) {
+  if (!v.liveStreamingDetails || v.snippet.liveBroadcastContent !== 'none') return false;
+  var m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(v.contentDetails.duration || '');
+  var sec = m ? (Number(m[1] || 0) * 24 + Number(m[2] || 0)) * 3600 + Number(m[3] || 0) * 60 + Number(m[4] || 0) : 0;
+  return sec > 0 && sec < 300;
+}

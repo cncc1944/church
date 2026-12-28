@@ -5,9 +5,9 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 11개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-28.3';
+var SERVER_VER = '2026-12-28.4';
 var DB_KEY = 'DB_ID';
-var CACHE_KEY = 'home_v2';
+var CACHE_KEY = 'home_v3';
 var CACHE_SEC = 60;
 
 var TABS = {
@@ -31,6 +31,9 @@ function doGet(e) {
   try {
     if (action === 'ping') return json_({ ok: true, ver: SERVER_VER, ready: !!dbId_() });
     if (action === 'home') return json_(home_());
+    if (action === 'videos') return json_(videos_(e.parameter));
+    if (action === 'video') return json_(video_(e.parameter.id));
+    if (action === 'sync') return json_(sync_());
     if (action === 'sermons') return json_(sermons_());
     if (action === 'sermon') return json_(sermon_(e.parameter.id));
     return json_({ ok: false, error: 'unknown_action' });
@@ -57,6 +60,7 @@ function home_() {
     ok: true,
     ver: SERVER_VER,
     settings: settings,
+    video: videoRows_(ss).filter(function (v) { return v.wid; })[0] || null,
     intro: rows_(ss, '소개').filter(shown_).sort(byOrder_).map(function (r) {
       return { type: r['구분'], title: r['제목'], body: r['본문'], photo: r['사진파일ID'] };
     }),
@@ -83,7 +87,7 @@ function home_() {
 /** 설교·칼럼 목록(내용은 빼고)과 한 편 읽기 */
 function sermons_() {
   if (!dbId_()) return { ok: false, error: 'not_ready' };
-  return { ok: true, rows: sermonRows_().map(function (r) { delete r.body; delete r.file; return r; }).slice(0, 500) };
+  return { ok: true, rows: sermonRows_().map(function (r) { delete r.body; delete r.file; delete r.video; return r; }).slice(0, 500) };
 }
 
 function sermon_(id) {
@@ -96,9 +100,12 @@ function sermonRows_() {
   var ss = SpreadsheetApp.openById(dbId_());
   var names = {};
   rows_(ss, '예배').forEach(function (r) { names[r['예배ID']] = r['예배명']; });
+  var auto = {}; // 영상을 고르지 않은 설교는 날짜와 예배가 같은 영상을 찾아 줘요
+  videoRows_(ss).forEach(function (v) { auto[v.id] = v.id; if (v.wid && !auto[v.wid + v.date]) auto[v.wid + v.date] = v.id; });
   return rows_(ss, '설교칼럼').map(withId_('글ID')).filter(function (r) { return r['제목'] && r['상태'] === '게시'; }).map(function (r) {
     return { id: r['글ID'], type: r['구분'], worship: names[r['예배ID']] || '', title: r['제목'], verse: r['성경본문'],
-      by: r['설교자'], date: ymd_(r['날짜']), body: r['본문'], file: r['첨부파일ID'] };
+      by: r['설교자'], date: ymd_(r['날짜']), body: r['본문'], file: r['첨부파일ID'],
+      video: r['영상ID'] ? auto[r['영상ID']] || '' : r['구분'] === '설교' && auto[r['예배ID'] + ymd_(r['날짜'])] || '' };
   }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
 }
 
