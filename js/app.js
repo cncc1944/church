@@ -177,7 +177,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<div class="hero"><img src="img/hero.jpg?v=8" width="1200" height="1513" alt="새벽 하늘 아래 창녕중앙교회"><div class="next" id="next">' + nextHtml() + '</div></div>' +
+      return '<div class="hero"><img src="img/hero.jpg?v=9" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div></div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice" href="#/news/' + encodeURIComponent(pin.id) + '"><b>공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
