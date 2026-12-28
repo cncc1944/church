@@ -1,8 +1,9 @@
 /* 새 파일을 먼저 받고, 인터넷이 끊겼을 때만 저장해 둔 파일을 보여 줘요. */
-var CACHE = 'church-v23';
+self.window = self; importScripts('js/api-url.js?v=24');
+var CACHE = 'church-v24';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return c.addAll(['./', 'index.html', 'css/style.css?v=23', 'js/api-url.js?v=23', 'js/season.js?v=23', 'js/words.js?v=23', 'js/app.js?v=23', 'img/hero.jpg?v=23', 'manifest.json', 'icons/icon-192.png']);
+    return c.addAll(['./', 'index.html', 'css/style.css?v=24', 'js/api-url.js?v=24', 'js/season.js?v=24', 'js/words.js?v=24', 'js/app.js?v=24', 'img/hero.jpg?v=24', 'manifest.json', 'icons/icon-192.png']);
   }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
@@ -17,5 +18,24 @@ self.addEventListener('fetch', function (e) {
     return r;
   }).catch(function () {
     return caches.match(e.request).then(function (m) { return m || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error()); });
+  }));
+});
+
+/* 긴급 공지 알림: 신호를 받으면 공지 제목을 가져와 보여 줘요. 못 가져와도 알림은 꼭 떠요. */
+self.addEventListener('push', function (e) {
+  var late = new Promise(function (ok) { setTimeout(ok, 12000); });
+  var get = fetch(self.CHURCH_API + '?action=urgent').then(function (r) { return r.json(); }).then(function (d) { return d.row; });
+  e.waitUntil(Promise.race([get, late]).catch(function () {}).then(function (n) {
+    return self.registration.showNotification(n ? '긴급 공지: ' + n.title : '창녕중앙교회 긴급 공지', {
+      body: n ? n.body : '눌러서 공지를 확인해 주세요.', icon: 'icons/icon-192.png?v=cross1', badge: 'icons/badge.png', tag: n ? n.id : 'urgent', renotify: true, requireInteraction: true, data: n ? '#/news/' + encodeURIComponent(n.id) : '#/news'
+    });
+  }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var url = new URL('./?n=' + Date.now() + (e.notification.data || '#/'), self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(function (cs) {
+    var c = cs.filter(function (x) { return x.url.indexOf(self.registration.scope) === 0 && x.url.indexOf('admin.html') < 0; })[0];
+    return c && c.navigate ? c.navigate(url).then(function (w) { return (w || c).focus(); }).catch(function () { return self.clients.openWindow(url); }) : self.clients.openWindow(url);
   }));
 });

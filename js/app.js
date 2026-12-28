@@ -294,6 +294,65 @@
   function album() {
     return web(set('밴드')) ? '<a class="paper album" href="' + esc(set('밴드')) + '" target="_blank" rel="noopener"><span><strong>교회 사진첩</strong><small>행사·모임 사진, 네이버 밴드</small></span>' + icon(PHOTOS) + '</a>' : '';
   }
+  /* ---------- 긴급 공지 알림 ----------
+     켠 휴대폰마다 서버에 받을 주소 하나만 남아요. 이름은 묻지 않아요. */
+  var bell = { url: '', later: false, busy: false, say: '' };
+  try { bell.url = localStorage.getItem('church_push') || ''; bell.later = !!localStorage.getItem('church_push_later'); } catch (e) { /* 처음 */ }
+  var IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  function store(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* 이번에만 씀 */ } }
+  function canBell() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function bellHtml(always) {
+    if (!data.push || !always && (bell.url || bell.later)) return '';
+    var body = '';
+    if (!canBell()) {
+      if (!always || !IPHONE) return '';
+      body = '<p>아이폰은 이 앱을 홈 화면에 추가한 뒤, 홈 화면의 아이콘으로 열어야 알림을 켤 수 있습니다.</p><p class="meta">사파리 아래쪽 공유 버튼에서 \'홈 화면에 추가\'를 누르시면 됩니다.</p>';
+    } else if (Notification.permission === 'denied') {
+      if (!always) return '';
+      body = '<p>이 휴대폰에서 알림이 막혀 있습니다. 휴대폰 설정의 앱 알림에서 창녕중앙교회(또는 크롬)를 허용해 주세요.</p>';
+    } else if (bell.url) body = '<p>이 휴대폰은 긴급 공지 알림을 받습니다.</p><button type="button" class="btn line" data-bell="off">알림 끄기</button>';
+    else body = '<p>폭설로 예배 시간이 바뀌는 것처럼 급한 일이 있을 때만 휴대폰으로 알려 드립니다.</p><button type="button" class="btn" data-bell="on"' + (bell.busy ? ' disabled' : '') + '>' + (bell.busy ? '켜고 있습니다' : '알림 받기') + '</button>' + (always ? '' : '<button type="button" class="link" data-bell="later">다음에 하기</button>');
+    return '<section class="card stack bell"><h2>긴급 공지 알림</h2>' + body + '<div role="status">' + (bell.say ? '<p class="meta">' + esc(bell.say) + '</p>' : '') + '</div></section>';
+  }
+  function tell(action, url) {
+    return fetch(window.CHURCH_API, { method: 'POST', body: JSON.stringify({ action: action, url: url }) }).then(function (r) { return r.json(); }).then(function (d) { if (!d.ok) throw new Error(d.error); });
+  }
+  function keyBytes(s) { var b = atob(s.replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function sameKey(sub) { var k = sub.options && sub.options.applicationServerKey; if (!k) return true; var a = new Uint8Array(k), b = keyBytes(data.push); return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); }
+  function subscribe() {
+    return navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) { return s && !sameKey(s) ? s.unsubscribe().then(function () { return null; }) : s; })
+        .then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(data.push) }); })
+        .then(function (s) { return tell('pushOn', s.endpoint).then(function () { bell.url = s.endpoint; store('church_push', s.endpoint); store('church_push_at', String(Date.now())); return reg; }); });
+    });
+  }
+  /** 휴대폰이 받을 주소를 바꾸는 일이 있어서 사흘에 한 번 다시 알려 줘요 */
+  function keepBell() {
+    var at = 0; try { at = +localStorage.getItem('church_push_at') || 0; } catch (e) { /* 없음 */ }
+    if (!bell.url || !data.push || !canBell() || Notification.permission !== 'granted' || Date.now() - at < 2592e5) return;
+    subscribe().catch(function () {});
+  }
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bell]'); if (!b) return;
+    var act = b.dataset.bell, redraw = function () { if (here(/^(#\/?|#\/news\/?|#\/all\/?)?$/)) render(); };
+    if (act === 'later') { bell.later = true; store('church_push_later', '1'); return redraw(); }
+    if (act === 'off') {
+      var url = bell.url; bell.url = ''; bell.say = '알림을 껐습니다.'; store('church_push', ''); redraw();
+      tell('pushOff', url).catch(function () {});
+      navigator.serviceWorker.ready.then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) { if (s) s.unsubscribe(); }).catch(function () {});
+      return;
+    }
+    bell.busy = true; bell.say = '';
+    Promise.resolve(Notification.requestPermission()).then(function (p) {
+      if (p !== 'granted') { bell.busy = false; bell.say = p === 'denied' ? '' : '알림을 허용하셔야 받을 수 있습니다.'; return redraw(); }
+      redraw();
+      return subscribe().then(function (reg) {
+        bell.busy = false; bell.say = '알림을 켰습니다.'; redraw();
+        reg.showNotification('알림을 켰습니다', { body: '교회에 급한 일이 있을 때 이렇게 알려 드립니다.', icon: 'icons/icon-192.png?v=cross1', badge: 'icons/badge.png', tag: 'hello', data: '#/' });
+      });
+    }).catch(function () { bell.busy = false; bell.say = '알림을 켜지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; redraw(); });
+    b.disabled = true;
+  });
   function menu(list, cls) {
     return '<nav class="menu ' + (cls || '') + '" aria-label="메뉴">' + list.map(function (m) { return '<a href="' + m[0] + '">' + icon(m[2]) + '<span>' + m[1] + '</span></a>'; }).join('') + '</nav>';
   }
@@ -347,10 +406,10 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0] || news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<div class="hero"><img src="img/hero.jpg?v=23" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<div class="hero"><img src="img/hero.jpg?v=24" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice' + (pin.type === '긴급' ? ' urgent' : '') + '" href="#/news/' + encodeURIComponent(pin.id) + '"><b>' + (pin.type === '긴급' ? '긴급' : '공지') + '</b><span>' + esc(pin.title) + '</span></a>' : '') +
-        menu(MENU) + '</div>' +
+        menu(MENU) + '</div>' + bellHtml() +
         '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
         (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(MORE[0][2]) + '</a>' : '') +
         (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') + album() +
@@ -368,7 +427,7 @@
       }), '이전 말씀', '다음 말씀') + '<button type="button" class="btn" data-share="now">이 말씀 보내기</button>' +
         '<p class="meta">본문은 성경전서 개역한글판(대한성서공회)입니다. 매일의 구절은 Midvash와 OurManna의 공개 자료를 따릅니다.</p>', day(today, true));
     },
-    all: function () { return page('전체 메뉴', menu(MENU.concat(MORE), 'rows') + album(), set('비전')); },
+    all: function () { return page('전체 메뉴', menu(MENU.concat(MORE), 'rows') + album() + bellHtml(true), set('비전')); },
     calendar: function () { return page('교회력', '<div class="stack calbox" id="cal" data-full="1">' + calHtml(true) + '</div>' + pastor(true)); },
     welcome: function () {
       var info = (data.intro || []).filter(function (i) { return i.type === '새가족 안내'; });
@@ -465,7 +524,7 @@
     },
     news: function (id) {
       var all = data.news || [];
-      if (!id) return page('소식·광고', newsList(all));
+      if (!id) return page('소식·광고', newsList(all) + bellHtml(true));
       var n = all.filter(function (x) { return x.id === id; })[0];
       if (!n) return page('소식·광고', '<p class="empty">' + (state === 'loading' ? '소식을 불러오고 있습니다.' : '게시 기간이 끝났거나 없는 소식입니다.') + '</p><a class="btn" href="#/news">소식 목록 보기</a>');
       return page(n.title, '<article class="story">' + tag(n.type) + ' <span class="meta">' + esc(n.eventDate ? '행사 ' + day(n.eventDate) : day(n.date)) + '</span>' + photo(n.photo, n.title) + '<p class="body">' + esc(n.body) + '</p></article><a class="btn line" href="#/news">소식 목록 보기</a>');
@@ -987,6 +1046,7 @@
     try { id = p[1] ? decodeURIComponent(p[1]) : ''; } catch (e) { /* 잘못된 주소 */ }
     var name = Object.prototype.hasOwnProperty.call(VIEWS, p[0]) ? p[0] : 'home';
     if (moved) { fresh(); }
+    if (moved) bell.say = '';
     if (moved) { calM = ''; calD = ''; }
     if (name !== 'ask') { askSent = false; askDirty = false; }
     cur = name;
@@ -1032,7 +1092,7 @@
         if (!again) call('action=sync').then(function (s) { if (s.ok && s.changed) { if (!here(/^#\/video/)) V.cats = null; refresh(true); } }).catch(function () {});
       })
       .catch(function () { state = 'offline'; })
-      .then(function () { clearTimeout(timer); if (!here(/^#\/((video|sermon|wed|song)\/.|word)/) && !(askDirty && here(/^#\/ask/)) && !(boardDirty && here(/^#\/(community|post)/))) render(); });
+      .then(function () { clearTimeout(timer); keepBell(); if (!here(/^#\/((video|sermon|wed|song)\/.|word)/) && !(askDirty && here(/^#\/ask/)) && !(boardDirty && here(/^#\/(community|post)/))) render(); });
   }
   var lastHash = location.hash;
   window.addEventListener('hashchange', function () {

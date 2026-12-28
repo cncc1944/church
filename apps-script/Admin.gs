@@ -119,7 +119,7 @@ function allowAll() {
 function doPost(e) {
   try {
     var q = JSON.parse(e.postData.contents);
-    var open = { login: login_, join: join_, ask: ask_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_ };
+    var open = { login: login_, join: join_, ask: ask_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_, pushOn: pushOn_, pushOff: pushOff_ };
     var priv = { me: me_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, password: password_,
       admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_ };
     if (has_(open, q.action)) return json_(open[q.action](q));
@@ -216,6 +216,7 @@ function me_(q, me) {
     forms[t] = f;
   });
   return {
+    phones: all_(me) ? read_('알림').length : 0,
     ok: true, me: me, forms: forms, fresh: me.role === CARE ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0,
     worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
     videos: all_(me) ? read_('영상').slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
@@ -295,7 +296,8 @@ function save_(q, me) {
   if (q.tab === '일정' && row['구분'] === '예배 쉼' && !row['예배ID']) fail_('need', '쉬는 예배');
   if (q.tab === '부탁') row['마친시각'] = row['처리'] === '마침' ? now_() : '';
 
-  return locked_(function () {
+  var fresh = null;
+  var done = locked_(function () {
     var id = str_(q.id, 60);
     var old = null;
     if (id) {
@@ -318,8 +320,11 @@ function save_(q, me) {
     log_(me.id, old ? '수정' : '등록', q.tab, id, q.tab === '부탁' || f.board ? null : old); // 부탁 내용은 기록에 남기지 않아요
     CacheService.getScriptCache().remove(CACHE_KEY);
     var after = Object.assign({}, old || {}, row);
+    if (q.tab === '소식' && !old) fresh = after;
     return { ok: true, id: id, warn: share_(f, old, after) };
   });
+  if (fresh) done.rang = ring_(fresh);
+  return done;
 }
 
 /** 지우지 않고 숨겨요. 언제든 다시 보이게 할 수 있어요. */

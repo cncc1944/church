@@ -51,6 +51,8 @@ jobs:
           for f in "$GITHUB_WORKSPACE"/apps-script/*.gs; do cp "$f" "./$(basename "$f" .gs).js"; done
           cp "$GITHUB_WORKSPACE/apps-script/appsscript.json" ./appsscript.json
           clasp push --force
+          # 새 권한을 교회 계정이 허용하기 전에 배포하면 앱이 멈춰요. HOLD 파일이 있으면 코드만 올려 두고 배포는 기다려요.
+          if [ -f "$GITHUB_WORKSPACE/apps-script/HOLD" ]; then echo "::notice::코드만 올렸어요. 권한을 허용한 뒤 HOLD 파일을 지우면 배포돼요."; exit 0; fi
           DESC="자동 배포 ${GITHUB_SHA::7}"
           if [ -z "$DID" ]; then
             OUT=$(clasp deploy --description "$DESC"); echo "$OUT"

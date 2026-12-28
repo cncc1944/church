@@ -42,7 +42,7 @@
   }
   function enter(d) {
     if (d.token) { S.token = d.token; put('church_admin', d.token); }
-    S.me = d.me; S.forms = d.forms; S.worship = d.worship; S.orgs = d.orgs; S.videos = d.videos; S.fresh = d.fresh || 0;
+    S.me = d.me; S.forms = d.forms; S.worship = d.worship; S.orgs = d.orgs; S.videos = d.videos; S.fresh = d.fresh || 0; S.phones = d.phones || 0;
   }
   function out() { S.token = ''; S.me = null; rows = {}; dirty = false; put('church_admin', ''); }
   function go(h) { dirty = false; if (location.hash === h) render(); else location.hash = h; }
@@ -99,7 +99,7 @@
   /* ---------- 처음, 목록 ---------- */
   /* 자주 쓰는 글은 꼭 필요한 칸만 보여 줘요 */
   var QUICK = {
-    urgent: { tab: '소식', title: '긴급 공지 올리기', show: ['제목', '본문', '게시종료일'], fix: { '구분': '긴급', '상단고정': '예', '게시시작일': '' }, note: "앱을 여는 모든 분의 첫 화면 맨 위에 빨간색으로 나옵니다. 휴대폰 알림은 울리지 않습니다. 아래 날짜가 지나면 저절로 내려갑니다." },
+    urgent: { tab: '소식', title: '긴급 공지 올리기', show: ['제목', '본문', '게시종료일'], fix: { '구분': '긴급', '상단고정': '예', '게시시작일': '' }, note: "앱을 여는 모든 분의 첫 화면 맨 위에 빨간색으로 나오고, 알림을 켠 휴대폰에는 바로 알림이 울립니다. 아래 날짜가 지나면 저절로 내려갑니다." },
     plan: { tab: '일정', title: '목사님 일정 올리기', show: ['제목', '날짜', '시간', '장소', '내용'], fix: { '구분': '목회 일정' }, note: "교회력의 '목사님 일정'에 나옵니다. 누구나 보니 댁을 비우시는 일이나 심방받는 분 이름은 적지 말아 주세요." }
   };
   function pastorHome() {
@@ -181,8 +181,10 @@
       var risky = (tab === '주보' || tab === '소식' || tab === '게시글' && row['비밀글'] !== '예') && CAREFUL.exec(Object.keys(row).map(function (k) { return row[k]; }).join('\n'));
       if (risky && !window.confirm("'" + risky[0] + "'이(가) 들어 있습니다. 누구나 보는 글이니 헌금하신 분 명단, 환자 소식, 전화번호가 없는지 확인해 주세요. 그대로 저장할까요?")) return;
       if (tab === '게시글' && id) return api('save', { tab: tab, id: id, row: row }).then(function () { flash = '저장했습니다.'; go('#/view/' + encodeURIComponent(id)); });
+      if (tab === '소식' && !id && row['구분'] === '긴급' && !window.confirm('긴급 공지를 올릴까요? ' + (S.phones ? '알림을 켠 휴대폰 ' + S.phones + '대에 바로 알림이 울립니다.' : '아직 알림을 켠 휴대폰은 없습니다.'))) return;
       return api('save', { tab: tab, id: id || '', row: row }).then(function (d) {
-        flash = d.warn ? SAY[d.warn] : Q ? '올렸습니다.' : '저장했습니다.'; if (tab === '부탁') api('me').then(function (m) { S.fresh = m.fresh || 0; }).catch(function () {}); hidden = false; go('#/list/' + encodeURIComponent(tab));
+        var rang = d.rang > 0 ? ' 휴대폰 ' + d.rang + '대에 알림을 보냈습니다.' : d.rang === -1 ? ' 그런데 휴대폰 알림은 보내지 못했습니다.' : '';
+        flash = d.warn ? SAY[d.warn] : (Q ? '올렸습니다.' : '저장했습니다.') + rang; if (tab === '부탁') api('me').then(function (m) { S.fresh = m.fresh || 0; }).catch(function () {}); hidden = false; go('#/list/' + encodeURIComponent(tab));
       });
     });
   }
