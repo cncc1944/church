@@ -145,7 +145,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .fs svg{width:1.3rem;height:1.3rem}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=29) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=30) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
@@ -381,6 +381,17 @@ button.row{width:100%;border:0;background:none;font:inherit;color:inherit;text-a
 .helps strong{font-weight:600}.helps span{color:var(--soft);font-size:.95rem}
 .helps .body,.helps .btn{flex-basis:100%}
 .paper.album{background:linear-gradient(120deg,#1B2F63,#3F63AE 70%,#C98A4B)}
-.bell h2{font-size:1.15rem}
-.bell p{margin:0}
+.swrow{display:flex;align-items:center;justify-content:space-between;gap:.8rem;width:100%;border:0;text-align:left;color:var(--ink);font-size:1rem;line-height:1.45}
+.swrow strong,.swrow small{display:block}
+.swrow strong{font-size:1.1rem}
+.swrow small{font-size:.9rem;color:#4A5B73}
+.sw{display:flex;align-items:center;gap:.5rem;flex-shrink:0}
+.sw b{font-size:.95rem;color:#4A5B73}
+.sw i{position:relative;width:58px;height:34px;border-radius:17px;background:#6F7F95}
+.sw i::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff}
+.swrow[aria-checked=true] .sw i{background:var(--blue)}
+.swrow[aria-checked=true] .sw i::after{left:28px}
+.swrow[aria-checked=true] .sw b{color:var(--blue)}
+.swrow:disabled{cursor:default}
+.swrow:disabled .sw i{opacity:.5}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

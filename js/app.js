@@ -74,6 +74,7 @@
   ];
 
   var MORE = [
+    ['#/times', '예배 시간 안내', '<circle cx="21" cy="21" r="16"/><path d="M21 11V21L28 25"/>'],
     ['#/bulletin', '주보', '<rect x="8" y="4" width="26" height="34" rx="3"/><path d="M14 13H28M14 20H28M14 27H22"/>'],
     ['#/word', '오늘의 말씀', '<path d="M21 4V11M9 9 13 14M33 9 29 14M4 27H38M10 27A11 11 0 0 1 32 27M12 34H30"/>'],
     ['#/calendar', '교회력', '<rect x="4" y="8" width="34" height="30" rx="4"/><path d="M4 17H38M13 4V11M29 4V11"/>'],
@@ -176,11 +177,11 @@
       '<div class="grid head" aria-hidden="true">' + '일월화수목금토'.split('').map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div><div class="grid">' + cells + '</div>' +
       '<p class="legend"><span><u></u>교회 일정</span><span><u class="p"></u>목사님 일정</span>' + (s ? '<span style="--f:' + s[1] + '" class="sea">' + s[0] + '</span>' : '') + '</p></div>';
     if (calD) {
-      var p = dayPlan(gap(calD)), f = feasts(calD);
-      out += '<div class="card pick" id="pick"><h3>' + esc(day(calD)) + (calD === today ? ' 오늘' : '') + '</h3>' + f.map(function (x) { return '<p class="fline">' + feastTag(x) + (x.say ? '<span>' + esc(x.say) + '</span>' : '') + '</p>'; }).join('') +
+      var p = specials(calD), f = feasts(calD);
+      if (calD !== today || p.list.length || f.length) out += '<div class="card pick" id="pick"><h3>' + esc(day(calD)) + (calD === today ? ' 오늘' : '') + '</h3>' + f.map(function (x) { return '<p class="fline">' + feastTag(x) + (x.say ? '<span>' + esc(x.say) + '</span>' : '') + '</p>'; }).join('') +
         (p.list.length ? '<ul>' + p.list.map(function (x) {
           return '<li>' + (x.pastor ? tag('목사님') : '') + '<strong>' + esc(x.title) + '</strong><small>' + esc([x.time, x.place].filter(Boolean).join(', ')) + '</small>' + (x.body ? '<small class="body">' + esc(x.body) + '</small>' : '') + (x.href ? '<a href="' + x.href + '">자세히 보기</a>' : '') + '</li>';
-        }).join('') + '</ul>' : f.length ? '' : '<p class="meta">올라온 일정이 없습니다.</p>') + '</div>';
+        }).join('') + '</ul>' : f.length ? '' : '<p class="meta">따로 올라온 일정이 없습니다.</p>') + '</div>';
     }
     if (full) {
       var list = days.map(function (d) { var q = plans[d]; q.list = q.list.filter(function (x) { return !x.pastor; }); return q; }).filter(function (q) { return q.list.length; });
@@ -296,23 +297,19 @@
   }
   /* ---------- 긴급 공지 알림 ----------
      켠 휴대폰마다 서버에 받을 주소 하나만 남아요. 이름은 묻지 않아요. */
-  var bell = { url: '', later: false, busy: false, say: '' };
-  try { bell.url = localStorage.getItem('church_push') || ''; bell.later = !!localStorage.getItem('church_push_later'); } catch (e) { /* 처음 */ }
+  var bell = { url: '', busy: false, say: '' };
+  try { bell.url = localStorage.getItem('church_push') || ''; } catch (e) { /* 처음 */ }
   var IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
   function store(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* 이번에만 씀 */ } }
   function canBell() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
-  function bellHtml(always) {
-    if (!data.push || !always && (bell.url || bell.later)) return '';
-    var body = '';
-    if (!canBell()) {
-      if (!always || !IPHONE) return '';
-      body = '<p>아이폰은 이 앱을 홈 화면에 추가한 뒤, 홈 화면의 아이콘으로 열어야 알림을 켤 수 있습니다.</p><p class="meta">사파리 아래쪽 공유 버튼에서 \'홈 화면에 추가\'를 누르시면 됩니다.</p>';
-    } else if (Notification.permission === 'denied') {
-      if (!always) return '';
-      body = '<p>이 휴대폰에서 알림이 막혀 있습니다. 휴대폰 설정의 앱 알림에서 창녕중앙교회(또는 크롬)를 허용해 주세요.</p>';
-    } else if (bell.url) body = '<p>이 휴대폰은 긴급 공지 알림을 받습니다.</p><button type="button" class="btn line" data-bell="off">알림 끄기</button>';
-    else body = '<p>폭설로 예배 시간이 바뀌는 것처럼 급한 일이 있을 때만 휴대폰으로 알려 드립니다.</p><button type="button" class="btn" data-bell="on"' + (bell.busy ? ' disabled' : '') + '>' + (bell.busy ? '켜고 있습니다' : '알림 받기') + '</button>' + (always ? '' : '<button type="button" class="link" data-bell="later">다음에 하기</button>');
-    return '<section class="card stack bell"><h2>긴급 공지 알림</h2>' + body + '<div role="status">' + (bell.say ? '<p class="meta">' + esc(bell.say) + '</p>' : '') + '</div></section>';
+  function bellHtml() {
+    if (!data.push) return '';
+    var on = !!bell.url, can = canBell(), no = can && Notification.permission === 'denied', say = bell.say;
+    if (!can) say = IPHONE ? '아이폰은 사파리 공유 버튼에서 \'홈 화면에 추가\'를 누른 뒤, 홈 화면의 아이콘으로 열어야 켤 수 있습니다.' : '지금 보시는 창에서는 켤 수 없습니다. 크롬으로 열어 주세요.';
+    else if (no) say = '이 휴대폰에서 알림이 막혀 있습니다. 휴대폰 설정의 앱 알림에서 창녕중앙교회(또는 크롬)를 허용해 주세요.';
+    return '<section class="bell"><h2>알림 설정</h2><button type="button" class="card swrow" role="switch" aria-checked="' + on + '" data-bell="' + (on ? 'off' : 'on') + '"' + (!can || no || bell.busy ? ' disabled' : '') + '>' +
+      '<span class="txt"><strong>긴급 공지 알림</strong><small>급한 일이 있을 때만 울립니다</small></span><span class="sw" aria-hidden="true"><b>' + (bell.busy ? '잠시만요' : on ? '켜짐' : '꺼짐') + '</b><i></i></span></button>' +
+      '<div role="status">' + (say ? '<p class="meta">' + esc(say) + '</p>' : '') + '</div></section>';
   }
   function tell(action, url) {
     return fetch(window.CHURCH_API, { method: 'POST', body: JSON.stringify({ action: action, url: url }) }).then(function (r) { return r.json(); }).then(function (d) { if (!d.ok) throw new Error(d.error); });
@@ -334,8 +331,7 @@
   }
   app.addEventListener('click', function (e) {
     var b = e.target.closest('[data-bell]'); if (!b) return;
-    var act = b.dataset.bell, redraw = function () { if (here(/^(#\/?|#\/news\/?|#\/all\/?)?$/)) render(); };
-    if (act === 'later') { bell.later = true; store('church_push_later', '1'); return redraw(); }
+    var act = b.dataset.bell, redraw = function () { if (here(/^#\/all\/?$/)) render(); };
     if (act === 'off') {
       var url = bell.url; bell.url = ''; bell.say = '알림을 껐습니다.'; store('church_push', ''); redraw();
       tell('pushOff', url).catch(function () {});
@@ -393,7 +389,7 @@
   }
   var cur = 'home', SUB = {
     intro: '', wed: '수요예배 강해 자료', video: '지난 예배를 다시 드릴 수 있습니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
-    community: '함께 모이고 섬기는 기관들', help: '함께 기도하며 섬깁니다', post: '', calendar: '절기와 예배, 모임', bulletin: '예배 순서와 교회 소식', ask: '함께 기도하겠습니다', welcome: '반갑습니다', all: ''
+    community: '함께 모이고 섬기는 기관들', help: '함께 기도하며 섬깁니다', post: '', times: '예배로 부르십니다', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', ask: '함께 기도하겠습니다', welcome: '반갑습니다', all: ''
   };
   function page(title, html, sub) {
     var text = sub === undefined ? (location.hash.split('/').length < 3 ? SUB[cur] : '') : sub;
@@ -406,17 +402,17 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0] || news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=29" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=30" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice' + (pin.type === '긴급' ? ' urgent' : '') + '" href="#/news/' + encodeURIComponent(pin.id) + '"><b>' + (pin.type === '긴급' ? '긴급' : '공지') + '</b><span>' + esc(pin.title) + '</span></a>' : '') +
-        menu(MENU) + '</div>' + bellHtml() +
-        '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
-        (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') +
-        '<div class="stack">' + (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(MORE[0][2]) + '</a>' : '') + album() + '</div>' +
+        menu(MENU) + '</div>' +
         '<section><h2>교회 소식</h2>' + newsList(news.slice(0, 3)) + '<a class="btn line" href="#/news">소식 모두 보기</a></section>' +
-        '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[4][2]) + '<strong>처음 오셨나요?</strong><small>예배 시간과 오시는 길</small></a><a href="#/ask">' + icon(MORE[3][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목회자에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
+        (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') +
+        '<div class="stack">' + (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(MORE[1][2]) + '</a>' : '') + album() + '</div>' +
+        '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
         '<section><h2>교회력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() +
-        '<section><h2>예배 시간</h2>' + times(data.worship || [], true) + contact() + '</section></div>';
+        '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[5][2]) + '<strong>처음 오셨나요?</strong><small>예배 시간과 오시는 길</small></a><a href="#/ask">' + icon(MORE[4][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목회자에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
+        contact() + '</div>';
     },
     word: function () {
       var list = verses(), today = iso(korea());
@@ -427,7 +423,8 @@
       }), '이전 말씀', '다음 말씀') + '<button type="button" class="btn" data-share="now">이 말씀 보내기</button>' +
         '<p class="meta">본문은 성경전서 개역한글판(대한성서공회)입니다. 매일의 구절은 Midvash와 OurManna의 공개 자료를 따릅니다.</p>', day(today, true));
     },
-    all: function () { return page('전체 메뉴', menu(MENU.concat(MORE), 'rows') + album() + bellHtml(true), set('비전')); },
+    all: function () { return page('전체 메뉴', menu(MENU.concat(MORE), 'rows') + album() + bellHtml(), set('비전')); },
+    times: function () { return page('예배 시간 안내', times(data.worship || [], true) + contact()); },
     calendar: function () { return page('교회력', '<div class="stack calbox" id="cal" data-full="1">' + calHtml(true) + '</div>' + pastor(true)); },
     welcome: function () {
       var info = (data.intro || []).filter(function (i) { return i.type === '새가족 안내'; });
@@ -524,7 +521,7 @@
     },
     news: function (id) {
       var all = data.news || [];
-      if (!id) return page('소식·광고', newsList(all) + bellHtml(true));
+      if (!id) return page('소식·광고', newsList(all));
       var n = all.filter(function (x) { return x.id === id; })[0];
       if (!n) return page('소식·광고', '<p class="empty">' + (state === 'loading' ? '소식을 불러오고 있습니다.' : '게시 기간이 끝났거나 없는 소식입니다.') + '</p><a class="btn" href="#/news">소식 목록 보기</a>');
       return page(n.title, '<article class="story">' + tag(n.type) + ' <span class="meta">' + esc(n.eventDate ? '행사 ' + day(n.eventDate) : day(n.date)) + '</span>' + photo(n.photo, n.title) + '<p class="body">' + esc(n.body) + '</p></article><a class="btn line" href="#/news">소식 목록 보기</a>');
