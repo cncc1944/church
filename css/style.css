@@ -103,7 +103,7 @@ html.big .pair{grid-template-columns:1fr}
 .body{white-space:pre-line}
 .empty{background:#fff;border-radius:16px;padding:1rem .8rem;text-align:center}
 .offline{background:#FFF4D6;padding:.6rem .8rem;border-radius:14px}
-.foot{background:var(--night);color:#D5E1F5;padding:1.4rem .9rem 1.2rem;text-align:center;font-size:.9rem}
+.foot{background:var(--night);color:#D5E1F5;padding:.35rem .9rem;text-align:center;font-size:.9rem}
 .foot a{color:#fff}
 .photo{display:block;width:100%;height:auto;border-radius:12px;background:var(--tint)}
 input,select,textarea{width:100%;min-height:60px;padding:.5rem .7rem;border:2px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);font:inherit}
@@ -145,7 +145,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .fs svg{width:1.3rem;height:1.3rem}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=42) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=43) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
