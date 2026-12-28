@@ -1,9 +1,9 @@
 /* 새 파일을 먼저 받고, 인터넷이 끊겼을 때만 저장해 둔 파일을 보여 줘요. */
-self.window = self; importScripts('js/api-url.js?v=40');
-var CACHE = 'church-v40';
+self.window = self; importScripts('js/api-url.js?v=41');
+var CACHE = 'church-v41';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return c.addAll(['./', 'index.html', 'css/style.css?v=40', 'js/api-url.js?v=40', 'js/season.js?v=40', 'js/words.js?v=40', 'js/app.js?v=40', 'img/hero.jpg?v=40', 'manifest.json', 'icons/icon-192.png']);
+    return c.addAll(['./', 'index.html', 'css/style.css?v=41', 'js/api-url.js?v=41', 'js/season.js?v=41', 'js/words.js?v=41', 'js/app.js?v=41', 'img/hero.jpg?v=41', 'manifest.json', 'icons/icon-192.png']);
   }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
@@ -24,15 +24,22 @@ self.addEventListener('fetch', function (e) {
 /* 긴급 공지 알림: 신호를 받으면 공지 제목을 가져와 보여 줘요. 못 가져와도 알림은 꼭 떠요. */
 self.addEventListener('push', function (e) {
   var late = new Promise(function (ok) { setTimeout(ok, 12000); });
-  var get = fetch(self.CHURCH_API + '?action=urgent').then(function (r) { return r.json(); }).then(function (d) { return d.row; });
-  e.waitUntil(Promise.race([get, late]).catch(function () {}).then(function (n) {
-    return self.registration.showNotification(n ? '긴급 공지: ' + n.title : '창녕중앙교회 긴급 공지', {
-      body: n ? n.body : '눌러서 공지를 확인해 주세요.', icon: 'icons/icon-192.png?v=cross1', badge: 'icons/badge.png', tag: n ? n.id : 'urgent', renotify: true, requireInteraction: true, data: n ? '#/news/' + encodeURIComponent(n.id) : '#/news'
+  var get = self.registration.pushManager.getSubscription().then(function (s) {
+    return fetch(self.CHURCH_API, { method: 'POST', body: JSON.stringify({ action: 'ring', url: s ? s.endpoint : '' }) });
+  }).then(function (r) { return r.json(); });
+  e.waitUntil(Promise.race([get, late]).catch(function () {}).then(function (d) {
+    if (d && d.ask) return self.registration.showNotification('새 기도·심방 부탁이 왔습니다', {
+      body: '눌러서 목회자로 로그인하시면 읽을 수 있습니다.', icon: 'icons/icon-192.png?v=cross1', badge: 'icons/badge.png', tag: 'ask', renotify: true, requireInteraction: true, data: 'pastor'
+    });
+    var n = d && d.row;
+    return self.registration.showNotification(n ? '긴급 공지: ' + n.title : '창녕중앙교회 알림', {
+      body: n ? n.body : '눌러서 확인해 주세요.', icon: 'icons/icon-192.png?v=cross1', badge: 'icons/badge.png', tag: n ? n.id : 'urgent', renotify: true, requireInteraction: true, data: n ? '#/news/' + encodeURIComponent(n.id) : '#/news'
     });
   }));
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
+  if (e.notification.data === 'pastor') return e.waitUntil(self.clients.openWindow(new URL('admin.html#/pastor', self.registration.scope).href));
   var url = new URL('./?n=' + Date.now() + (e.notification.data || '#/'), self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window' }).then(function (cs) {
     var c = cs.filter(function (x) { return x.url.indexOf(self.registration.scope) === 0 && x.url.indexOf('admin.html') < 0; })[0];

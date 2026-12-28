@@ -5,7 +5,7 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 15개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-29.15';
+var SERVER_VER = '2026-12-29.16';
 var DB_KEY = 'DB_ID';
 var CACHE_KEY = 'home_v11';
 var CACHE_SEC = 60;
@@ -20,10 +20,10 @@ var TABS = {
   '주보': ['주보ID', '날짜', '제목', '주일오전', '주일오후', '수요저녁', '교회소식', '상태', '작성자ID', '수정시각'],
   '일정': ['일정ID', '구분', '제목', '날짜', '시간', '장소', '내용', '예배ID', '상태', '작성자ID', '수정시각'],
   '묵상': ['묵상ID', '날짜', '한줄묵상', '말씀', '출처', '상태', '작성자ID', '수정시각'],
-  '부탁': ['부탁ID', '구분', '이름', '연락처', '내용', '처리', '받은시각', '마친시각'],
+  '부탁': ['부탁ID', '구분', '이름', '연락처', '내용', '처리', '받은시각', '마친시각', '희망일'],
   '기관': ['기관ID', '묶음', '기관명', '소개', '웹앱주소', '담당자', '순서', '표시', '연결주소', '게시판'],
   '돕는곳': ['곳ID', '구분', '이름', '담당', '소개', '연결주소', '순서', '표시', '수정시각'],
-  '알림': ['주소', '켠시각'],
+  '알림': ['주소', '켠시각', '목회자ID', '목회자열쇠'],
   '게시글': ['글ID', '기관ID', '제목', '본문', '작성자이름', '글비밀번호해시', '사진파일ID', '공개범위', '상단고정', '상태', '작성시각', '수정시각', '작성자ID', '비밀글'],
   '댓글': ['댓글ID', '글ID', '본문', '작성자이름', '글비밀번호해시', '상태', '작성시각', '작성자ID'],
   '관리자': ['관리자ID', '이름', '권한', '기관ID', '비밀번호해시', '사용여부', '마지막로그인'],
@@ -35,7 +35,7 @@ var TABS = {
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || 'home';
   try {
-    if (action === 'ping') return json_({ ok: true, ver: SERVER_VER, ready: !!dbId_() });
+    if (action === 'ping') return json_({ ok: true, ver: SERVER_VER, ready: !!dbId_(), seal: unseal_(seal_('기도 확인')) === '기도 확인' });
     if (action === 'urgent') return json_(urgent_());
     if (action === 'home') return json_(home_());
     if (action === 'bulletins') return json_(bulletins_());
@@ -94,7 +94,7 @@ function home_() {
       return { group: r['구분'], name: r['이름'], who: r['담당'], intro: r['소개'], url: r['연결주소'] };
     }),
     push: vapid_().pub,
-    ask: careOn_(ss),
+    ask: true,
     orgs: rows_(ss, '기관').filter(shown_).sort(byOrder_).map(function (r) {
       return { id: r['기관ID'], group: r['묶음'], name: r['기관명'], intro: r['소개'], url: r['웹앱주소'], links: String(r['연결주소'] || '').split('\n').map(function (l) { var c = l.split(/\s*[|｜]\s*/); return { name: c[0], url: c[1] || '' }; }).filter(function (l) { return l.url; }), board: r['게시판'] !== '사용 안 함' };
     })
@@ -141,7 +141,7 @@ function bulletin_(id) {
   return b ? { ok: true, row: b } : { ok: false, error: 'not_found' };
 }
 
-/** 부탁을 읽을 목회자이 있을 때만 앱에서 부탁을 받아요. */
+/** 부탁을 읽을 목회자가 등록되어 있는지 */
 function careOn_(ss) {
   return rows_(ss, '관리자').some(function (r) { return r['권한'] === '목양' && r['사용여부'] === '예'; });
 }

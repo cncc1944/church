@@ -42,7 +42,7 @@
   }
   function enter(d) {
     if (d.token) { S.token = d.token; put('church_admin', d.token); }
-    S.me = d.me; S.forms = d.forms; S.worship = d.worship; S.orgs = d.orgs; S.videos = d.videos; S.fresh = d.fresh || 0; S.phones = d.phones || 0;
+    S.me = d.me; S.forms = d.forms; S.worship = d.worship; S.orgs = d.orgs; S.videos = d.videos; S.fresh = d.fresh || 0; S.phones = d.phones || 0; S.push = d.push || ''; S.waiting = d.waiting || 0;
   }
   function out() { S.token = ''; S.me = null; rows = {}; dirty = false; put('church_admin', ''); }
   function go(h) { dirty = false; if (location.hash === h) render(); else location.hash = h; }
@@ -102,18 +102,58 @@
     urgent: { tab: '소식', title: '긴급 공지 올리기', show: ['제목', '본문', '게시종료일'], fix: { '구분': '긴급', '상단고정': '예', '게시시작일': '' }, note: "앱을 여는 모든 분의 첫 화면 맨 위에 빨간색으로 나오고, 알림을 켠 휴대폰에는 바로 알림이 울립니다. 아래 날짜가 지나면 저절로 내려갑니다." },
     plan: { tab: '일정', title: '목사님 일정 올리기', show: ['제목', '날짜', '시간', '장소', '내용'], fix: { '구분': '목회 일정' }, note: "교회력의 '목사님 일정'에 나옵니다. 누구나 보니 댁을 비우시는 일이나 심방받는 분 이름은 적지 말아 주세요." }
   };
+  /* 목회자 휴대폰 알림: 새 부탁이 오면 이 휴대폰을 울려요. 알림에는 이름이나 내용이 나오지 않아요 */
+  var bellOk = false, bellBusy = false;
+  function kept(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* 저장 못 하는 휴대폰 */ } return ''; }
+  function belled() { return !!(kept('church_push') && kept('church_push_care') && 'Notification' in window && Notification.permission === 'granted'); }
+  function bytes(s) { var b = atob(s.replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function careBell(on) {
+    return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) {
+        var k = s && s.options && s.options.applicationServerKey, want = bytes(S.push), same = !k || new Uint8Array(k).join() === want.join();
+        return s && !same ? s.unsubscribe().then(function () { return null; }) : s;
+      }).then(function (s) { return s || (on ? reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(S.push) }) : null); }).then(function (s) {
+        if (!s) { kept('church_push_care', ''); return reg; }
+        return api('careBell', { url: s.endpoint, on: on, care: kept('church_push_care') }).then(function (d) {
+          if (on) { kept('church_push', s.endpoint); kept('church_push_at', String(Date.now())); }
+          kept('church_push_care', on ? d.care : ''); return reg;
+        });
+      });
+    });
+  }
+  function drawBell(note) {
+    var b = document.getElementById('bell'); if (!b) return;
+    var can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, no = can && Notification.permission === 'denied', on = can && belled();
+    if (!can) note = /iPhone|iPad|iPod/.test(navigator.userAgent) ? "아이폰은 사파리 공유 버튼에서 '홈 화면에 추가'를 누른 뒤, 홈 화면의 아이콘으로 열어야 켤 수 있습니다." : '지금 보시는 창에서는 켤 수 없습니다. 크롬으로 열어 주세요.';
+    else if (no) note = '이 휴대폰에서 알림이 막혀 있습니다. 휴대폰 설정의 앱 알림에서 창녕중앙교회(또는 크롬)를 허용해 주세요.';
+    b.innerHTML = '<button type="button" class="card swrow" role="switch" aria-checked="' + on + '"' + (!can || no || bellBusy ? ' disabled' : '') + '><span class="txt"><strong>새 부탁 알림</strong><small>새 부탁이 오면 이 휴대폰을 울립니다</small></span><span class="sw" aria-hidden="true"><b>' + (bellBusy ? '잠시만요' : on ? '켜짐' : '꺼짐') + '</b><i></i></span></button><div role="status">' + (note ? '<p class="meta">' + esc(note) + '</p>' : '') + '</div>';
+    b.querySelector('button').onclick = function () {
+      var turn = !on; bellBusy = true;
+      var ask = turn ? Promise.resolve(Notification.requestPermission()) : Promise.resolve('granted');
+      drawBell('');
+      ask.then(function (p) {
+        if (p !== 'granted') throw { code: 'no' };
+        return careBell(turn).then(function (reg) {
+          bellBusy = false; bellOk = true; drawBell(turn ? '알림을 켰습니다. 긴급 공지 알림도 함께 켜졌습니다.' : '새 부탁 알림을 껐습니다.');
+          if (turn) reg.showNotification('부탁 알림을 켰습니다', { body: '새 기도·심방 부탁이 오면 이렇게 알려 드립니다.', icon: 'icons/icon-192.png?v=cross1', badge: 'icons/badge.png', tag: 'hello', data: 'pastor' });
+        });
+      }).catch(function (e) { bellBusy = false; drawBell(e.code === 'no' ? '알림을 허용하셔야 받을 수 있습니다.' : '바꾸지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); });
+    };
+  }
   function pastorHome() {
     var a = function (h, t, cls) { return '<a class="btn ' + (cls || '') + '" href="' + h + '">' + t + '</a>'; }, L = function (t) { return '#/list/' + encodeURIComponent(t); };
     show('무엇을 하시겠어요?', '<p>' + esc(S.me.name) + '님, 목회자로 로그인하셨습니다.</p>' +
-      '<section><h2>기도·심방 부탁</h2><p>' + (S.fresh ? '<strong>아직 읽지 않은 부탁이 ' + S.fresh + '건 있습니다.</strong>' : '새로 온 부탁이 없습니다.') + '</p>' + a(L('부탁'), '부탁 읽기' + (S.fresh ? ' (새 부탁 ' + S.fresh + ')' : '')) + '</section>' +
+      '<section><h2>기도·심방 부탁</h2><p>' + (S.fresh ? '<strong>아직 읽지 않은 부탁이 ' + S.fresh + '건 있습니다.</strong>' : '새로 온 부탁이 없습니다.') + '</p>' + a(L('부탁'), '부탁 읽기' + (S.fresh ? ' (새 부탁 ' + S.fresh + ')' : '')) + '<div id="bell"></div></section>' +
       '<section><h2>목사님 일정</h2>' + a('#/quick/plan', '일정 올리기') + a(L('일정'), '올린 일정 보기·고치기', 'line') + '</section>' +
       '<section><h2>교회 소식</h2>' + a('#/quick/urgent', '긴급 공지 올리기', 'danger') + a('#/edit/' + encodeURIComponent('소식'), '소식·광고 올리기') + a(L('소식'), '올린 소식 보기·고치기', 'line') + '</section>' +
       '<section><h2>기관 게시판</h2>' + a(L('게시글'), '게시판 글 보기·관리', 'line') + '</section>' +
       '<div class="stack">' + a('#/more', '다른 관리 메뉴 보기', 'line') + '</div>');
+    drawBell('');
+    if (belled() && !bellOk) { bellOk = true; careBell(true).catch(function () {}); } // 서버 목록에서 빠졌으면 다시 넣어요
   }
   function home(more) {
     if (S.me.role === '목양' && more !== true) return pastorHome();
-    show('무엇을 하시겠어요?', '<p>' + esc(S.me.name) + '님, ' + ROLE[S.me.role] + '입니다.</p><div class="stack">' +
+    show('무엇을 하시겠어요?', '<p>' + esc(S.me.name) + '님, ' + ROLE[S.me.role] + '입니다.</p>' + (S.waiting ? '<p class="card"><strong>기도·심방 부탁이 ' + S.waiting + '건 와 있습니다.</strong><br>목회자가 아직 등록되지 않아 아무도 읽지 못했습니다. 관리자 초대·관리에서 목회자를 초대해 주세요.</p>' : '') + '<div class="stack">' +
       (S.me.role !== '기관' ? '<a class="btn danger" href="#/quick/urgent">긴급 공지 올리기</a>' : '') + Object.keys(S.forms).map(function (t) { return '<a class="btn" href="#/list/' + encodeURIComponent(t) + '">' + esc(NAMES[t]) + (t === '부탁' && S.fresh ? ' (새 부탁 ' + S.fresh + ')' : '') + '</a>'; }).join('') + '</div><div class="stack">' +
       (S.me.role !== '기관' ? '<a class="btn line" href="#/admins">관리자 초대·관리</a>' : '') +
       '<a class="btn line" href="#/password">비밀번호 바꾸기</a><button class="btn line" type="button" id="bye">로그아웃</button></div>');

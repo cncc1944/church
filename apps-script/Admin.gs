@@ -96,8 +96,9 @@ var FORMS = {
     { k: '받은시각', label: '받은 때', type: 'show' },
     { k: '이름', type: 'show' },
     { k: '연락처', type: 'show' },
-    { k: '내용', type: 'show' },
-    { k: '처리', type: 'choice', opts: ['새 부탁', '확인함', '마침'], req: true, help: "'마침'으로 바꾸고 30일이 지나면 이름, 연락처, 내용이 지워집니다." }] },
+    { k: '희망일', label: '심방 희망일', type: 'show' },
+    { k: '내용', label: '기도 제목', type: 'show' },
+    { k: '처리', type: 'choice', opts: ['새 부탁', '확인함', '마침'], req: true, help: "'마침'으로 바꾸고 30일이 지나면 이름, 연락처, 희망일, 기도 제목이 지워집니다." }] },
   '설정': { id: '항목', title: '항목', sub: ['값'], fixed: true, fields: [
     { k: '값', label: '내용', type: 'long', max: 500 }] }
 };
@@ -119,9 +120,9 @@ function allowAll() {
 function doPost(e) {
   try {
     var q = JSON.parse(e.postData.contents);
-    var open = { login: login_, join: join_, ask: ask_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_, pushOn: pushOn_, pushOff: pushOff_ };
+    var open = { login: login_, join: join_, ask: ask_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_, pushOn: pushOn_, pushOff: pushOff_, ring: ringText_ };
     var priv = { me: me_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, password: password_,
-      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_ };
+      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_, careBell: careBell_ };
     if (has_(open, q.action)) return json_(open[q.action](q));
     if (!has_(priv, q.action)) fail_('bad_request');
     return json_(priv[q.action](q, auth_(q.token)));
@@ -217,6 +218,8 @@ function me_(q, me) {
   });
   return {
     phones: all_(me) ? read_('알림').length : 0,
+    push: me.role === CARE ? vapid_().pub : '',
+    waiting: me.role === ALL && !careOn_(SpreadsheetApp.openById(dbId_())) ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0, // 목회자가 없을 때 쌓인 수만
     ok: true, me: me, forms: forms, fresh: me.role === CARE ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0,
     worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
     videos: all_(me) ? read_('영상').slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
@@ -262,6 +265,7 @@ function list_(q, me) {
   if (!f.fixed && !f.noNew) fillIds_(q.tab, f);
   if (q.tab === '부탁') oldAsks_();
   var rows = read_(q.tab).filter(function (r) { return r[f.id]; });
+  if (q.tab === '부탁') rows.forEach(function (r) { LOCKED.forEach(function (k) { r[k] = unseal_(r[k]); }); });
   if (f.board) {
     var names = {}, posts = {};
     read_('기관').forEach(function (r) { names[r['기관ID']] = r['기관명']; });
@@ -382,28 +386,59 @@ function clean_(x, v, tab, id) {
 /** 로그인하지 않은 분도 보낼 수 있어요. 읽는 것은 목회자만 할 수 있어요. */
 function ask_(q) {
   if (q.site) return { ok: true }; // 자동으로 채우는 프로그램이 보낸 글은 버려요
-  if (!careOn_(SpreadsheetApp.openById(dbId_()))) fail_('ask_closed');
-  if (['기도 부탁', '심방 부탁'].indexOf(q.kind) < 0) fail_('bad_request');
   if (q.agree !== true) fail_('need', '개인정보 안내 확인');
   var name = clean_({ k: '이름', type: 'text', max: 20, req: true }, q.name);
-  var phone = clean_({ k: '연락처', type: 'text', max: 20, req: q.kind === '심방 부탁' }, q.phone);
+  var day = clean_({ k: '희망일', label: '심방 희망일', type: 'date' }, q.day);
+  if (day && day < now_().slice(0, 10)) fail_('bad_value', '심방 희망일');
+  var visit = !!day || q.kind === '심방 부탁';
+  var phone = clean_({ k: '연락처', type: 'text', max: 20, req: visit }, q.phone);
   if (phone && !/^[0-9+() -]{8,20}$/.test(phone)) fail_('bad_value', '연락처');
-  var body = clean_({ k: '내용', type: 'long', max: 1000, req: true }, q.body);
-  return locked_(function () {
+  var body = clean_({ k: '내용', label: '기도 제목', type: 'long', max: 1000, req: !day }, q.body);
+  var row = { '부탁ID': 'P' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), '구분': visit ? '심방 부탁' : '기도 부탁', '이름': seal_(name), '연락처': seal_(phone), '희망일': seal_(day), '내용': seal_(body), '처리': '새 부탁', '받은시각': now_() };
+  var done = locked_(function () {
     var cache = CacheService.getScriptCache();
     var n = Number(cache.get('ASK_N') || 0);
     if (n >= 20) fail_('ask_many'); // 10분에 20건까지
     cache.put('ASK_N', String(n + 1), 600);
-    append_('부탁', { '부탁ID': 'P' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), '구분': q.kind, '이름': name, '연락처': phone, '내용': body, '처리': '새 부탁', '받은시각': now_() });
+    append_('부탁', row);
     return { ok: true };
   });
+  ringCare_();
+  return done;
 }
 
-/** 마친 지 30일이 지난 부탁은 이름, 연락처, 내용을 지워요. */
+/* 시트를 열어 보는 분에게 부탁 내용이 보이지 않게 잠가서 적어요. 목회자로 로그인하면 서버가 풀어서 보여 줘요.
+   열쇠(ASK_KEY)는 스크립트 속성에 있어요. 지우면 이미 받은 부탁을 다시 읽을 수 없어요. */
+var LOCKED = ['이름', '연락처', '희망일', '내용'], SEAL = '잠금:';
+function askKey_() {
+  var props = PropertiesService.getScriptProperties(), k = props.getProperty('ASK_KEY');
+  if (!k) locked_(function () { k = props.getProperty('ASK_KEY'); if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('ASK_KEY', k); } });
+  return Utilities.newBlob(k).getBytes();
+}
+function mix_(bytes, salt, key) {
+  var out = [], pad;
+  for (var i = 0; i < bytes.length; i++) {
+    if (i % 32 === 0) pad = Utilities.computeHmacSha256Signature(Utilities.newBlob(salt + ':' + i / 32).getBytes(), key);
+    out.push((bytes[i] ^ pad[i % 32]) << 24 >> 24);
+  }
+  return out;
+}
+function seal_(s) {
+  if (!s) return '';
+  var salt = Utilities.getUuid().replace(/-/g, '');
+  return SEAL + salt + ':' + Utilities.base64EncodeWebSafe(mix_(Utilities.newBlob(s).getBytes(), salt, askKey_()));
+}
+function unseal_(s) {
+  if (String(s || '').indexOf(SEAL) !== 0) return s;
+  var p = s.slice(SEAL.length).split(':');
+  try { return Utilities.newBlob(mix_(Utilities.base64DecodeWebSafe(p[1]), p[0], askKey_())).getDataAsString('UTF-8'); } catch (e) { return '(열 수 없는 내용입니다)'; }
+}
+
+/** 마친 지 30일이 지난 부탁은 이름, 연락처, 희망일, 내용을 지워요. */
 function oldAsks_() {
   var limit = Utilities.formatDate(new Date(Date.now() - KEEP_DAYS * 24 * 3600 * 1000), 'Asia/Seoul', 'yyyy-MM-dd');
-  var old = function () { return read_('부탁').filter(function (r) { return r['처리'] === '마침' && r['내용'] && r['마친시각'] && r['마친시각'].slice(0, 10) < limit; }); };
-  if (old().length) locked_(function () { old().forEach(function (r) { writeCells_('부탁', r._row, { '이름': '', '연락처': '', '내용': '' }); }); });
+  var old = function () { return read_('부탁').filter(function (r) { return r['처리'] === '마침' && r['이름'] && r['마친시각'] && r['마친시각'].slice(0, 10) < limit; }); };
+  if (old().length) locked_(function () { old().forEach(function (r) { writeCells_('부탁', r._row, { '이름': '', '연락처': '', '희망일': '', '내용': '' }); }); });
 }
 
 /* ---------- 파일 ---------- */
