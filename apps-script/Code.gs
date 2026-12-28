@@ -5,9 +5,9 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 14개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-28.6';
+var SERVER_VER = '2026-12-28.7';
 var DB_KEY = 'DB_ID';
-var CACHE_KEY = 'home_v5';
+var CACHE_KEY = 'home_v6';
 var CACHE_SEC = 60;
 
 var TABS = {
@@ -82,7 +82,7 @@ function home_() {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
     }),
-    events: events_(ss, today),
+    events: events_(ss),
     bulletin: bulletinRows_(ss).slice(0, 1).map(function (b) { return { id: b.id, date: b.date, title: b.title }; })[0] || null,
     ask: careOn_(ss),
     orgs: rows_(ss, '기관').filter(shown_).sort(byOrder_).map(function (r) {
@@ -93,12 +93,13 @@ function home_() {
   return out;
 }
 
-/** 오늘부터 120일 안의 일정 */
-function events_(ss, today) {
-  var end = Utilities.formatDate(new Date(Date.now() + 120 * 24 * 3600 * 1000), 'Asia/Seoul', 'yyyy-MM-dd');
+/** 두 달 전부터 1년 뒤까지의 일정 */
+function events_(ss) {
+  var end = Utilities.formatDate(new Date(Date.now() + 366 * 24 * 3600 * 1000), 'Asia/Seoul', 'yyyy-MM-dd');
+  var start = Utilities.formatDate(new Date(Date.now() - 62 * 24 * 3600 * 1000), 'Asia/Seoul', 'yyyy-MM-dd');
   return rows_(ss, '일정').map(withId_('일정ID')).map(function (r) {
     return { id: r['일정ID'], type: r['구분'], title: r['제목'], date: ymd_(r['날짜']), time: r['시간'], place: r['장소'], body: r['내용'], wid: r['예배ID'], on: r['상태'] === '게시' };
-  }).filter(function (r) { var ok = r.on && r.title && r.date >= today && r.date <= end; delete r.on; return ok; })
+  }).filter(function (r) { var ok = r.on && r.title && r.date >= start && r.date <= end; delete r.on; return ok; })
     .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
 }
 

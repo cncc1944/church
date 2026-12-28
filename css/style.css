@@ -142,7 +142,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .player iframe{display:block;width:100%;height:100%;border:0}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=12) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=13) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
@@ -230,3 +230,44 @@ html.big .order em{grid-column:2;text-align:left}
 .player.wide .shut{display:block}
 @media (orientation:portrait){.player.wide{width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}
 .still{overflow:hidden}
+
+/* 교회 달력 */
+.calbox{gap:.8rem}
+.calbox>section{margin-top:.9rem}
+.cal{background:var(--card);border-radius:24px;padding:.6rem .4rem .9rem}
+.calhead{display:flex;align-items:center;justify-content:space-between}
+.calhead button{width:64px;height:60px;border:0;border-radius:18px;background:none;color:var(--blue);display:grid;place-items:center}
+.calhead svg{width:1.6rem;height:1.6rem}
+.calhead p{display:flex;align-items:baseline;gap:.5rem}
+.calhead strong{font-size:1.6rem;letter-spacing:-.03em}
+.calhead span{color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.grid.head{padding:.2rem 0;text-align:center;font-size:.85rem;font-weight:600;color:var(--soft)}
+.grid.head span:first-child,.grid .sun b{color:#B83227}
+.grid button{min-height:64px;padding:.3rem 0 .2rem;border:0;border-radius:14px;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:.1rem;min-width:0}
+.grid b{font-size:1.1rem;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums}
+.grid i{max-width:100%;font-style:normal;font-size:.6rem;font-weight:700;line-height:1.25;letter-spacing:-.05em;color:var(--f);word-break:break-all}
+.grid em{display:flex;gap:3px;margin-top:auto;min-height:7px}
+.cal u{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2F7DE1}
+.cal u.p{background:#EB8A1C}
+.grid .now{box-shadow:inset 0 0 0 2px var(--dawn)}
+.grid button[aria-pressed="true"]{background:var(--night)}
+.grid button[aria-pressed="true"] b,.grid button[aria-pressed="true"] i{color:#fff}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .9rem;margin:.6rem .5rem 0;font-size:.85rem;color:var(--soft)}
+.legend span{display:inline-flex;align-items:center;gap:.35rem}
+.legend .sea{margin-left:auto;padding:.08rem .6rem;border-radius:999px;background:var(--f);color:#fff;font-weight:600}
+.pick{display:flex;flex-direction:column;gap:.6rem}
+.pick h3{color:var(--blue-dark)}
+.pick ul{display:flex;flex-direction:column;gap:.6rem}
+.pick li{padding-left:.8rem;border-left:3px solid var(--line);line-height:1.4}
+.pick li strong,.pick li small{display:block}
+.pick small{font-size:.9rem;color:var(--soft)}
+.pick a{display:inline-flex;align-items:center;min-height:60px;font-weight:600}
+.feast{display:inline-block;padding:.1rem .65rem;border-radius:999px;background:var(--f);color:#fff;font-size:.9rem;font-weight:600;line-height:1.55}
+.fline{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;line-height:1.5}
+.feasts{background:var(--card);border-radius:20px;padding:.2rem .9rem}
+.feasts li{display:flex;gap:.9rem;padding:.75rem 0;line-height:1.4}
+.feasts li+li{border-top:1px solid var(--line)}
+.feasts b{flex:0 0 3.4rem;color:var(--f);font-size:1.1rem}
+.feasts strong{display:block;font-weight:600}
+.feasts small{font-size:.9rem;color:var(--soft)}

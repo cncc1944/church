@@ -34,7 +34,7 @@ var FORMS = {
     { k: '수요저녁', label: '수요저녁예배 순서', type: 'long', max: 4000, copy: true },
     { k: '교회소식', label: '교회 소식', type: 'long', max: 6000, help: '누구나 보는 글입니다. 헌금하신 분 명단, 환자 소식, 전화번호는 적지 말아 주세요.' }] },
   '일정': { id: '일정ID', prefix: 'E', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['날짜', '시간', '구분'], newest: '날짜', fields: [
-    { k: '구분', type: 'choice', opts: ['행사', '모임', '예배', '예배 쉼'], req: true, help: "'예배'로 적으면 첫 화면 '다음 예배'에도 나옵니다." },
+    { k: '구분', type: 'choice', opts: ['행사', '모임', '예배', '예배 쉼', '목회 일정', '절기'], req: true, help: "'예배'는 첫 화면 '다음 예배'에도 나옵니다. '목회 일정'은 목사님 일정으로 따로 보입니다. 누구나 보니 댁을 비우시는 일이나 심방받는 분 이름은 적지 말아 주세요. 절기는 자동으로 나오고, 날짜를 다르게 지킬 때만 같은 이름의 '절기'로 올립니다." },
     { k: '제목', type: 'text', max: 60, req: true, help: '예: 송구영신예배' },
     { k: '날짜', type: 'date', req: true, today: true },
     { k: '시간', type: 'text', max: 20, help: '예: 오후 7:30' },

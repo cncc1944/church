@@ -75,7 +75,7 @@
 
   var MORE = [
     ['#/bulletin', '주보', '<rect x="8" y="4" width="26" height="34" rx="3"/><path d="M14 13H28M14 20H28M14 27H22"/>'],
-    ['#/calendar', '일정', '<rect x="4" y="8" width="34" height="30" rx="4"/><path d="M4 17H38M13 4V11M29 4V11"/>'],
+    ['#/calendar', '교회 달력', '<rect x="4" y="8" width="34" height="30" rx="4"/><path d="M4 17H38M13 4V11M29 4V11"/>'],
     ['#/ask', '기도·심방 부탁', '<path d="M21 36C8 27 4 21 4 15A8.500 8.500 0 0 1 21 12 8.500 8.500 0 0 1 38 15C38 21 34 27 21 36Z"/>'],
     ['#/welcome', '처음 오셨나요?', '<path d="M8 38V6H28V38M4 38H38M28 12H33V38M22 21V24"/>']
   ];
@@ -105,7 +105,7 @@
     var off = ev.filter(function (e) { return e.type === '예배 쉼'; }).map(function (e) { return e.wid; });
     var list = (data.worship || []).filter(function (w) { return onDay(w.day, d.getUTCDay()) && !(w.id && off.indexOf(w.id) >= 0); })
       .map(function (w) { return { title: w.name, time: w.time, place: w.place, daily: daily(w), worship: /예배/.test(w.name) }; });
-    ev.forEach(function (e) { list.push({ title: e.title, time: e.time, place: e.place, body: e.body, special: true, worship: e.type === '예배' }); });
+    ev.forEach(function (e) { if (e.type !== '절기') list.push({ title: e.title, time: e.time, place: e.place, body: e.body, special: true, pastor: e.type === '목회 일정', worship: e.type === '예배' }); });
     (data.news || []).forEach(function (x) { if (x.eventDate === key) list.push({ title: x.title, href: '#/news/' + encodeURIComponent(x.id), special: true }); });
     list.forEach(function (x) { x.at = clock(x.time); });
     list.sort(function (a, b) { return (a.at === null ? 9999 : a.at) - (b.at === null ? 9999 : b.at); });
@@ -125,21 +125,97 @@
     return (w ? '<p>' + (w.live ? '지금 예배 시간입니다' : '다음 예배') + '</p><strong>' + esc(w.x.title) + '</strong><p>' + esc(when(w.n, w.date)) + '<br>' + esc([w.x.time, w.x.place].filter(Boolean).join(', ')) + '</p>' : '') +
       (e ? '<p class="dawn">' + esc(e.x.title + ' ' + (['오늘', '내일', '모레'][e.n] || day(e.date)) + ' ' + e.x.time) + '</p>' : '');
   }
-  function planHtml(days) {
+  function planHtml(days, plain) {
     return '<ol class="plan">' + days.map(function (p) {
       var d = new Date(p.date + 'T00:00:00Z'), k = d.getUTCDay();
-      return '<li' + (p.n === 0 ? ' class="today"' : '') + '><div class="date"><b>' + d.getUTCDate() + '</b><span>' + (k ? '일월화수목금토'[k] + '요일' : '주일') + '</span></div><ul>' + p.list.map(function (x) {
+      return '<li' + (p.n === 0 ? ' class="today"' : '') + '><div class="date"><b>' + d.getUTCDate() + '</b><span>' + (k ? '일월화수목금토'[k] + '요일' : '주일') + '</span></div><ul>' + (plain ? [] : feasts(p.date)).map(function (f) { return '<li>' + feastTag(f) + '</li>'; }).join('') + p.list.map(function (x) {
         var t = '<strong>' + esc(x.title) + '</strong><small>' + esc([x.time, x.place].filter(Boolean).join(', ')) + '</small>' + (x.body ? '<small class="body">' + esc(x.body) + '</small>' : '');
+        t = (x.pastor ? tag('목사님') : '') + t;
         return '<li>' + (x.href ? '<a href="' + x.href + '">' + t + '<small>자세히 보기</small></a>' : t) + '</li>';
       }).join('') + '</ul></li>';
     }).join('') + '</ol>';
   }
+  /* ---------- 교회 달력 ---------- */
+  /** 그날의 절기. 관리자가 같은 이름의 절기를 올린 해에는 올린 날짜를 따라요. */
+  function feasts(date) {
+    var Y = window.CHURCH_YEAR; if (!Y) return [];
+    var mine = (data.events || []).filter(function (e) { return e.type === '절기' && e.date.slice(0, 4) === date.slice(0, 4); });
+    return Y.year(+date.slice(0, 4)).filter(function (f) { return f.date === date && !mine.some(function (e) { return e.title === f.name; }); })
+      .concat(mine.filter(function (e) { return e.date === date; }).map(function (e) { return { date: date, name: e.title, short: e.title.replace(/\s|주일$/g, '').slice(0, 4), color: Y.gold, say: e.body }; }))
+      .concat(birthday(date));
+  }
+  function birthday(date) {
+    var m = /(\d{4})년\s*(\d+)월\s*(\d+)일/.exec(set('창립일'));
+    return m && date.slice(5) === ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) && date.slice(0, 4) > m[1] ? [{ date: date, name: '교회 창립 ' + (date.slice(0, 4) - m[1]) + '주년', short: '창립', color: '#1D4F9C', say: m[1] + '년에 교회가 세워진 날입니다.' }] : [];
+  }
+  function feastTag(f) { return '<span class="feast" style="--f:' + f.color + '">' + esc(f.name) + '</span>'; }
+  function gap(date) { return Math.round((Date.parse(date + 'T00:00:00Z') - Date.parse(iso(korea()) + 'T00:00:00Z')) / 864e5); }
+  var calM = '', calD = '';
+  function monthDays(ym) {
+    var y = +ym.slice(0, 4), m = +ym.slice(5), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), out = [];
+    for (var d = 1; d <= n; d++) out.push(ym + '-' + ('0' + d).slice(-2));
+    return out;
+  }
+  function specials(date) { var p = dayPlan(gap(date)); p.list = p.list.filter(function (x) { return x.special; }); return p; }
+  function calHtml(full) {
+    var today = iso(korea());
+    if (!calM) { calM = today.slice(0, 7); calD = today; }
+    var days = monthDays(calM), first = new Date(days[0] + 'T00:00:00Z').getUTCDay(), Y = window.CHURCH_YEAR;
+    var s = Y ? Y.season(calD || days[0]) : null, cells = '';
+    for (var i = 0; i < first; i++) cells += '<span></span>';
+    var plans = {};
+    days.forEach(function (d) {
+      var p = plans[d] = specials(d), f = feasts(d), k = (first + +d.slice(8) - 1) % 7;
+      var a = p.list.filter(function (x) { return !x.pastor; }).length, b = p.list.length - a;
+      cells += '<button type="button" data-d="' + d + '" class="' + (k ? '' : 'sun') + (d === today ? ' now' : '') + '" aria-pressed="' + (d === calD) + '" aria-label="' + esc(day(d) + (d === today ? ', 오늘' : '') + f.map(function (x) { return ', ' + x.name; }).join('') + (a ? ', 일정 ' + a + '개' : '') + (b ? ', 목사님 일정 ' + b + '개' : '')) + '">' +
+        '<b>' + +d.slice(8) + '</b>' + (f[0] ? '<i style="--f:' + f[0].color + '">' + esc(f[0].short) + '</i>' : '') + '<em>' + (a ? '<u></u>' : '') + (b ? '<u class="p"></u>' : '') + '</em></button>';
+    });
+    var out = '<div class="cal"><div class="calhead"><button type="button" data-m="-1" aria-label="앞 달">' + icon('<path d="M26 8 13 21 26 34"/>') + '</button><p aria-live="polite"><strong>' + +calM.slice(5) + '월</strong><span>' + calM.slice(0, 4) + '년' + '</span></p><button type="button" data-m="1" aria-label="다음 달">' + icon('<path d="M16 8 29 21 16 34"/>') + '</button></div>' +
+      '<div class="grid head" aria-hidden="true">' + '일월화수목금토'.split('').map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div><div class="grid">' + cells + '</div>' +
+      '<p class="legend"><span><u></u>교회 일정</span><span><u class="p"></u>목사님 일정</span>' + (s ? '<span style="--f:' + s[1] + '" class="sea">' + s[0] + '</span>' : '') + '</p></div>';
+    if (calD) {
+      var p = dayPlan(gap(calD)), f = feasts(calD);
+      out += '<div class="card pick" id="pick"><h3>' + esc(day(calD)) + (calD === today ? ' 오늘' : '') + '</h3>' + f.map(function (x) { return '<p class="fline">' + feastTag(x) + (x.say ? '<span>' + esc(x.say) + '</span>' : '') + '</p>'; }).join('') +
+        (p.list.length ? '<ul>' + p.list.map(function (x) {
+          return '<li>' + (x.pastor ? tag('목사님') : '') + '<strong>' + esc(x.title) + '</strong><small>' + esc([x.time, x.place].filter(Boolean).join(', ')) + '</small>' + (x.body ? '<small class="body">' + esc(x.body) + '</small>' : '') + (x.href ? '<a href="' + x.href + '">자세히 보기</a>' : '') + '</li>';
+        }).join('') + '</ul>' : f.length ? '' : '<p class="meta">올라온 일정이 없습니다.</p>') + '</div>';
+    }
+    if (full) {
+      var list = days.map(function (d) { var q = plans[d]; q.list = q.list.filter(function (x) { return !x.pastor; }); return q; }).filter(function (q) { return q.list.length; });
+      var fs = []; days.forEach(function (d) { fs = fs.concat(feasts(d)); });
+      out += '<section><h2>' + +calM.slice(5) + '월 일정</h2>' + (list.length ? planHtml(list, true) : '<p class="empty">이 달에 올라온 일정이 없습니다.</p>') + '</section>' +
+        (fs.length ? '<section><h2>' + +calM.slice(5) + '월 절기</h2><ul class="feasts">' + fs.map(function (x) { return '<li style="--f:' + x.color + '"><b>' + +x.date.slice(8) + '일</b><span><strong>' + esc(x.name) + '</strong>' + (x.say ? '<small>' + esc(x.say) + '</small>' : '') + '</span></li>'; }).join('') + '</ul></section>' : '');
+    }
+    return out;
+  }
+  /** 오늘부터의 목사님 일정 */
+  function pastor(always) {
+    var today = iso(korea()), ds = {};
+    (data.events || []).forEach(function (e) { if (e.type === '목회 일정' && e.date >= today) ds[e.date] = 1; });
+    var list = Object.keys(ds).sort().slice(0, 10).map(function (d) { var p = specials(d); p.list = p.list.filter(function (x) { return x.pastor; }); p.list.forEach(function (x) { x.pastor = false; }); return p; });
+    if (!list.length && !always) return '';
+    return '<section><h2>목사님 일정</h2>' + (list.length ? planHtml(list, true) : '<p class="empty">올라온 목사님 일정이 없습니다.</p>') + '</section>';
+  }
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('#cal [data-d],#cal [data-m]'), box = document.getElementById('cal');
+    if (!b) return;
+    var today = iso(korea()), sel;
+    if (b.dataset.m) {
+      var t = new Date(calM + '-01T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() + +b.dataset.m);
+      calM = iso(t).slice(0, 7); calD = calM === today.slice(0, 7) ? today : ''; sel = '[data-m="' + b.dataset.m + '"]';
+    } else { calD = b.dataset.d; sel = '[data-d="' + calD + '"]'; }
+    box.innerHTML = calHtml(box.dataset.full === '1');
+    box.querySelector(sel).focus({ preventScroll: true });
+    var k = document.getElementById('pick');
+    if (!b.dataset.m && k && k.getBoundingClientRect().top > window.innerHeight - 180) k.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+
   function week() {
     var out = [];
     for (var n = 0; n < 7; n++) {
       var p = dayPlan(n);
       p.list = p.list.filter(function (x) { return !x.daily; });
-      if (p.list.length) out.push(p);
+      if (p.list.length || feasts(p.date).length) out.push(p);
     }
     var e = (data.worship || []).filter(daily).map(function (w) { return w.name + '는 매일 ' + w.time; });
     return (out.length ? planHtml(out) : '<p class="empty">이번 주에 올라온 일정이 없습니다.</p>') + (e.length ? '<p class="meta">' + esc(e.join(', ')) + '입니다.</p>' : '');
@@ -183,7 +259,7 @@
   }
   var cur = 'home', SUB = {
     intro: '', video: '지난 예배를 다시 드릴 수 있습니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
-    community: '함께 모이고 섬기는 기관들', calendar: '예배와 모임, 행사', bulletin: '예배 순서와 교회 소식', ask: '함께 기도하겠습니다', welcome: '반갑습니다', all: ''
+    community: '함께 모이고 섬기는 기관들', calendar: '절기와 예배, 모임', bulletin: '예배 순서와 교회 소식', ask: '함께 기도하겠습니다', welcome: '반갑습니다', all: ''
   };
   function page(title, html, sub) {
     var text = sub === undefined ? (location.hash.split('/').length < 3 ? SUB[cur] : '') : sub;
@@ -196,32 +272,20 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<div class="hero"><img src="img/hero.jpg?v=12" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div></div>' +
+      return '<div class="hero"><img src="img/hero.jpg?v=13" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div></div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice" href="#/news/' + encodeURIComponent(pin.id) + '"><b>공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
-        '<section><h2>이번 주 일정</h2>' + week() + '<a class="btn line" href="#/calendar">다가오는 일정 모두 보기</a></section>' +
+        '<section><h2>이번 주 일정</h2>' + week() + '<a class="btn line" href="#/calendar">달력으로 보기</a></section>' +
         (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(MORE[0][2]) + '</a>' : '') +
         (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') +
         '<section><h2>교회 소식</h2>' + newsList(news.slice(0, 3)) + '<a class="btn line" href="#/news">소식 모두 보기</a></section>' +
         '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[3][2]) + '<strong>처음 오셨나요?</strong><small>예배 시간과 오시는 길</small></a><a href="#/ask">' + icon(MORE[2][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목양 담당에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
+        '<section><h2>교회 달력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() +
         '<section><h2>예배 시간</h2>' + times(data.worship || [], true) + contact() + '</section></div>';
     },
     all: function () { return page('전체 메뉴', menu(MENU.concat(MORE), 'rows'), set('비전')); },
-    calendar: function () {
-      var later = {};
-      (data.events || []).forEach(function (e) { later[e.date] = 1; });
-      (data.news || []).forEach(function (x) { if (x.eventDate) later[x.eventDate] = 1; });
-      var base = Date.parse(iso(korea()) + 'T00:00:00Z');
-      var days = Object.keys(later).sort().map(function (d) { return Math.round((Date.parse(d + 'T00:00:00Z') - base) / 864e5); }).filter(function (n) { return n >= 7; }).map(function (n) {
-        var p = dayPlan(n); p.list = p.list.filter(function (x) { return x.special; }); return p;
-      });
-      var months = [], by = {};
-      days.forEach(function (p) { var m = p.date.slice(0, 7); if (!by[m]) { by[m] = []; months.push(m); } by[m].push(p); });
-      return page('일정', '<section><h2>오늘부터 일주일</h2>' + week() + '</section>' + (months.length ? months.map(function (m) {
-        return '<section><h2>' + m.slice(0, 4) + '년 ' + +m.slice(5) + '월</h2>' + planHtml(by[m]) + '</section>';
-      }).join('') : '<p class="empty">그 뒤로 올라온 행사가 아직 없습니다.</p>'));
-    },
+    calendar: function () { return page('교회 달력', '<div class="stack calbox" id="cal" data-full="1">' + calHtml(true) + '</div>' + pastor(true)); },
     welcome: function () {
       var info = (data.intro || []).filter(function (i) { return i.type === '새가족 안내'; });
       return page('처음 오셨나요?', '<p class="hello">예배 시간에 맞춰 편하게 오시면 됩니다. 궁금한 점은 사무실로 전화해 주세요.</p>' +
@@ -475,6 +539,7 @@
     var id = '';
     try { id = p[1] ? decodeURIComponent(p[1]) : ''; } catch (e) { /* 잘못된 주소 */ }
     var name = Object.prototype.hasOwnProperty.call(VIEWS, p[0]) ? p[0] : 'home';
+    if (moved) { calM = ''; calD = ''; }
     if (name !== 'ask') { askSent = false; askDirty = false; }
     cur = name;
     app.innerHTML = VIEWS[name](id);
