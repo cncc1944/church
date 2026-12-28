@@ -5,9 +5,9 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 11개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-28.1';
+var SERVER_VER = '2026-12-28.2';
 var DB_KEY = 'DB_ID';
-var CACHE_KEY = 'home_v1';
+var CACHE_KEY = 'home_v2';
 var CACHE_SEC = 60;
 
 var TABS = {
@@ -31,6 +31,8 @@ function doGet(e) {
   try {
     if (action === 'ping') return json_({ ok: true, ver: SERVER_VER, ready: !!dbId_() });
     if (action === 'home') return json_(home_());
+    if (action === 'sermons') return json_(sermons_());
+    if (action === 'sermon') return json_(sermon_(e.parameter.id));
     return json_({ ok: false, error: 'unknown_action' });
   } catch (err) {
     console.error(err);
@@ -56,14 +58,14 @@ function home_() {
     ver: SERVER_VER,
     settings: settings,
     intro: rows_(ss, '소개').filter(shown_).sort(byOrder_).map(function (r) {
-      return { type: r['구분'], title: r['제목'], body: r['본문'] };
+      return { type: r['구분'], title: r['제목'], body: r['본문'], photo: r['사진파일ID'] };
     }),
     worship: rows_(ss, '예배').filter(shown_).sort(byOrder_).map(function (r) {
       return { name: r['예배명'], day: r['요일'], time: r['시간'], place: r['장소'] };
     }),
-    news: rows_(ss, '소식').filter(function (r) { return newsVisible_(r, today); }).map(function (r) {
+    news: rows_(ss, '소식').map(withId_('소식ID')).filter(function (r) { return newsVisible_(r, today); }).map(function (r) {
       return {
-        id: r['소식ID'], type: r['구분'], title: r['제목'], body: r['본문'],
+        id: r['소식ID'], type: r['구분'], title: r['제목'], body: r['본문'], photo: r['사진파일ID'],
         eventDate: ymd_(r['행사일']), date: ymd_(r['게시시작일']), pinned: r['상단고정'] === '예'
       };
     }).sort(function (a, b) {
@@ -77,6 +79,31 @@ function home_() {
   try { cache.put(CACHE_KEY, JSON.stringify(out), CACHE_SEC); } catch (ignore) {} // 100KB를 넘으면 저장하지 않음
   return out;
 }
+
+/** 설교·칼럼 목록(내용은 빼고)과 한 편 읽기 */
+function sermons_() {
+  if (!dbId_()) return { ok: false, error: 'not_ready' };
+  return { ok: true, rows: sermonRows_().map(function (r) { delete r.body; delete r.file; return r; }).slice(0, 500) };
+}
+
+function sermon_(id) {
+  if (!dbId_()) return { ok: false, error: 'not_ready' };
+  var r = sermonRows_().filter(function (x) { return x.id === id; })[0];
+  return r ? { ok: true, row: r } : { ok: false, error: 'not_found' };
+}
+
+function sermonRows_() {
+  var ss = SpreadsheetApp.openById(dbId_());
+  var names = {};
+  rows_(ss, '예배').forEach(function (r) { names[r['예배ID']] = r['예배명']; });
+  return rows_(ss, '설교칼럼').map(withId_('글ID')).filter(function (r) { return r['제목'] && r['상태'] === '게시'; }).map(function (r) {
+    return { id: r['글ID'], type: r['구분'], worship: names[r['예배ID']] || '', title: r['제목'], verse: r['성경본문'],
+      by: r['설교자'], date: ymd_(r['날짜']), body: r['본문'], file: r['첨부파일ID'] };
+  }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+}
+
+/** 시트에 직접 적어 ID가 없는 줄은 줄 번호로 대신해요. */
+function withId_(k) { return function (r, i) { if (!r[k]) r[k] = 'r' + (i + 2); return r; }; }
 
 function newsVisible_(r, today) {
   if (!r['제목'] || r['상태'] !== '게시' || r['공개범위'] !== '전체') return false;

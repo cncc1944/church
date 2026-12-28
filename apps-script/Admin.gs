@@ -1,0 +1,487 @@
+/**
+ * 관리자 기능: 로그인, 글 저장, 숨기기, 파일 올리기, 관리자 초대.
+ *
+ * 첫 관리자 만들기: 편집기에서 함수 'adminCode'를 [실행] → 로그에 나온 초대 코드를
+ *   앱의 관리자 화면 '초대 코드로 시작하기'에 넣고 아이디와 비밀번호를 직접 정해요.
+ * 비밀번호를 잊어 아무도 못 들어갈 때도 같은 방법으로 새 관리자를 만들 수 있어요.
+ */
+var SESSION_SEC = 21600;  // 6시간
+var LOCK_SEC = 600;       // 10분
+var MAX_FAIL = 5;
+var ROUNDS = 300;
+var MAX_FILE = 15 * 1024 * 1024;
+var ALL = '전체', ORG = '기관';
+
+/** 화면에 보일 입력 칸. 서버도 이 목록에 있는 것만 저장해요. */
+var FORMS = {
+  '소식': { id: '소식ID', prefix: 'N', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['구분', '게시시작일'], newest: true, fields: [
+    { k: '구분', type: 'choice', opts: ['공지', '광고', '행사'], req: true },
+    { k: '제목', type: 'text', max: 80, req: true },
+    { k: '본문', type: 'long', max: 5000 },
+    { k: '사진파일ID', label: '사진', type: 'photo' },
+    { k: '행사일', type: 'date', help: '행사가 아니면 비워 두세요.' },
+    { k: '게시시작일', type: 'date', req: true, today: true },
+    { k: '게시종료일', type: 'date', help: '이날까지 보이고 자동으로 사라집니다. 비우면 계속 보입니다.' },
+    { k: '상단고정', label: '첫 화면 맨 위에 고정', type: 'choice', opts: ['아니오', '예'], req: true },
+    { k: '공개범위', type: 'choice', opts: ['전체', '교인'], req: true, help: '교인 전용 글은 교인 코드 기능이 생긴 뒤에 보입니다.' }] },
+  '설교칼럼': { id: '글ID', prefix: 'S', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['구분', '날짜'], newest: true, fields: [
+    { k: '구분', type: 'choice', opts: ['설교', '칼럼'], req: true },
+    { k: '예배ID', label: '예배', type: 'worship' },
+    { k: '제목', type: 'text', max: 80, req: true },
+    { k: '성경본문', label: '성경 본문', type: 'text', max: 60, help: '예: 예레미야애가 3:19~26' },
+    { k: '설교자', label: '설교자·글쓴이', type: 'text', max: 30 },
+    { k: '날짜', type: 'date', req: true, today: true },
+    { k: '본문', label: '원고·내용', type: 'long', max: 40000 },
+    { k: '첨부파일ID', label: 'PDF 파일', type: 'pdf' }] },
+  '소개': { id: '소개ID', prefix: 'I', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['구분'], fields: [
+    { k: '구분', type: 'text', max: 20, req: true, help: "예: 인사말, 교회 역사, 섬기는 분" },
+    { k: '제목', type: 'text', max: 60, req: true, help: "'섬기는 분'이면 직분을 적습니다." },
+    { k: '본문', type: 'long', max: 10000, help: "'섬기는 분'이면 이름을 적습니다. 본인 동의를 받아 주세요." },
+    { k: '사진파일ID', label: '사진', type: 'photo' },
+    { k: '순서', type: 'num' }] },
+  '예배': { id: '예배ID', prefix: 'W', state: '표시', on: '예', off: '아니오', title: '예배명', sub: ['요일', '시간'], fields: [
+    { k: '예배명', label: '예배 이름', type: 'text', max: 30, req: true },
+    { k: '요일', type: 'text', max: 20 },
+    { k: '시간', type: 'text', max: 20, req: true, help: '예: 오전 11:00' },
+    { k: '장소', type: 'text', max: 30 },
+    { k: '순서', type: 'num' }] },
+  '기관': { id: '기관ID', prefix: 'O', state: '표시', on: '예', off: '아니오', title: '기관명', sub: ['묶음'], fields: [
+    { k: '묶음', type: 'text', max: 20, req: true },
+    { k: '기관명', label: '기관 이름', type: 'text', max: 30, req: true },
+    { k: '소개', type: 'long', max: 500, org: true },
+    { k: '웹앱주소', label: '기관 앱 주소', type: 'url', org: true, help: '앱이 없으면 비워 두세요.' },
+    { k: '순서', type: 'num' }] },
+  '설정': { id: '항목', title: '항목', sub: ['값'], fixed: true, fields: [
+    { k: '값', label: '내용', type: 'long', max: 500 }] }
+};
+
+/* ---------- 편집기에서 실행 ---------- */
+
+function adminCode() {
+  drive_().Files.list({ pageSize: 1, fields: 'files(id)' }); // 파일 권한이 허용됐는지 함께 확인
+  console.log('관리자 초대 코드: ' + newInvite_({ role: ALL, org: '' }) + '  (24시간 동안 한 번만 쓸 수 있어요)');
+}
+
+/* ---------- 요청 받기 ---------- */
+
+function doPost(e) {
+  try {
+    var q = JSON.parse(e.postData.contents);
+    var open = { login: login_, join: join_ };
+    var priv = { me: me_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, password: password_,
+      admins: admins_, invite: invite_, adminState: adminState_ };
+    if (has_(open, q.action)) return json_(open[q.action](q));
+    if (!has_(priv, q.action)) fail_('bad_request');
+    return json_(priv[q.action](q, auth_(q.token)));
+  } catch (err) {
+    if (err && err.say) return json_({ ok: false, error: err.say, detail: err.detail || '' });
+    console.error(err && err.stack || err);
+    return json_({ ok: false, error: 'server_error' });
+  }
+}
+
+/* ---------- 로그인 ---------- */
+
+function login_(q) {
+  var id = str_(q.id, 20).toLowerCase();
+  var cache = CacheService.getScriptCache();
+  var key = 'F_' + sha_(id);
+  if (Number(cache.get(key) || 0) >= MAX_FAIL) fail_('locked');
+  var a = adminRows_().filter(function (r) { return r['관리자ID'].toLowerCase() === id; })[0];
+  // 없는 아이디도 똑같이 계산해서 아이디가 있는지 알 수 없게 해요.
+  var good = checkPw_(String(q.pw || ''), a ? a['비밀번호해시'] : 'v1$' + ROUNDS + '$none$none');
+  if (!a || !good || a['사용여부'] !== '예') {
+    cache.put(key, String(Number(cache.get(key) || 0) + 1), LOCK_SEC);
+    fail_('bad_login');
+  }
+  cache.remove(key);
+  writeCells_('관리자', a._row, { '마지막로그인': now_() });
+  return session_(a);
+}
+
+function join_(q) {
+  var cache = CacheService.getScriptCache();
+  var tries = Number(cache.get('J_ALL') || 0);
+  if (tries >= 20) fail_('locked');
+  var props = PropertiesService.getScriptProperties();
+  var key = 'INV_' + sha_(str_(q.code, 40).toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  return locked_(function () {
+    var inv = JSON.parse(props.getProperty(key) || 'null');
+    if (!inv || inv.exp < Date.now()) {
+      if (inv) props.deleteProperty(key);
+      cache.put('J_ALL', String(tries + 1), LOCK_SEC);
+      fail_('bad_code');
+    }
+    var pw = newPw_(q.pw);
+    var rows = adminRows_();
+    var a;
+    if (inv.reset) {
+      a = rows.filter(function (r) { return r['관리자ID'] === inv.reset; })[0];
+      if (!a) fail_('bad_code');
+      writeCells_('관리자', a._row, { '비밀번호해시': pw });
+      a['비밀번호해시'] = pw;
+      if (a['사용여부'] !== '예') fail_('bad_code');
+    } else {
+      var id = str_(q.id, 20).toLowerCase();
+      if (!/^[a-z0-9._-]{4,20}$/.test(id)) fail_('bad_id');
+      if (rows.some(function (r) { return r['관리자ID'].toLowerCase() === id; })) fail_('taken');
+      var name = str_(q.name, 20);
+      if (!name) fail_('need', '이름');
+      a = { '관리자ID': id, '이름': name, '권한': inv.role, '기관ID': inv.org || '', '비밀번호해시': pw, '사용여부': '예', '마지막로그인': now_() };
+      append_('관리자', a);
+    }
+    props.deleteProperty(key);
+    log_(a['관리자ID'], inv.reset ? '비밀번호 재설정' : '관리자 등록', '관리자', a['관리자ID'], '');
+    return session_(a);
+  });
+}
+
+function session_(a) {
+  var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  CacheService.getScriptCache().put('S_' + sha_(token), JSON.stringify({ id: a['관리자ID'], p: a['비밀번호해시'].slice(-12) }), SESSION_SEC);
+  return Object.assign({ token: token }, me_({}, pub_(a)));
+}
+
+/** 요청할 때마다 시트를 다시 봐서, 사용 중지나 권한 변경이 바로 적용돼요. */
+function auth_(token) {
+  var s = JSON.parse(CacheService.getScriptCache().get('S_' + sha_(String(token || ''))) || 'null');
+  if (!s) fail_('login_again');
+  var a = adminRows_().filter(function (r) { return r['관리자ID'] === s.id; })[0];
+  if (!a || a['사용여부'] !== '예' || a['비밀번호해시'].slice(-12) !== s.p) fail_('login_again');
+  return pub_(a);
+}
+
+function pub_(a) {
+  if (a['권한'] !== ALL && a['권한'] !== ORG) fail_('denied');
+  return { id: a['관리자ID'], name: a['이름'], role: a['권한'], org: a['기관ID'] };
+}
+
+function me_(q, me) {
+  var forms = {};
+  Object.keys(FORMS).forEach(function (t) {
+    if (me.role !== ALL && t !== '기관') return;
+    var f = JSON.parse(JSON.stringify(FORMS[t]));
+    if (me.role !== ALL) { f.fields = f.fields.filter(function (x) { return x.org; }); f.fixed = true; }
+    forms[t] = f;
+  });
+  return {
+    ok: true, me: me, forms: forms,
+    worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
+    orgs: me.role === ALL ? read_('기관').map(function (r) { return { id: r['기관ID'], name: r['기관명'] }; }) : []
+  };
+}
+
+function logout_(q) {
+  CacheService.getScriptCache().remove('S_' + sha_(String(q.token)));
+  return { ok: true };
+}
+
+function password_(q, me) {
+  return locked_(function () {
+    var a = adminRows_().filter(function (r) { return r['관리자ID'] === me.id; })[0];
+    if (!checkPw_(String(q.old || ''), a['비밀번호해시'])) fail_('bad_login');
+    a['비밀번호해시'] = newPw_(q.pw);
+    writeCells_('관리자', a._row, { '비밀번호해시': a['비밀번호해시'] });
+    log_(me.id, '비밀번호 변경', '관리자', me.id, '');
+    return session_(a);
+  });
+}
+
+/* ---------- 글 ---------- */
+
+function form_(tab, me) {
+  if (!has_(FORMS, tab)) fail_('bad_request');
+  if (me.role !== ALL && tab !== '기관') fail_('denied');
+  return FORMS[tab];
+}
+
+function list_(q, me) {
+  var f = form_(q.tab, me);
+  if (!f.fixed) fillIds_(q.tab, f);
+  var rows = read_(q.tab).filter(function (r) { return r[f.id] && (me.role === ALL || r[f.id] === me.org); });
+  var keep = [f.id, f.state].concat(f.fields.map(function (x) { return x.k; })).filter(Boolean);
+  rows = rows.map(function (r) { var o = {}; keep.forEach(function (k) { o[k] = r[k]; }); return o; });
+  if (f.newest) {
+    var by = f.sub[1];
+    rows.sort(function (a, b) { var x = ymd_(a[by]), y = ymd_(b[by]); return x < y ? 1 : x > y ? -1 : 0; });
+  } else if (rows[0] && '순서' in rows[0]) rows.sort(byOrder_);
+  return { ok: true, rows: rows };
+}
+
+function save_(q, me) {
+  var f = form_(q.tab, me);
+  var input = q.row || {};
+  var row = {};
+  f.fields.forEach(function (x) {
+    if (me.role !== ALL && !x.org) return;
+    row[x.k] = clean_(x, input[x.k], q.tab, q.id);
+  });
+  if (row['게시종료일'] && row['게시종료일'] < row['게시시작일']) fail_('bad_period');
+
+  return locked_(function () {
+    var id = str_(q.id, 60);
+    var old = null;
+    if (id) {
+      old = read_(q.tab).filter(function (r) { return r[f.id] === id; })[0];
+      if (!old) fail_('not_found');
+      if (me.role !== ALL && id !== me.org) fail_('denied');
+    } else {
+      if (f.fixed || me.role !== ALL) fail_('denied');
+      id = row[f.id] = f.prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+      row[f.state] = f.on;
+    }
+    var head = TABS[q.tab];
+    if (head.indexOf('수정시각') >= 0) row['수정시각'] = now_();
+    if (!old && head.indexOf('작성시각') >= 0) { row['작성시각'] = now_(); row['작성자ID'] = me.id; }
+    if (old) writeCells_(q.tab, old._row, row); else append_(q.tab, row);
+    log_(me.id, old ? '수정' : '등록', q.tab, id, old);
+    CacheService.getScriptCache().remove(CACHE_KEY);
+    var after = Object.assign({}, old || {}, row);
+    return { ok: true, id: id, warn: share_(f, old, after) };
+  });
+}
+
+/** 지우지 않고 숨겨요. 언제든 다시 보이게 할 수 있어요. */
+function state_(q, me) {
+  var f = form_(q.tab, me);
+  if (me.role !== ALL) fail_('denied');
+  if (!f.state) fail_('bad_request');
+  return locked_(function () {
+    var old = read_(q.tab).filter(function (r) { return r[f.id] === q.id; })[0];
+    if (!old) fail_('not_found');
+    var ch = {};
+    ch[f.state] = q.on ? f.on : f.off;
+    writeCells_(q.tab, old._row, ch);
+    log_(me.id, q.on ? '다시 보이기' : '숨기기', q.tab, q.id, old);
+    CacheService.getScriptCache().remove(CACHE_KEY);
+    return { ok: true, warn: share_(f, old, Object.assign({}, old, ch)) };
+  });
+}
+
+function clean_(x, v, tab, id) {
+  var name = x.label || x.k;
+  v = String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim();
+  if (!v) { if (x.req) fail_('need', name); return ''; }
+  if (x.max && v.length > x.max) fail_('too_long', name + ' (최대 ' + x.max + '자)');
+  if (x.type !== 'long') v = v.replace(/\n/g, ' ');
+  if (x.type === 'choice' && x.opts.indexOf(v) < 0) fail_('bad_value', name);
+  if (x.type === 'date') { v = ymd_(v); if (!v) fail_('bad_value', name); }
+  if (x.type === 'num' && !/^\d{1,3}$/.test(v)) fail_('bad_value', name);
+  var link = x.type === 'url' || (tab === '설정' && (id === '유튜브' || id === '콘티메이커'));
+  if (link && !/^https:\/\/[^\s"'<>]+$/.test(v)) fail_('bad_url', name);
+  if ((x.type === 'photo' || x.type === 'pdf') && !/^[\w-]{10,80}$/.test(v)) fail_('bad_value', name);
+  if (x.type === 'worship' && !read_('예배').some(function (r) { return r['예배ID'] === v; })) fail_('bad_value', name);
+  return v;
+}
+
+/* ---------- 파일 ---------- */
+
+function drive_() { return Drive; }
+
+function upload_(q, me) {
+  if (me.role !== ALL) fail_('denied');
+  var bytes;
+  try { bytes = Utilities.base64Decode(String(q.data || '')); } catch (e) { fail_('bad_file'); }
+  if (!bytes.length || bytes.length > MAX_FILE) fail_('big_file');
+  var h = bytes.slice(0, 12).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+  var kind = /^ffd8ff/.test(h) ? ['image/jpeg', '.jpg'] : /^89504e470d0a1a0a/.test(h) ? ['image/png', '.png'] : /^255044462d/.test(h) ? ['application/pdf', '.pdf'] : null;
+  if (!kind || (q.kind === 'pdf') !== (kind[1] === '.pdf')) fail_('bad_file');
+  var name = str_(q.name, 80).replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[\\\/:*?"<>|\n]/g, ' ').trim() || '파일';
+  var file = drive_().Files.create({ name: name + kind[1], parents: [folder_()] }, Utilities.newBlob(bytes, kind[0], name + kind[1]), { fields: 'id' });
+  log_(me.id, '파일 올리기', '드라이브', file.id, '');
+  return { ok: true, id: file.id, name: name + kind[1] };
+}
+
+function folder_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('FOLDER_ID');
+  if (id) return id;
+  return locked_(function () {
+    id = props.getProperty('FOLDER_ID');
+    if (id) return id;
+    id = drive_().Files.create({ name: '창녕중앙교회 웹앱 파일', mimeType: 'application/vnd.google-apps.folder' }, null, { fields: 'id' }).id;
+    props.setProperty('FOLDER_ID', id);
+    return id;
+  });
+}
+
+/** 공개된 글의 파일만 링크로 볼 수 있게 하고, 숨기거나 바꾼 파일은 다시 비공개로 돌려요. */
+function share_(f, before, after) {
+  var ff = f.fields.filter(function (x) { return x.type === 'photo' || x.type === 'pdf'; })[0];
+  if (!ff) return '';
+  var now = after[ff.k] || '', was = (before && before[ff.k]) || '';
+  var open = after[f.state] === f.on && (!('공개범위' in after) || after['공개범위'] === '전체');
+  var warn = '';
+  if (was && was !== now) warn = perm_(was, false) || warn;
+  if (now) warn = perm_(now, open) || warn;
+  return warn;
+}
+
+function perm_(id, open) {
+  try {
+    if (open) drive_().Permissions.create({ role: 'reader', type: 'anyone' }, id);
+    else drive_().Permissions.remove(id, 'anyoneWithLink');
+    return '';
+  } catch (e) {
+    if (!open && /not found/i.test(String(e))) return ''; // 원래 비공개
+    console.error(e);
+    return open ? 'share_failed' : 'unshare_failed';
+  }
+}
+
+/* ---------- 관리자 관리 ---------- */
+
+function admins_(q, me) {
+  if (me.role !== ALL) fail_('denied');
+  return { ok: true, rows: adminRows_().map(function (r) {
+    return { id: r['관리자ID'], name: r['이름'], role: r['권한'], org: r['기관ID'], on: r['사용여부'] === '예', last: r['마지막로그인'] };
+  }) };
+}
+
+function invite_(q, me) {
+  if (me.role !== ALL) fail_('denied');
+  var inv;
+  if (q.reset) {
+    if (!adminRows_().some(function (r) { return r['관리자ID'] === q.reset; })) fail_('not_found');
+    inv = { reset: q.reset };
+  } else {
+    if (q.role !== ALL && q.role !== ORG) fail_('bad_request');
+    if (q.role === ORG && !read_('기관').some(function (r) { return r['기관ID'] && r['기관ID'] === q.org; })) fail_('need', '기관');
+    inv = { role: q.role, org: q.role === ORG ? q.org : '' };
+  }
+  var code = newInvite_(inv);
+  log_(me.id, '초대 코드 발급', '관리자', q.reset || q.role, '');
+  return { ok: true, code: code };
+}
+
+function adminState_(q, me) {
+  if (me.role !== ALL) fail_('denied');
+  if (q.id === me.id) fail_('self');
+  return locked_(function () {
+    var a = adminRows_().filter(function (r) { return r['관리자ID'] === q.id; })[0];
+    if (!a) fail_('not_found');
+    writeCells_('관리자', a._row, { '사용여부': q.on ? '예' : '아니오' });
+    log_(me.id, q.on ? '관리자 사용' : '관리자 중지', '관리자', q.id, '');
+    return { ok: true };
+  });
+}
+
+function newInvite_(inv) {
+  var props = PropertiesService.getScriptProperties();
+  var all = props.getProperties();
+  Object.keys(all).forEach(function (k) { // 기한이 지난 코드 정리
+    if (k.indexOf('INV_') === 0 && JSON.parse(all[k]).exp < Date.now()) props.deleteProperty(k);
+  });
+  var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 헷갈리는 I, O, 0, 1은 뺌
+  var hex = sha_(Utilities.getUuid() + Utilities.getUuid());
+  var code = '';
+  for (var i = 0; i < 12; i++) code += abc[parseInt(hex.substr(i * 2, 2), 16) % 32];
+  inv.exp = Date.now() + 24 * 3600 * 1000;
+  props.setProperty('INV_' + sha_(code), JSON.stringify(inv));
+  return code.replace(/(.{4})(?=.)/g, '$1-');
+}
+
+/* ---------- 비밀번호 ---------- */
+
+function newPw_(pw) {
+  pw = String(pw || '');
+  if (pw.length < 8 || pw.length > 100) fail_('weak_pw');
+  var salt = Utilities.getUuid().replace(/-/g, '');
+  return 'v1$' + ROUNDS + '$' + salt + '$' + derive_(pw, salt, ROUNDS);
+}
+
+function checkPw_(pw, saved) {
+  var p = String(saved || '').split('$');
+  if (p.length !== 4 || p[0] !== 'v1') return false;
+  var a = derive_(pw.slice(0, 100), p[2], Number(p[1])), b = p[3], d = a.length ^ b.length;
+  for (var i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ (b.charCodeAt(i) || 0);
+  return d === 0;
+}
+
+/** 시트가 새어 나가도 풀 수 없게, 시트 밖(스크립트 속성)에 있는 열쇠를 함께 써요. */
+function derive_(pw, salt, rounds) {
+  var props = PropertiesService.getScriptProperties();
+  var pep = props.getProperty('PEPPER');
+  if (!pep) { pep = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('PEPPER', pep); }
+  var key = Utilities.newBlob(pep + salt).getBytes();
+  var h = Utilities.computeHmacSha256Signature(Utilities.newBlob(pw).getBytes(), key);
+  for (var i = 1; i < rounds; i++) h = Utilities.computeHmacSha256Signature(h, key);
+  return hex_(h);
+}
+
+/* ---------- 시트 읽고 쓰기 ---------- */
+
+function sheet_(tab) {
+  if (!dbId_()) fail_('not_ready');
+  return SpreadsheetApp.openById(dbId_()).getSheetByName(tab);
+}
+
+function read_(tab) {
+  var v = sheet_(tab).getDataRange().getDisplayValues();
+  var head = v.shift();
+  return v.map(function (r, i) {
+    var o = { _row: i + 2 };
+    head.forEach(function (h, j) { o[h] = String(r[j]).trim(); });
+    return o;
+  }).filter(function (o) { return head.some(function (h) { return o[h]; }); });
+}
+
+function adminRows_() { return read_('관리자').filter(function (r) { return r['관리자ID']; }); }
+
+function writeCells_(tab, row, ch) {
+  var sh = sheet_(tab);
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  Object.keys(ch).forEach(function (k) {
+    var c = head.indexOf(k);
+    if (c >= 0) sh.getRange(row, c + 1).setNumberFormat('@').setValue(cell_(ch[k]));
+  });
+}
+
+function append_(tab, o) {
+  var sh = sheet_(tab);
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  var row = sh.getLastRow() + 1;
+  if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 50);
+  sh.getRange(row, 1, 1, head.length).setNumberFormat('@').setValues([head.map(function (h) { return cell_(o[h]); })]);
+}
+
+/** '='로 시작하는 글이 수식으로 바뀌지 않게 앞에 빈칸을 넣어요. 읽을 때는 빈칸을 빼요. */
+function cell_(v) { v = String(v == null ? '' : v); return /^[=+\-@']/.test(v) ? ' ' + v : v; }
+
+/** 시트에 직접 적은 줄에 ID가 없으면 채워요. */
+function fillIds_(tab, f) {
+  var miss = read_(tab).filter(function (r) { return !r[f.id] && r[f.title]; });
+  if (!miss.length) return;
+  locked_(function () {
+    read_(tab).forEach(function (r) {
+      if (r[f.id] || !r[f.title]) return;
+      var ch = {};
+      ch[f.id] = f.prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+      writeCells_(tab, r._row, ch);
+    });
+    CacheService.getScriptCache().remove(CACHE_KEY);
+  });
+}
+
+function log_(who, what, tab, id, old) {
+  var copy = '';
+  if (old) { copy = Object.assign({}, old); delete copy._row; copy = JSON.stringify(copy).slice(0, 45000); }
+  append_('기록', { '시각': now_(), '관리자ID': who, '작업': what, '대상탭': tab, '대상ID': id, '변경전내용': copy });
+}
+
+/* ---------- 도우미 ---------- */
+
+var lockDepth_ = 0;
+function locked_(fn) {
+  var lock = LockService.getScriptLock();
+  if (!lockDepth_ && !lock.tryLock(15000)) fail_('busy');
+  lockDepth_++;
+  try { var r = fn(); if (lockDepth_ === 1) SpreadsheetApp.flush(); return r; }
+  finally { lockDepth_--; if (!lockDepth_) lock.releaseLock(); }
+}
+function fail_(code, detail) { var e = new Error(code); e.say = code; e.detail = detail; throw e; }
+function has_(o, k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); }
+function str_(v, max) { return String(v == null ? '' : v).trim().slice(0, max); }
+function now_() { return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'); }
+function hex_(b) { return b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); }
+function sha_(s) { return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)); }

@@ -52,3 +52,24 @@ h3{font-size:1.1rem;line-height:1.35}
 .empty{background:#fff;border-radius:16px;padding:1rem .8rem;text-align:center}
 .offline{background:#FFF4D6;padding:.6rem .8rem;border-radius:14px}
 .foot{border-top:1px solid var(--line);padding:.8rem .8rem calc(1rem + env(safe-area-inset-bottom));text-align:center;font-size:.9rem}
+.photo{display:block;width:100%;height:auto;border-radius:12px;background:#DCE8E6}
+input,select,textarea{width:100%;min-height:60px;padding:.5rem .7rem;border:2px solid #6F8F8B;border-radius:12px;background:#fff;color:var(--ink);font:inherit}
+textarea{min-height:9rem;line-height:1.6;resize:vertical}
+.admin-link{display:inline-flex;align-items:center;min-height:64px;padding:0 1rem}
+/* 관리자 화면 */
+.field{display:flex;flex-direction:column;gap:.3rem}
+.field label,.field legend{font-weight:700;padding:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.radios{display:flex;flex-wrap:wrap;gap:12px}
+.radios label{flex:1 1 6rem;min-height:60px;padding:.4rem .7rem;border:2px solid #6F8F8B;border-radius:12px;background:#fff;display:flex;align-items:center;gap:.5rem;font-weight:600}
+.radios input{width:1.3rem;height:1.3rem;min-height:0;margin:0;accent-color:var(--green)}
+.radios label:has(input:checked){border-color:var(--green);background:#E1ECEA}
+.error{background:#FBE3DE;color:#7A1F10;border-radius:14px;padding:.6rem .8rem;font-weight:600}
+.done{background:#DDEFE3;border-radius:14px;padding:.6rem .8rem;font-weight:600}
+.item{padding:.7rem 0;display:flex;flex-direction:column;gap:.5rem}
+.item .two .btn{min-height:60px;font-size:1rem}
+.btn.danger{background:#fff;border:2px solid #A03A24;color:#8A2F1B}
+.btn[disabled]{opacity:.55;cursor:default}
+.code{font-size:1.4rem;font-weight:700;letter-spacing:.04em;text-align:center;user-select:all}
+.btn[aria-pressed="true"]{background:var(--green);color:#fff}
+#err:empty,#code:empty{display:none}

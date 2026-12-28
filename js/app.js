@@ -47,6 +47,9 @@
   function set(k) { var v = data.settings && data.settings[k]; return v || BASE.settings[k] || ''; }
   function tel(n) { return 'tel:' + String(n).replace(/[^0-9+]/g, ''); }
   function mapUrl() { return 'https://map.naver.com/p/search/' + encodeURIComponent(set('주소')); }
+  function photo(id, alt) {
+    return /^[\w-]{10,80}$/.test(id || '') ? '<img class="photo" loading="lazy" src="https://drive.google.com/thumbnail?id=' + id + '&sz=w1200" alt="' + esc(alt) + '">' : '';
+  }
   function day(d) {
     var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || '');
     if (!m) return '';
@@ -123,7 +126,7 @@
         '<section class="card"><h2>' + esc(set('비전')) + '</h2><p class="meta">' + esc(set('비전성구')) + '</p><p>' + esc(set('표어')) + '</p><p>창립일: ' + esc(set('창립일')) + '</p></section>' +
         Object.keys(groups).map(function (g) {
           return '<section><h2>' + esc(g) + '</h2>' + groups[g].map(function (i) {
-            return '<div class="card">' + (i.title ? '<h3>' + esc(i.title) + '</h3>' : '') + '<p class="body">' + esc(i.body) + '</p></div>';
+            return '<div class="card">' + (i.title ? '<h3>' + esc(i.title) + '</h3>' : '') + photo(i.photo, i.title) + '<p class="body">' + esc(i.body) + '</p></div>';
           }).join('') + '</section>';
         }).join('') +
         '<section><h2>예배 시간</h2>' + times(data.worship || [], true) + '</section>' +
@@ -137,8 +140,11 @@
       return page('예배 다시보기', '<section><p class="card">예배 영상은 교회 유튜브 채널에서 보실 수 있습니다.</p>' +
         (web(set('유튜브')) ? out(set('유튜브'), '유튜브에서 예배 보기') : '') + '</section>');
     },
-    sermon: function () {
-      return page('설교·칼럼', '<p class="empty">설교 원고와 칼럼을 준비하고 있습니다.</p>');
+    sermon: function (id) {
+      if (id) return sermonOne(id);
+      if (!sermons) { loadSermons(); return page('설교·칼럼', '<p class="empty">' + (sermonFail ? '목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' : '목록을 불러오고 있습니다.') + '</p>'); }
+      if (!sermons.length) return page('설교·칼럼', '<p class="empty">아직 올라온 설교나 칼럼이 없습니다.</p>');
+      return page('설교·칼럼', '<label class="stack" for="q"><strong>제목, 성경 본문, 날짜로 찾기</strong><input id="q" type="search" autocomplete="off" value="' + esc(query) + '"></label><div id="found" aria-live="polite">' + found() + '</div>');
     },
     praise: function () {
       return page('찬양', '<section><p class="card">셀라찬양단 콘티메이커에서 찬양 콘티를 볼 수 있습니다.</p>' +
@@ -150,7 +156,7 @@
       var n = all.filter(function (x) { return x.id === id; })[0];
       if (!n) return page('소식·광고', '<p class="empty">' + (state === 'loading' ? '소식을 불러오고 있습니다.' : '게시 기간이 끝났거나 없는 소식입니다.') + '</p><a class="btn" href="#/news">소식 목록 보기</a>');
       return page(n.title, '<article class="card stack"><p class="meta">' +
-        esc([n.type, n.eventDate ? '행사 ' + day(n.eventDate) : day(n.date)].filter(Boolean).join(', ')) + '</p><p class="body">' + esc(n.body) + '</p></article><a class="btn" href="#/news">소식 목록 보기</a>');
+        esc([n.type, n.eventDate ? '행사 ' + day(n.eventDate) : day(n.date)].filter(Boolean).join(', ')) + '</p>' + photo(n.photo, n.title) + '<p class="body">' + esc(n.body) + '</p></article><a class="btn" href="#/news">소식 목록 보기</a>');
     },
     community: function () {
       var names = [], groups = {};
@@ -166,6 +172,51 @@
       }).join(''));
     }
   };
+
+  /* ---------- 설교·칼럼 ---------- */
+  var sermons = null, sermonFail = false, sermonBusy = false, query = '', bodies = {};
+  function call(q) {
+    if (!window.CHURCH_API) return Promise.reject(new Error('no server'));
+    return fetch(window.CHURCH_API + '?' + q).then(function (r) { return r.json(); });
+  }
+  function loadSermons() {
+    if (sermonBusy) return;
+    sermonBusy = true;
+    call('action=sermons').then(function (d) { if (!d.ok) throw new Error(d.error); sermons = d.rows; sermonFail = false; })
+      .catch(function () { sermonFail = true; })
+      .then(function () { if (/^#\/sermon\/?$/.test(location.hash)) render(); sermonBusy = false; });
+  }
+  function info(s) { return [s.type, s.worship, day(s.date), s.verse, s.by].filter(Boolean).join(', '); }
+  function found() {
+    var words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    var hit = sermons.filter(function (s) {
+      var t = (s.title + ' ' + info(s) + ' ' + s.date).toLowerCase();
+      return words.every(function (w) { return t.indexOf(w) >= 0; });
+    });
+    if (!hit.length) return '<p class="empty">찾는 글이 없습니다.</p>';
+    return '<ul class="list">' + hit.map(function (s) {
+      return '<li><a class="row" href="#/sermon/' + encodeURIComponent(s.id) + '"><strong>' + esc(s.title) + '</strong><small>' + esc(info(s)) + '</small></a></li>';
+    }).join('') + '</ul>';
+  }
+  function sermonOne(id) {
+    var back = '<a class="btn" href="#/sermon">설교·칼럼 목록 보기</a>';
+    var b = Object.prototype.hasOwnProperty.call(bodies, id) ? bodies[id] : null;
+    if (!b) {
+      bodies[id] = 'wait';
+      call('action=sermon&id=' + encodeURIComponent(id)).then(function (d) { bodies[id] = d.ok ? d.row : 'none'; })
+        .catch(function () { bodies[id] = 'fail'; }).then(function () { if (location.hash === '#/sermon/' + encodeURIComponent(id)) render(); });
+      b = 'wait';
+    }
+    if (typeof b === 'string') {
+      if (b === 'fail') delete bodies[id];
+      return page('설교·칼럼', '<p class="empty">' + { wait: '글을 불러오고 있습니다.', none: '숨겨졌거나 없는 글입니다.', fail: '글을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' }[b] + '</p>' + back);
+    }
+    return page(b.title, '<article class="card stack"><p class="meta">' + esc(info(b)) + '</p>' + (b.body ? '<p class="body">' + esc(b.body) + '</p>' : '') + '</article>' +
+      (/^[\w-]{10,80}$/.test(b.file || '') ? out('https://drive.google.com/file/d/' + b.file + '/view', 'PDF 파일 보기') : '') + back);
+  }
+  app.addEventListener('input', function (e) {
+    if (e.target.id === 'q') { query = e.target.value; document.getElementById('found').innerHTML = found(); }
+  });
 
   function render(moved) {
     var p = location.hash.replace(/^#\/?/, '').split('/');

@@ -48,7 +48,7 @@ jobs:
             printf '{\n  "scriptId": "%s",\n  "deploymentId": ""\n}\n' "$SID" > "$CONF"
           fi
           printf '{"scriptId":"%s"}' "$SID" > .clasp.json
-          cp "$GITHUB_WORKSPACE/apps-script/Code.gs" ./Code.js
+          for f in "$GITHUB_WORKSPACE"/apps-script/*.gs; do cp "$f" "./$(basename "$f" .gs).js"; done
           cp "$GITHUB_WORKSPACE/apps-script/appsscript.json" ./appsscript.json
           clasp push --force
           DESC="자동 배포 ${GITHUB_SHA::7}"

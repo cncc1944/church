@@ -1,5 +1,5 @@
 /* 새 파일을 먼저 받고, 인터넷이 끊겼을 때만 저장해 둔 파일을 보여 줘요. */
-var CACHE = 'church-v1';
+var CACHE = 'church-v2';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
     return c.addAll(['./', 'index.html', 'css/style.css', 'js/api-url.js', 'js/app.js', 'manifest.json', 'icons/icon-192.png']);
