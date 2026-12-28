@@ -196,7 +196,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<div class="hero"><img src="img/hero.jpg?v=10" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div></div>' +
+      return '<div class="hero"><img src="img/hero.jpg?v=12" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div></div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice" href="#/news/' + encodeURIComponent(pin.id) + '"><b>공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
@@ -358,8 +358,37 @@
   var V = { w: 'all', cats: null, etc: false, rows: [], more: false, busy: false, fail: false, n: 0 }, films = {};
   function vid(id) { return /^[\w-]{11}$/.test(id || '') ? id : ''; }
   function player(id, title) {
-    return vid(id) ? '<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1" title="' + esc(title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' : '';
+    return vid(id) ? '<div class="watch"><div class="player"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1" title="' + esc(title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><button type="button" class="shut" data-shut>닫기</button></div><button type="button" class="btn" data-wide>' + icon('<path d="M4 14V6H12M30 6H38V14M38 28V36H30M12 36H4V28"/>') + '가로로 꽉 차게 보기</button></div>' : '';
   }
+  /* 전체 화면이 되면 휴대폰을 돌리지 않아도 가로로 보여 줘요. 막힌 휴대폰에서는 화면 안에서 직접 돌려요. */
+  function turn(on) {
+    var o = window.screen && screen.orientation;
+    try { if (on && o && o.lock) o.lock('landscape').catch(function () {}); else if (!on && o && o.unlock) o.unlock(); } catch (e) { /* 지원하지 않는 휴대폰 */ }
+  }
+  function fullEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) {
+    document.addEventListener(n, function () { var f = fullEl(); turn(!!f && !!f.closest('.player')); });
+  });
+  function wide(box) {
+    if (box.classList.contains('wide')) return;
+    box.classList.add('wide'); document.documentElement.classList.add('still');
+    history.pushState({ wide: 1 }, ''); // 뒤로 가기로도 닫혀요
+  }
+  function narrow() {
+    var b = document.querySelector('.player.wide');
+    if (b) b.classList.remove('wide');
+    document.documentElement.classList.remove('still');
+  }
+  window.addEventListener('popstate', narrow);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.querySelector('.player.wide')) history.back(); });
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-wide],[data-shut]');
+    if (!b) return;
+    if (b.hasAttribute('data-shut')) { if (fullEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else history.back(); return; }
+    var box = b.parentNode.querySelector('.player'), ask = box.requestFullscreen || box.webkitRequestFullscreen;
+    if (!ask) return wide(box);
+    try { var r = ask.call(box); if (r && r.catch) r.catch(function () { wide(box); }); } catch (x) { wide(box); }
+  });
   function videoCard(v) {
     return vid(v.id) ? '<li><a class="film" href="#/video/' + v.id + '"><span class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg"><svg aria-hidden="true" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="rgba(12,24,44,.62)" stroke="#fff" stroke-width="2"/><path d="M25 19 42 30 25 41Z" fill="#fff"/></svg></span><strong>' + esc(v.title) + '</strong><small>' + esc(day(v.date, true)) + '</small></a></li>' : '';
   }
@@ -385,7 +414,7 @@
     }
     if (typeof f === 'string') return page('예배 다시보기', '<p class="empty">' + { wait: '영상을 불러오고 있습니다.', none: '숨겨졌거나 없는 영상입니다.', fail: '영상을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' }[f] + '</p>' + back);
     return page(f.title, player(id, f.title) +
-      (f.sermon ? '<a class="btn" href="#/sermon/' + encodeURIComponent(f.sermon.id) + '">설교 원고 보기</a>' : '') + out('https://www.youtube.com/watch?v=' + id, '유튜브에서 크게 보기', f.sermon ? 'line' : '') + back, day(f.date, true));
+      (f.sermon ? '<a class="btn" href="#/sermon/' + encodeURIComponent(f.sermon.id) + '">설교 원고 보기</a>' : '') + out('https://www.youtube.com/watch?v=' + id, '유튜브에서 보기', 'line') + back, day(f.date, true));
   }
   app.addEventListener('click', function (e) {
     var b = e.target.closest('button');
