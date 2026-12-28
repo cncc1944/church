@@ -234,13 +234,13 @@
   function drift() {
     var w = wordOf(iso(korea()));
     if (!w) return '';
-    return '<a class="drift" id="drift" href="#/word" aria-label="' + esc('오늘의 말씀. ' + w.text + ' ' + w.ref + (w.line ? '. 한 줄 묵상. ' + w.line : '')) + '"><span class="flow" aria-hidden="true"></span><small aria-hidden="true"></small></a>';
+    return '<a class="drift" id="drift" href="#/word" aria-label="' + esc('한 줄 말씀 묵상. ' + w.text + ' ' + w.ref + (w.line ? '. 한 줄 묵상. ' + w.line : '')) + '"><b class="dt" aria-hidden="true">한 줄 말씀 묵상</b><span class="lines" aria-hidden="true"><span class="flow"></span></span><small aria-hidden="true"></small></a>';
   }
   /** 한 토막이 안개처럼 떠올라 흘러가면 다음 토막이 나와요 */
   function flow() {
     var box = document.getElementById('drift'), w = wordOf(iso(korea()));
     if (!box || !w) return;
-    var span = box.firstChild, ref = box.lastChild, i = 0;
+    var span = box.querySelector('.flow'), ref = box.lastChild, i = 0;
     var list = pieces(w.text).map(function (t) { return [t, w.ref]; }).concat(w.line ? pieces(w.line).map(function (t) { return [t, '한 줄 묵상']; }) : []);
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { span.textContent = w.line || w.text; ref.textContent = w.line ? '한 줄 묵상' : w.ref; box.classList.add('still-word'); return; }
     function next() { span.textContent = list[i][0]; ref.textContent = list[i][1]; i = (i + 1) % list.length; span.style.animation = 'none'; void span.offsetWidth; span.style.animation = ''; }
@@ -312,7 +312,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<div class="hero"><img src="img/hero.jpg?v=15" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<div class="hero"><img src="img/hero.jpg?v=18" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice" href="#/news/' + encodeURIComponent(pin.id) + '"><b>공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
@@ -423,7 +423,7 @@
     },
     praise: function () {
       return page('찬양', '<section class="song"><svg class="staff" aria-hidden="true" viewBox="0 0 320 90" fill="none" stroke="currentColor"><path d="M0 20Q80 8 160 22T320 18M0 32Q80 20 160 34T320 30M0 44Q80 32 160 46T320 42M0 56Q80 44 160 58T320 54M0 68Q80 56 160 70T320 66" stroke-width="1.200" opacity=".55"/><g fill="currentColor" stroke-width="2"><ellipse cx="62" cy="51" rx="6" ry="4.500"/><path d="M68 50V18"/><ellipse cx="118" cy="40" rx="6" ry="4.500"/><path d="M124 39V8"/><ellipse cx="176" cy="60" rx="6" ry="4.500"/><path d="M182 59V28"/><ellipse cx="232" cy="46" rx="6" ry="4.500"/><path d="M238 45V14L256 10V41"/><ellipse cx="250" cy="42" rx="6" ry="4.500"/></g></svg>' +
-        '<h2>셀라찬양단 콘티메이커</h2><p>예배 때 부를 찬양의 순서와 콘티를 볼 수 있습니다.</p>' + (web(set('콘티메이커')) ? out(set('콘티메이커'), '콘티메이커 열기', 'light') : '') + '</section>');
+        '<h2>셀라찬양단 콘티메이커</h2><p>예배 때 부를 찬양의 순서와 콘티를 볼 수 있습니다.</p>' + (web(set('콘티메이커')) ? out(set('콘티메이커'), '콘티메이커 열기', 'light') : '') + '</section><div id="conti" class="contis">' + contiHtml() + '</div>');
     },
     news: function (id) {
       var all = data.news || [];
@@ -480,37 +480,29 @@
   var V = { w: 'all', cats: null, etc: false, rows: [], more: false, busy: false, fail: false, n: 0 }, films = {};
   function vid(id) { return /^[\w-]{11}$/.test(id || '') ? id : ''; }
   function player(id, title) {
-    return vid(id) ? '<div class="watch"><div class="player"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1" title="' + esc(title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><button type="button" class="shut" data-shut>닫기</button></div><button type="button" class="btn" data-wide>' + icon('<path d="M4 14V6H12M30 6H38V14M38 28V36H30M12 36H4V28"/>') + '가로로 꽉 차게 보기</button></div>' : '';
+    return vid(id) ? '<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1" title="' + esc(title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' : '';
   }
-  /* 전체 화면이 되면 휴대폰을 돌리지 않아도 가로로 보여 줘요. 막힌 휴대폰에서는 화면 안에서 직접 돌려요. */
-  function turn(on) {
-    var o = window.screen && screen.orientation;
-    try { if (on && o && o.lock) o.lock('landscape').catch(function () {}); else if (!on && o && o.unlock) o.unlock(); } catch (e) { /* 지원하지 않는 휴대폰 */ }
+  /* 유튜브의 전체 화면 버튼을 누르면 휴대폰을 돌리지 않아도 가로로 보여 줘요.
+     카메라 구멍 쪽을 비워 두는 휴대폰에서는 영상이 한쪽으로 밀리므로, 비운 폭의 절반만큼 되돌려 가운데에 둬요. */
+  function fullEl() { var f = document.fullscreenElement || document.webkitFullscreenElement; return f && f.closest('.player') ? f : null; }
+  function center() {
+    var f = fullEl();
+    if (!f) return;
+    var gap = window.innerWidth > window.innerHeight ? Math.max(screen.width, screen.height) - window.innerWidth : 0;
+    var angle = screen.orientation ? screen.orientation.angle : window.orientation;
+    f.style.translate = gap > 0 && gap < 120 ? (angle === 270 || angle === -90 ? gap / 2 : -gap / 2) + 'px 0' : '';
   }
-  function fullEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  var lastFull = null;
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) {
-    document.addEventListener(n, function () { var f = fullEl(); turn(!!f && !!f.closest('.player')); });
+    document.addEventListener(n, function () {
+      var f = fullEl(), o = window.screen && screen.orientation;
+      if (lastFull && lastFull !== f) lastFull.style.translate = '';
+      lastFull = f;
+      try { if (f && o && o.lock) o.lock('landscape').catch(function () {}); else if (!f && o && o.unlock) o.unlock(); } catch (e) { /* 지원하지 않는 휴대폰 */ }
+      [0, 300, 900].forEach(function (t) { setTimeout(center, t); });
+    });
   });
-  function wide(box) {
-    if (box.classList.contains('wide')) return;
-    box.classList.add('wide'); document.documentElement.classList.add('still');
-    history.pushState({ wide: 1 }, ''); // 뒤로 가기로도 닫혀요
-  }
-  function narrow() {
-    var b = document.querySelector('.player.wide');
-    if (b) b.classList.remove('wide');
-    document.documentElement.classList.remove('still');
-  }
-  window.addEventListener('popstate', narrow);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.querySelector('.player.wide')) history.back(); });
-  app.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-wide],[data-shut]');
-    if (!b) return;
-    if (b.hasAttribute('data-shut')) { if (fullEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else history.back(); return; }
-    var box = b.parentNode.querySelector('.player'), ask = box.requestFullscreen || box.webkitRequestFullscreen;
-    if (!ask) return wide(box);
-    try { var r = ask.call(box); if (r && r.catch) r.catch(function () { wide(box); }); } catch (x) { wide(box); }
-  });
+  window.addEventListener('resize', center);
   function videoCard(v) {
     return vid(v.id) ? '<li><a class="film" href="#/video/' + v.id + '"><span class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg"><svg aria-hidden="true" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="rgba(12,24,44,.62)" stroke="#fff" stroke-width="2"/><path d="M25 19 42 30 25 41Z" fill="#fff"/></svg></span><strong>' + esc(v.title) + '</strong><small>' + esc(day(v.date, true)) + '</small></a></li>' : '';
   }
@@ -593,6 +585,74 @@
     var text = b.dataset.share + '\n\n' + set('교회이름') + ' ' + location.href.split('#')[0].split('?')[0];
     if (navigator.share) navigator.share({ text: text }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { b.textContent = '복사했습니다. 붙여 넣어 보내세요.'; }).catch(function () {});
+  });
+
+  /* ---------- 찬양 콘티 (셀라찬양단 콘티메이커에서 읽어 와요) ----------
+     보는 화면은 콘티메이커의 공유 보기(share.html)예요. present=1 전자악보, live=1 인도자 화면 따라가기 */
+  var CONTI_API = 'https://script.google.com/macros/s/AKfycbwHOLKGkWo_qeHH8pbK66S5bIkETsMD5_46DlpMZIKf9pD-9MO1ZjtZKrTpaxzfk8L3Lw/exec';
+  var K = { box: null, busy: false, fail: false, at: 0, live: '', lead: '', timer: 0 };
+  function conti(o) { return fetch(CONTI_API, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }).then(function (d) { if (!d.ok) throw new Error(d.error); return d; }); }
+  function contiBox() {
+    if (!K.box) { try { K.box = JSON.parse(localStorage.getItem('church_conti')); } catch (e) { /* 처음 */ } }
+    return (K.box = K.box || { now: 0, c: {}, s: {} });
+  }
+  /** 예배 이름이 적힌 콘티만, 날짜가 최근인 순서로. 시험용은 빼요 */
+  function contiList() {
+    var c = contiBox().c;
+    return Object.keys(c).map(function (id) { return c[id]; }).filter(function (x) { return x.service && x.songs.length && !/테스트|시험/.test(x.title); })
+      .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.up - a.up; });
+  }
+  function loadConti() {
+    if (K.busy || Date.now() - K.at < 60000) return;
+    K.busy = true; K.fail = false;
+    var box = contiBox();
+    conti({ action: 'pull', since: Math.max(0, box.now - 60000) }).then(function (d) {
+      (d.songs || []).forEach(function (x) { box.s[x.id] = String(x.title || ''); });
+      (d.contis || []).forEach(function (x) {
+        if (x.deleted) delete box.c[x.id];
+        else box.c[x.id] = { id: x.id, title: String(x.title || ''), date: String(x.date || ''), service: String(x.service || ''), up: x.updatedAt || 0, songs: (x.items || []).map(function (i) { return i.songId; }) };
+      });
+      box.now = d.now; K.at = Date.now(); save('church_conti', JSON.stringify(box));
+    }).catch(function () { K.fail = true; }).then(function () { K.busy = false; paintConti(); peek(); });
+  }
+  function paintConti() { var b = document.getElementById('conti'); if (b) b.innerHTML = contiHtml(); }
+  /** 지금 인도자가 실시간으로 넘기고 있는 콘티가 있는지 */
+  function peek() {
+    if (!document.getElementById('conti') || document.hidden) return;
+    Promise.all(contiList().slice(0, 3).map(function (c) {
+      return conti({ action: 'liveGet', c: c.id }).then(function (r) { var l = r.live; return l && !l.end && r.now - (l.ts || 0) < 600000 ? { id: c.id, lead: l.lead } : null; }).catch(function () { return null; });
+    })).then(function (all) {
+      var on = all.filter(Boolean)[0] || { id: '', lead: '' };
+      if (on.id !== K.live) { K.live = on.id; K.lead = on.lead; paintConti(); }
+    });
+  }
+  function songs(c) { return c.songs.map(function (id) { return contiBox().s[id]; }).filter(Boolean); }
+  function contiHtml() {
+    setTimeout(loadConti, 0);
+    if (!K.timer) K.timer = setInterval(peek, 20000);
+    var list = contiList();
+    if (!list.length) return '<p class="empty">' + (K.fail ? '콘티를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' : K.at ? '아직 올라온 콘티가 없습니다.' : '콘티를 불러오고 있습니다.') + '</p>';
+    var top = list.filter(function (c) { return c.id === K.live; })[0] || list[0], on = top.id === K.live;
+    return '<section><h2>' + (on ? '지금 예배 찬양' : '이번 찬양') + '</h2><article class="card conti">' + (on ? '<p class="onair">지금 ' + esc(K.lead || '인도자') + '님이 함께 보기를 진행하고 있습니다</p>' : '') +
+      '<h3>' + esc(top.title) + '</h3><p class="meta">' + esc([day(top.date, true), top.service].filter(Boolean).join(', ')) + '</p><ol class="songs">' + songs(top).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
+      '<button type="button" class="btn' + (on ? ' line' : '') + '" data-conti="' + esc(top.id) + '" data-mode="present">악보 넘겨 보기</button>' +
+      '<button type="button" class="btn' + (on ? ' live' : ' line') + '" data-conti="' + esc(top.id) + '" data-mode="live">실시간 예배 함께 보기</button>' +
+      '<p class="meta">함께 보기를 누르면 인도자가 넘기는 대로 악보가 저절로 넘어갑니다.</p></article></section>' +
+      (list.length > 1 ? '<section><h2>지난 콘티</h2><ul class="list">' + list.filter(function (c) { return c !== top; }).map(function (c) {
+        var d = c.date.split('-');
+        return '<li><button type="button" class="row dated" data-conti="' + esc(c.id) + '" data-mode="present"><span class="date"><b>' + (+d[2] || '') + '</b><span>' + (d[1] ? d[0].slice(2) + '년 ' + +d[1] + '월' : '') + '</span></span><span class="txt"><strong>' + esc(c.title) + '</strong><small>' + esc(songs(c).join(', ')) + '</small></span></button></li>';
+      }).join('') + '</ul></section>' : '');
+  }
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-conti]');
+    if (!b || b.disabled) return;
+    var label = b.innerHTML;
+    b.disabled = true; if (b.classList.contains('btn')) b.textContent = '악보를 여는 중입니다';
+    conti({ action: 'makeShare', id: b.dataset.conti }).then(function (d) {
+      var home = set('콘티메이커').replace(/[^\/]*$/, '');
+      location.href = home + 'share.html#c=' + encodeURIComponent(b.dataset.conti) + '&t=' + encodeURIComponent(d.token) + '&' + b.dataset.mode + '=1';
+      setTimeout(function () { b.disabled = false; b.innerHTML = label; }, 4000);
+    }).catch(function () { b.disabled = false; b.innerHTML = label; if (b.classList.contains('btn')) b.textContent = '열지 못했습니다. 다시 눌러 주세요'; });
   });
 
   /* ---------- 수요성경강해 자료 (wed 폴더) ---------- */
