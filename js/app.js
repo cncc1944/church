@@ -77,8 +77,8 @@
     ['#/word', '오늘의 말씀', '<path d="M21 4V11M9 9 13 14M33 9 29 14M4 27H38M10 27A11 11 0 0 1 32 27M12 34H30"/>'],
     ['#/calendar', '교회력', '<rect x="4" y="8" width="34" height="30" rx="4"/><path d="M4 17H38M13 4V11M29 4V11"/>'],
     ['#/ask', '기도·심방 부탁', '<path d="M21 36C8 27 4 21 4 15A8.500 8.500 0 0 1 21 12 8.500 8.500 0 0 1 38 15C38 21 34 27 21 36Z"/>'],
-    ['#/welcome', '처음 오셨나요? <small>(예배 시간 안내)</small>', '<path d="M8 38V6H28V38M4 38H38M28 12H33V38M22 21V24"/>'],
-    ['#/help', '돕는 교회·기관', '<path d="M5 24H11L18 28H25C28 28 28 33 25 33H18M25 31 34 25C37 23 39 26 37 28L27 37H11L5 34ZM22 19C16 15 13 12 13 9A4.500 4.500 0 0 1 22 8 4.500 4.500 0 0 1 31 9C31 12 28 15 22 19Z"/>']
+    ['#/help', '돕는 교회·기관', '<path d="M5 24H11L18 28H25C28 28 28 33 25 33H18M25 31 34 25C37 23 39 26 37 28L27 37H11L5 34ZM22 19C16 15 13 12 13 9A4.500 4.500 0 0 1 22 8 4.500 4.500 0 0 1 31 9C31 12 28 15 22 19Z"/>'],
+    ['#/welcome', '처음 오셨나요? <small>(예배 시간 안내)</small>', '<path d="M8 38V6H28V38M4 38H38M28 12H33V38M22 21V24"/>']
   ];
   var PAPER = '<rect x="8" y="4" width="26" height="34" rx="3"/><path d="M14 13H28M14 20H28M14 27H22"/>';
   var NAV = [['home', '#/', '처음', MENU[0][2]], ['video', '#/video', '예배', MENU[1][2]], ['sermon', '#/sermon', '설교', MENU[2][2]], ['praise', '#/praise', '찬양', MENU[3][2]], ['news', '#/news', '소식', MENU[4][2]], ['all', '#/all', '전체', '<path d="M6 11H36M6 21H36M6 31H36"/>']];
@@ -401,7 +401,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=39" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=40" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
@@ -410,7 +410,7 @@
         '<div class="stack">' + (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(PAPER) + '</a>' : '') + album() + '</div>' +
         '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
         '<section><h2>교회력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() +
-        '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[3][2]) + '<strong>처음 오셨나요?</strong><small>사영리, 예배 시간 안내</small></a><a href="#/ask">' + icon(MORE[2][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목회자에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
+        '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[4][2]) + '<strong>처음 오셨나요?</strong><small>사영리, 예배 시간 안내</small></a><a href="#/ask">' + icon(MORE[2][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목회자에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
         contact() + '</div>';
     },
     word: function () {
