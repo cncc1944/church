@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DAY = 864e5, cache = {};
-  var C = { purple: '#6A4C9C', gold: '#B9770E', red: '#B83227', green: '#2C7A56', gray: '#5B6B80' };
+  var C = { purple: '#6A4C9C', gold: '#8F5A06', red: '#B83227', green: '#2C7A56', gray: '#5B6B80' };
   function at(y, m, d) { return Date.UTC(y, m - 1, d); }
   function iso(t) { return new Date(t).toISOString().slice(0, 10); }
   function wd(t) { return new Date(t).getUTCDay(); }
