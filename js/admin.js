@@ -3,7 +3,7 @@
   'use strict';
 
   var app = document.getElementById('app');
-  var NAMES = { '소식': '소식·광고', '주보': '주보', '일정': '일정', '묵상': '한 줄 묵상', '부탁': '기도·심방 부탁', '설교칼럼': '설교·칼럼', '영상': '예배 영상', '소개': '교회 소개', '예배': '예배 시간', '기관': '기관 소개·연결 사이트', '게시글': '기관 게시판 글', '댓글': '게시판 댓글', '설정': '기본 정보' };
+  var NAMES = { '소식': '소식·광고', '주보': '주보', '일정': '일정', '묵상': '한 줄 묵상', '부탁': '기도·심방 부탁', '설교칼럼': '설교·칼럼', '영상': '예배 영상', '소개': '교회 소개', '예배': '예배 시간', '기관': '기관 소개·연결 사이트', '돕는곳': '돕는 교회·기관', '게시글': '기관 게시판 글', '댓글': '게시판 댓글', '설정': '기본 정보' };
   var SAY = {
     bad_login: '아이디나 비밀번호가 맞지 않습니다.', locked: '여러 번 틀려 잠시 잠겼습니다. 10분 뒤에 다시 해 주세요.',
     bad_code: '초대 코드가 맞지 않거나 기한이 지났습니다. 여러 번 틀리면 코드가 취소되니, 그때는 새 코드를 받아 주세요.', bad_id: '아이디는 영문 소문자와 숫자로 4~20자여야 합니다.', taken: '이미 있는 아이디입니다.',
@@ -13,11 +13,11 @@
     bad_file: '올릴 수 없는 파일입니다. 사진이나 PDF를 골라 주세요.', big_file: '파일이 너무 큽니다. 15MB보다 작아야 합니다.', self: '자기 계정은 중지할 수 없습니다.',
     youtube: '유튜브에서 가져오지 못했습니다. 유튜브 권한이 허용되어 있는지 확인해 주세요.', not_ready: '구글 시트가 아직 준비되지 않았습니다.', net: '서버에 연결하지 못했습니다. 인터넷을 확인하고 다시 해 주세요.',
     bad_link: "한 줄에 '이름 | https://주소'처럼 적어 주세요",
-    care_only: '목양 담당 관리자만 할 수 있습니다.',
+    care_only: '목회자만 할 수 있습니다.',
     share_failed: '저장은 되었지만 파일을 공개하지 못했습니다. 다시 저장해 주세요.', unshare_failed: '저장은 되었지만 예전 파일을 비공개로 바꾸지 못했습니다. 구글 드라이브에서 확인해 주세요.'
   };
   var S = { token: get('church_admin'), me: null, forms: {}, worship: [], orgs: [], videos: [] };
-  var ROLE = { '전체': '전체 관리자', '기관': '기관 관리자', '목양': '목양 담당 관리자' };
+  var ROLE = { '전체': '전체 관리자', '기관': '기관 관리자', '목양': '목회자' };
   var rows = {}, flash = '', dirty = false, seq = 0, hidden = false, limit = 40;
 
   /* ---------- 도우미 ---------- */
@@ -25,7 +25,7 @@
   function put(k, v) { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) { /* 새로고침하면 다시 로그인 */ } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(q) { return app.querySelector(q); }
-  function today() { var d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }
+  function today(n) { var d = new Date(Date.now() + 9 * 3600e3 + (n || 0) * 864e5); return d.toISOString().slice(0, 10); }
   function say(e) { var m = SAY[e.code] || '문제가 생겼습니다. 다시 해 주세요.'; return e.detail ? e.detail + ': ' + m : m; }
 
   function api(action, body) {
@@ -66,9 +66,11 @@
 
   /* ---------- 로그인 ---------- */
   function login() {
-    show('관리자 로그인', '<form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') +
+    var pastor = location.hash === '#/pastor';
+    show(pastor ? '목회자 로그인' : '관리자 로그인', '<nav class="two" aria-label="로그인 고르기"><a class="btn ' + (pastor ? 'line' : '') + '" href="#/"' + (pastor ? '' : ' aria-current="page"') + '>관리자</a><a class="btn ' + (pastor ? '' : 'line') + '" href="#/pastor"' + (pastor ? ' aria-current="page"' : '') + '>목회자</a></nav>' +
+      (pastor ? '<p>기도·심방 부탁을 읽고, 목사님 일정과 교회 소식을 올리실 수 있습니다.</p>' : '') + '<form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') +
       input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form>' +
-      '<a class="btn line" href="#/join">초대 코드로 시작하기</a><p class="meta">비밀번호를 잊으셨으면 전체 관리자에게 초대 코드를 새로 받아 주세요.</p>');
+      '<a class="btn line" href="#/join">초대 코드로 시작하기</a><p class="meta">처음이시거나 비밀번호를 잊으셨으면 전체 관리자에게 초대 코드를 받아 주세요.</p>');
     submit(function (v) { return api('login', { id: v.id, pw: v.pw }).then(function (d) { enter(d); go('#/'); }); });
   }
   function join() {
@@ -95,10 +97,25 @@
   }
 
   /* ---------- 처음, 목록 ---------- */
-  function home() {
+  /* 자주 쓰는 글은 꼭 필요한 칸만 보여 줘요 */
+  var QUICK = {
+    urgent: { tab: '소식', title: '긴급 공지 올리기', show: ['제목', '본문', '게시종료일'], fix: { '구분': '긴급', '상단고정': '예', '게시시작일': '' }, note: "앱을 여는 모든 분의 첫 화면 맨 위에 빨간색으로 나옵니다. 휴대폰 알림은 울리지 않습니다. 아래 날짜가 지나면 저절로 내려갑니다." },
+    plan: { tab: '일정', title: '목사님 일정 올리기', show: ['제목', '날짜', '시간', '장소', '내용'], fix: { '구분': '목회 일정' }, note: "교회력의 '목사님 일정'에 나옵니다. 누구나 보니 댁을 비우시는 일이나 심방받는 분 이름은 적지 말아 주세요." }
+  };
+  function pastorHome() {
+    var a = function (h, t, cls) { return '<a class="btn ' + (cls || '') + '" href="' + h + '">' + t + '</a>'; }, L = function (t) { return '#/list/' + encodeURIComponent(t); };
+    show('무엇을 하시겠어요?', '<p>' + esc(S.me.name) + '님, 목회자로 로그인하셨습니다.</p>' +
+      '<section><h2>기도·심방 부탁</h2><p>' + (S.fresh ? '<strong>아직 읽지 않은 부탁이 ' + S.fresh + '건 있습니다.</strong>' : '새로 온 부탁이 없습니다.') + '</p>' + a(L('부탁'), '부탁 읽기' + (S.fresh ? ' (새 부탁 ' + S.fresh + ')' : '')) + '</section>' +
+      '<section><h2>목사님 일정</h2>' + a('#/quick/plan', '일정 올리기') + a(L('일정'), '올린 일정 보기·고치기', 'line') + '</section>' +
+      '<section><h2>교회 소식</h2>' + a('#/quick/urgent', '긴급 공지 올리기', 'danger') + a('#/edit/' + encodeURIComponent('소식'), '소식·광고 올리기') + a(L('소식'), '올린 소식 보기·고치기', 'line') + '</section>' +
+      '<section><h2>기관 게시판</h2>' + a(L('게시글'), '게시판 글 보기·관리', 'line') + '</section>' +
+      '<div class="stack">' + a('#/more', '다른 관리 메뉴 보기', 'line') + '</div>');
+  }
+  function home(more) {
+    if (S.me.role === '목양' && more !== true) return pastorHome();
     show('무엇을 하시겠어요?', '<p>' + esc(S.me.name) + '님, ' + ROLE[S.me.role] + '입니다.</p><div class="stack">' +
-      Object.keys(S.forms).map(function (t) { return '<a class="btn" href="#/list/' + encodeURIComponent(t) + '">' + esc(NAMES[t]) + (t === '부탁' && S.fresh ? ' (새 부탁 ' + S.fresh + ')' : '') + '</a>'; }).join('') + '</div><div class="stack">' +
-      (S.me.role !== '기관' ? '<a class="btn line" href="#/member">교인 코드</a><a class="btn line" href="#/admins">관리자 초대·관리</a>' : '') +
+      (S.me.role !== '기관' ? '<a class="btn danger" href="#/quick/urgent">긴급 공지 올리기</a>' : '') + Object.keys(S.forms).map(function (t) { return '<a class="btn" href="#/list/' + encodeURIComponent(t) + '">' + esc(NAMES[t]) + (t === '부탁' && S.fresh ? ' (새 부탁 ' + S.fresh + ')' : '') + '</a>'; }).join('') + '</div><div class="stack">' +
+      (S.me.role !== '기관' ? '<a class="btn line" href="#/admins">관리자 초대·관리</a>' : '') +
       '<a class="btn line" href="#/password">비밀번호 바꾸기</a><button class="btn line" type="button" id="bye">로그아웃</button></div>');
     $('#bye').onclick = function () { var t = S.token; api('logout', { token: t }).catch(function () {}); out(); flash = '로그아웃했습니다.'; go('#/'); };
   }
@@ -119,7 +136,7 @@
       (view.length ? '<ul class="list">' + view.map(function (r) {
         var id = esc(encodeURIComponent(r[f.id]));
         return '<li class="item"><div><strong>' + esc(r[f.title]) + '</strong><br><small class="meta">' + esc(f.sub.map(function (k) { return r[k]; }).filter(Boolean).join(', ')) + '</small></div><div class="' + (f.fixed ? '' : 'two') + '">' +
-          (f.noEdit ? '' : '<a class="btn line" href="#/edit/' + encodeURIComponent(tab) + '/' + id + '" aria-label="' + esc(r[f.title]) + (tab === '부탁' ? ' 열어 보기' : ' 고치기') + '">' + (tab === '부탁' ? '열어 보기' : '고치기') + '</a>') +
+          (f.noEdit ? '' : '<a class="btn line" href="#/' + (tab === '게시글' ? 'view' : 'edit/' + encodeURIComponent(tab)) + '/' + id + '" aria-label="' + esc(r[f.title]) + (tab === '부탁' || tab === '게시글' ? ' 열어 보기' : ' 고치기') + '">' + (tab === '부탁' || tab === '게시글' ? '열어 보기' : '고치기') + '</a>') +
           (f.fixed ? '' : '<button class="btn ' + (hidden ? 'line' : 'danger') + '" type="button" data-id="' + esc(r[f.id]) + '" aria-label="' + esc(r[f.title]) + (hidden ? ' 다시 보이기' : ' 숨기기') + '">' + (hidden ? '다시 보이기' : '숨기기') + '</button>') + '</div></li>';
       }).join('') + '</ul>' + (all > limit ? '<button class="btn line" type="button" id="more">더 보기 (' + (all - limit) + '개 남음)</button>' : '') : '<p class="empty">아직 없습니다.</p>'), ['#/', '관리자 처음으로']);
     if ($('#more')) $('#more').onclick = function () { var y = window.scrollY; limit += 40; draw(tab); window.scrollTo(0, y); };
@@ -140,8 +157,8 @@
   }
 
   /* ---------- 쓰기, 고치기 ---------- */
-  function edit(tab, id) {
-    var f = S.forms[tab], my = ++seq;
+  function edit(tab, id, quick) {
+    var f = S.forms[tab], my = ++seq, Q = quick || null;
     if (!f || (!id && (f.fixed || f.noNew))) return go('#/');
     if (id && !rows[tab]) {
       show(NAMES[tab], '<p class="empty">불러오고 있습니다.</p>');
@@ -149,22 +166,26 @@
     }
     var r = id ? rows[tab].filter(function (x) { return x[f.id] === id; })[0] : {};
     if (!r) return go('#/list/' + encodeURIComponent(tab));
-    var title = id ? (f.fixed ? r[f.title] : '고치기') : '새로 쓰기';
-    show(title, '<form class="stack" id="f" novalidate>' + f.fields.map(function (x, i) { return field(x.mine && id && !r['작성자ID'] ? { k: x.k, label: x.label, type: 'show' } : x, 'x' + i, x.mine && x.type === 'org' && id && !r['작성자ID'] ? orgName(r[x.k]) : id ? r[x.k] || (x.type === 'choice' ? x.opts[0] : '') : x.today ? today() : x.type === 'choice' ? x.opts[0] : x.copy ? before(x) : ''); }).join('') +
-      '<button class="btn" type="submit">저장하기</button></form>', ['#/list/' + encodeURIComponent(tab), '저장하지 않고 목록으로']);
+    var title = Q ? Q.title : id ? (f.fixed ? r[f.title] : '고치기') : '새로 쓰기';
+    show(title, (Q ? '<p class="card">' + esc(Q.note) + '</p>' : '') + '<form class="stack" id="f" novalidate>' + f.fields.map(function (x, i) {
+      if (Q && Q.show.indexOf(x.k) < 0) return '<input type="hidden" name="x' + i + '" value="' + esc(Q.fix[x.k] || (x.today ? today() : '')) + '">';
+      if (Q && x.k === '게시종료일') return field({ k: x.k, label: '언제까지 보일까요?', type: 'date', req: true }, 'x' + i, today(2));
+      return field(x, 'x' + i, id ? r[x.k] || (x.type === 'choice' ? x.opts[0] : '') : x.today ? today() : x.type === 'choice' ? x.opts[0] : x.copy ? before(x) : ''); }).join('') +
+      '<button class="btn" type="submit">' + (Q ? '올리기' : '저장하기') + '</button></form>', Q ? ['#/', '올리지 않고 처음으로'] : ['#/list/' + encodeURIComponent(tab), '저장하지 않고 목록으로']);
     var form = $('#f');
     form.addEventListener('input', function () { dirty = true; });
-    f.fields.forEach(function (x, i) { if (x.type === 'photo' || x.type === 'pdf') filePart(form, x, 'x' + i); if (x.type === 'photos') picsPart(form, x, 'x' + i); });
+    f.fields.forEach(function (x, i) { if (Q) return; if (x.type === 'photo' || x.type === 'pdf') filePart(form, x, 'x' + i); if (x.type === 'photos') picsPart(form, x, 'x' + i); });
     submit(function (v) {
       var row = {}; f.fields.forEach(function (x, i) { row[x.k] = v['x' + i] || ''; });
-      var risky = (tab === '주보' || tab === '소식' || tab === '게시글' && row['공개범위'] === '전체') && CAREFUL.exec(Object.keys(row).map(function (k) { return row[k]; }).join('\n'));
+      if (Q === QUICK.urgent && !row['게시종료일']) return Promise.reject({ code: 'need', detail: '언제까지 보일지' });
+      var risky = (tab === '주보' || tab === '소식' || tab === '게시글' && row['비밀글'] !== '예') && CAREFUL.exec(Object.keys(row).map(function (k) { return row[k]; }).join('\n'));
       if (risky && !window.confirm("'" + risky[0] + "'이(가) 들어 있습니다. 누구나 보는 글이니 헌금하신 분 명단, 환자 소식, 전화번호가 없는지 확인해 주세요. 그대로 저장할까요?")) return;
+      if (tab === '게시글' && id) return api('save', { tab: tab, id: id, row: row }).then(function () { flash = '저장했습니다.'; go('#/view/' + encodeURIComponent(id)); });
       return api('save', { tab: tab, id: id || '', row: row }).then(function (d) {
-        flash = d.warn ? SAY[d.warn] : '저장했습니다.'; hidden = false; go('#/list/' + encodeURIComponent(tab));
+        flash = d.warn ? SAY[d.warn] : Q ? '올렸습니다.' : '저장했습니다.'; if (tab === '부탁') api('me').then(function (m) { S.fresh = m.fresh || 0; }).catch(function () {}); hidden = false; go('#/list/' + encodeURIComponent(tab));
       });
     });
   }
-  function orgName(id) { return (S.orgs.filter(function (o) { return o.id === id; })[0] || {}).name || ''; }
   /* 주보는 지난주 순서를 그대로 가져와 고쳐 쓰게 해요. */
   function before(x) { var r = (rows['주보'] || [])[0]; return (r && r[x.k]) || x.def || ''; }
   var CAREFUL = /01\d[- .]?\d{3,4}[- .]?\d{4}|십일조|감사헌금|일천번제|입원|퇴원|수술|투병/;
@@ -253,8 +274,8 @@
       if (my !== seq) return;
       flash = note;
       var org = {}; S.orgs.forEach(function (o) { org[o.id] = o.name; });
-      show('관리자 초대·관리', '<div id="newcode"></div><section><h2>새 관리자 초대</h2><form class="stack" id="f"><fieldset class="field"><legend>권한</legend><div class="radios"><label><input type="radio" name="role" value="기관" checked>기관 관리자</label><label><input type="radio" name="role" value="전체">전체 관리자</label><label><input type="radio" name="role" value="목양">목양 담당</label></div></fieldset>' +
-        '<div class="field"><label for="org">맡을 기관</label><select id="org" name="org">' + S.orgs.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name) + '</option>'; }).join('') + '</select><small class="meta">기관 관리자만 고릅니다.</small></div><p class="meta">목양 담당은 전체 관리자가 하는 일에 더해 기도·심방 부탁을 읽을 수 있습니다. 목사님께 드리는 권한입니다. 목양 담당이 등록되면 앱에서 부탁을 받기 시작합니다.</p><button class="btn" type="submit">초대 코드 만들기</button></form></section>' +
+      show('관리자 초대·관리', '<div id="newcode"></div><section><h2>새 관리자 초대</h2><form class="stack" id="f"><fieldset class="field"><legend>권한</legend><div class="radios"><label><input type="radio" name="role" value="기관" checked>기관 관리자</label><label><input type="radio" name="role" value="전체">전체 관리자</label><label><input type="radio" name="role" value="목양">목회자</label></div></fieldset>' +
+        '<div class="field"><label for="org">맡을 기관</label><select id="org" name="org">' + S.orgs.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name) + '</option>'; }).join('') + '</select><small class="meta">기관 관리자만 고릅니다.</small></div><p class="meta">목회자는 전체 관리자가 하는 일에 더해 기도·심방 부탁을 읽을 수 있습니다. 목회자가 등록되면 앱에서 부탁을 받기 시작합니다.</p><button class="btn" type="submit">초대 코드 만들기</button></form></section>' +
         '<section><h2>지금 관리자</h2><ul class="list">' + d.rows.map(function (a) {
           return '<li class="item"><div><strong>' + esc(a.name) + '</strong> (' + esc(a.id) + ')<br><small class="meta">' + esc([a.role === '기관' ? (org[a.org] || '기관') + ' 관리자' : ROLE[a.role], a.on ? '' : '사용 중지됨', a.last ? '마지막 로그인 ' + a.last : ''].filter(Boolean).join(', ')) + '</small></div>' +
             (a.id === S.me.id ? '' : '<div class="two"><button class="btn line" type="button" data-reset="' + esc(a.id) + '">비밀번호 다시 정하기</button><button class="btn ' + (a.on ? 'danger' : 'line') + '" type="button" data-on="' + (a.on ? '' : '1') + '" data-who="' + esc(a.id) + '">' + (a.on ? '사용 중지' : '다시 사용') + '</button></div>') + '</li>';
@@ -265,20 +286,30 @@
     }).catch(function (e) { if (my === seq) { if (!S.token) login(); err(e); } });
   }
   function code(d) {
-    $('#newcode').innerHTML = '<div class="card stack" role="status"><p>초대 코드</p><p class="code">' + esc(d.code) + "</p><p class=\"meta\">받을 분께만 직접 전해 주세요. 24시간 안에 한 번만 쓸 수 있습니다. 관리자 로그인 화면의 '초대 코드로 시작하기'에 넣으면 됩니다.</p></div>";
+    $('#newcode').innerHTML = '<div class="card stack" role="status"><p>초대 코드</p><p class="code">' + esc(d.code) + "</p><p class=\"meta\">받을 분께만 직접 전해 주세요. 24시간 안에 한 번만 쓸 수 있습니다. 로그인 화면의 '초대 코드로 시작하기'에 넣으면 됩니다.</p></div>";
     $('#newcode').scrollIntoView({ block: 'center' });
   }
-  /* 기관 게시판을 여는 교인 코드 */
-  function member(made) {
-    var my = ++seq;
-    if (S.me.role === '기관') return go('#/');
-    show('교인 코드', '<p class="empty">불러오고 있습니다.</p>', ['#/', '관리자 처음으로']);
-    api('memberCode', { make: made === true }).then(function (d) {
+  /* 게시판 글 보기: 비밀글도 열리고, 답글을 달고, 숨기거나 지워요 */
+  function view(id) {
+    var my = ++seq, note = flash; flash = '';
+    var back = ['#/list/' + encodeURIComponent('게시글'), '게시판 글 목록으로'];
+    show('게시판 글', '<p class="empty">불러오고 있습니다.</p>', back);
+    api('postView', { id: id }).then(function (d) {
       if (my !== seq) return;
-      show('교인 코드', '<p>이 숫자를 넣은 분만 기관 게시판에 글을 쓰고 교인용 글을 볼 수 있습니다. 휴대폰마다 한 번만 넣으면 됩니다.</p>' +
-        (d.code ? '<div class="card stack"><p>지금 교인 코드</p><p class="code">' + esc(d.code) + '</p><p class="meta">예배 광고나 주보처럼 교인만 보는 곳으로 알려 주세요. 인터넷에 올라가는 주보와 이 앱의 소식에는 적지 말아 주세요.</p></div><button class="btn danger" type="button" id="make">새 코드로 바꾸기</button><p class="meta">바꾸면 모든 분이 새 코드를 다시 넣어야 합니다. 코드가 밖으로 알려졌을 때 바꿔 주세요.</p>' :
-          '<p class="card">아직 교인 코드가 없어 게시판에 글을 쓸 수 없습니다.</p><button class="btn" type="button" id="make">교인 코드 만들고 게시판 열기</button>'), ['#/', '관리자 처음으로']);
-      $('#make').onclick = function () { if (!d.code || window.confirm('새 코드로 바꿀까요? 지금 코드는 바로 쓸 수 없게 됩니다.')) member(true); };
+      var p = d.row, pics = '';
+      for (var i = 0; i < p.pics; i++) pics += '<div data-shot="' + i + '"><p class="meta">사진을 불러오고 있습니다.</p></div>';
+      flash = note;
+      show(p.title, '<p class="meta">' + esc([p.secret ? '비밀글' : '일반글', p.on ? '' : '숨긴 글', p.orgName, p.name, p.at].filter(Boolean).join(', ')) + '</p><div class="card"><p class="body">' + esc(p.body) + '</p>' + pics + '</div>' +
+        '<div class="two"><a class="btn line" href="#/edit/' + encodeURIComponent('게시글') + '/' + encodeURIComponent(id) + '">고치기</a><button class="btn line" type="button" id="hide">' + (p.on ? '숨기기' : '다시 보이기') + '</button></div><button class="btn danger" type="button" id="kill">이 글 지우기</button>' +
+        '<section><h2>댓글 ' + (d.replies.length || '') + '</h2>' + (d.replies.length ? '<ul class="list">' + d.replies.map(function (c) { return '<li class="item"><div><strong>' + esc(c.name) + '</strong> <small class="meta">' + esc(c.at) + '</small><p class="body">' + esc(c.body) + '</p></div><button class="btn danger" type="button" data-cut="' + esc(c.id) + '">댓글 지우기</button></li>'; }).join('') + '</ul>' : '<p class="empty">댓글이 없습니다.</p>') + '</section>' +
+        '<form class="stack" id="f" novalidate><div class="field"><label for="body">답글 쓰기</label><textarea id="body" name="body" maxlength="1000"></textarea><small class="meta">' + (p.secret ? '비밀글이라 쓴 분과 관리자, 목회자만 봅니다.' : '누구나 봅니다.') + ' 이름은 ' + (S.me.role === '목양' ? "'목회자'" : "'관리자'") + '로 나옵니다.</small></div><button class="btn" type="submit">답글 올리기</button></form>', back);
+      var again = function (m) { return function () { flash = m; view(id); window.scrollTo(0, 0); }; }, bad = function (e) { if (!S.token) login(); err(e); };
+      $('#hide').onclick = function () { api('state', { tab: '게시글', id: id, on: !p.on }).then(again(p.on ? '숨겼습니다.' : '다시 보이게 했습니다.')).catch(bad); };
+      $('#kill').onclick = function () { if (window.confirm('이 글과 댓글, 사진을 모두 지울까요? 지우면 되돌릴 수 없습니다.')) api('remove', { tab: '게시글', id: id }).then(function () { flash = '지웠습니다.'; go(back[0]); }).catch(bad); };
+      app.querySelectorAll('[data-cut]').forEach(function (b) { b.onclick = function () { if (window.confirm('이 댓글을 지울까요? 지우면 되돌릴 수 없습니다.')) api('remove', { tab: '댓글', id: b.dataset.cut }).then(again('댓글을 지웠습니다.')).catch(bad); }; });
+      submit(function (v) { return api('staffReply', { id: id, body: v.body }).then(again('답글을 올렸습니다.')); });
+      $('#f').addEventListener('input', function () { dirty = true; });
+      app.querySelectorAll('[data-shot]').forEach(function (x) { api('postPic', { id: id, n: +x.dataset.shot }).then(function (r) { if (x.isConnected) x.innerHTML = '<img class="photo" alt="글에 붙은 사진" src="data:image/jpeg;base64,' + r.data + '">'; }).catch(function () { x.innerHTML = '<p class="meta">사진을 불러오지 못했습니다.</p>'; }); });
     }).catch(function (e) { if (my === seq) { if (!S.token) login(); err(e); } });
   }
   function password() {
@@ -298,9 +329,12 @@
     }
     if (p[0] === 'list') return list(p[1]);
     if (p[0] === 'edit') return edit(p[1], p[2]);
+    if (p[0] === 'quick' && Object.prototype.hasOwnProperty.call(QUICK, p[1])) return edit(QUICK[p[1]].tab, '', QUICK[p[1]]);
+    if (p[0] === 'more') return home(true);
+    if (p[0] === 'pastor') return go('#/');
     if (p[0] === 'admins') return admins();
     if (p[0] === 'password') return password();
-    if (p[0] === 'member') return member();
+    if (p[0] === 'view') return view(p[1]);
     home();
   }
   var last = location.hash;

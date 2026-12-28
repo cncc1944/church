@@ -16,15 +16,14 @@ var KEEP_DAYS = 30;       // 마친 부탁의 이름·연락처·내용을 지�
 /** 화면에 보일 입력 칸. 서버도 이 목록에 있는 것만 저장해요. */
 var FORMS = {
   '소식': { id: '소식ID', prefix: 'N', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['구분', '게시시작일'], newest: '게시시작일', fields: [
-    { k: '구분', type: 'choice', opts: ['공지', '광고', '행사'], req: true },
+    { k: '구분', type: 'choice', opts: ['공지', '광고', '행사', '긴급'], req: true, help: "'긴급'은 첫 화면 맨 위에 빨간색으로 나옵니다." },
     { k: '제목', type: 'text', max: 80, req: true },
     { k: '본문', type: 'long', max: 5000 },
     { k: '사진파일ID', label: '사진', type: 'photo' },
     { k: '행사일', type: 'date', help: '행사가 아니면 비워 두세요.' },
     { k: '게시시작일', type: 'date', req: true, today: true },
     { k: '게시종료일', type: 'date', help: '이날까지 보이고 자동으로 사라집니다. 비우면 계속 보입니다.' },
-    { k: '상단고정', label: '첫 화면 맨 위에 고정', type: 'choice', opts: ['아니오', '예'], req: true },
-    { k: '공개범위', type: 'choice', opts: ['전체', '교인'], req: true, help: "'교인'으로 하면 교인 코드를 넣은 휴대폰의 소식 화면에만 보입니다. 사진은 보이지 않습니다." }] },
+    { k: '상단고정', label: '첫 화면 맨 위에 고정', type: 'choice', opts: ['아니오', '예'], req: true }] },
   '주보': { id: '주보ID', prefix: 'B', state: '상태', on: '게시', off: '숨김', title: '날짜', sub: ['제목'], newest: '날짜', fields: [
     { k: '날짜', label: '주일 날짜', type: 'date', req: true, today: true },
     { k: '제목', label: '절기·주일 이름', type: 'text', max: 60, help: '예: 대림절 둘째 주일' },
@@ -79,11 +78,18 @@ var FORMS = {
     { k: '연결주소', label: '함께 연결할 사이트', type: 'links', max: 6, org: true, help: '밴드, 단톡방, 사진첩, 설문 같은 주소를 한 줄에 하나씩 적습니다. 이름과 주소를 | 로 나눕니다. 예: 바울회 밴드 | https://band.us/...' },
     { k: '게시판', type: 'choice', opts: ['사용', '사용 안 함'], req: true, org: true, help: '사용하지 않으면 소개와 연결 버튼만 보입니다. 쓴 글은 지워지지 않습니다.' },
     { k: '순서', type: 'num' }] },
-  '게시글': { id: '글ID', prefix: 'G', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['기관이름', '작성자이름', '작성시각'], newest: '작성시각', board: true, fields: [
-    { k: '기관ID', label: '기관', type: 'org', req: true, mine: true },
-    { k: '제목', type: 'text', max: 80, req: true, mine: true },
-    { k: '본문', label: '내용', type: 'long', max: 5000, req: true, mine: true },
-    { k: '공개범위', type: 'choice', opts: ['교인', '전체'], req: true, help: "'전체'로 하면 교인 코드가 없는 분도 봅니다. 아이들 사진이나 개인 사정이 있는 글은 '교인'으로 두세요." },
+  '돕는곳': { id: '곳ID', prefix: 'H', state: '표시', on: '예', off: '아니오', title: '이름', sub: ['구분', '담당'], fields: [
+    { k: '구분', type: 'choice', opts: ['교회', '기관', '선교사'], req: true },
+    { k: '이름', type: 'text', max: 40, req: true },
+    { k: '담당', label: '담당자나 하는 일', type: 'text', max: 40, help: '이름 옆에 작게 나옵니다. 누구나 보니, 이름을 밝히기 어려운 분은 비워 두세요.' },
+    { k: '소개', type: 'long', max: 500, help: '돕는 내용이나 기도제목을 적습니다. 비워도 됩니다.' },
+    { k: '연결주소', label: '누리집 주소', type: 'url' },
+    { k: '순서', type: 'num' }] },
+  '게시글': { id: '글ID', prefix: 'G', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['종류', '기관이름', '작성자이름', '작성시각'], newest: '작성시각', board: true, fields: [
+    { k: '기관ID', label: '기관', type: 'org', req: true },
+    { k: '제목', type: 'text', max: 80, req: true },
+    { k: '본문', label: '내용', type: 'long', max: 5000, req: true },
+    { k: '비밀글', type: 'choice', opts: ['아니오', '예'], req: true, help: '비밀글은 쓴 분과 관리자, 목회자만 봅니다.' },
     { k: '상단고정', label: '게시판 맨 위에 고정', type: 'choice', opts: ['아니오', '예'], req: true }] },
   '댓글': { id: '댓글ID', state: '상태', on: '게시', off: '숨김', title: '본문', sub: ['기관이름', '작성자이름', '작성시각'], newest: '작성시각', board: true, noNew: true, noEdit: true, fields: [] },
   '부탁': { id: '부탁ID', title: '구분', sub: ['처리', '이름', '받은시각'], fixed: true, newest: '받은시각', fields: [
@@ -113,9 +119,9 @@ function allowAll() {
 function doPost(e) {
   try {
     var q = JSON.parse(e.postData.contents);
-    var open = { login: login_, join: join_, ask: ask_, enter: enter_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_ };
+    var open = { login: login_, join: join_, ask: ask_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_ };
     var priv = { me: me_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, password: password_,
-      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, memberCode: memberCode_ };
+      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_ };
     if (has_(open, q.action)) return json_(open[q.action](q));
     if (!has_(priv, q.action)) fail_('bad_request');
     return json_(priv[q.action](q, auth_(q.token)));
@@ -259,13 +265,14 @@ function list_(q, me) {
     var names = {}, posts = {};
     read_('기관').forEach(function (r) { names[r['기관ID']] = r['기관명']; });
     if (q.tab === '댓글') read_('게시글').forEach(function (r) { posts[r['글ID']] = r['기관ID']; });
-    rows.forEach(function (r) { r._o = q.tab === '댓글' ? posts[r['글ID']] : r['기관ID']; r['기관이름'] = names[r._o] || ''; });
+    rows.forEach(function (r) { r._o = q.tab === '댓글' ? posts[r['글ID']] : r['기관ID']; r['기관이름'] = names[r._o] || ''; r['종류'] = r['비밀글'] === '예' ? '비밀글' : ''; });
     rows = rows.filter(function (r) { return all_(me) || me.org && r._o === me.org; });
   } else rows = rows.filter(function (r) { return all_(me) || r[f.id] === me.org; });
   var keep = [f.id, f.state, f.title].concat(f.sub, f.fields.map(function (x) { return x.k; }), f.board ? ['작성자ID'] : []).filter(Boolean);
   rows = rows.map(function (r) { var o = {}; keep.forEach(function (k) { o[k] = r[k]; }); return o; });
   if (f.newest) {
     var by = f.newest;
+    rows.reverse(); // 같은 때에 쓴 글은 나중 것이 위로
     rows.sort(function (a, b) { var x = ymd_(a[by]) || a[by], y = ymd_(b[by]) || b[by]; return x < y ? 1 : x > y ? -1 : 0; });
     rows = rows.slice(0, 500);
   } else if (rows[0] && '순서' in rows[0]) rows.sort(byOrder_);
@@ -275,12 +282,10 @@ function list_(q, me) {
 function save_(q, me) {
   var f = form_(q.tab, me);
   var input = q.row || {};
-  var row = {}, was = null;
+  var row = {};
   if (f.noEdit) fail_('denied');
-  if (f.board && q.id) was = read_(q.tab).filter(function (r) { return r[f.id] === q.id; })[0];
   f.fields.forEach(function (x) {
     if (!all_(me) && !x.org && !f.board || x.type === 'show') return;
-    if (x.mine && was && !was['작성자ID']) return; // 교인이 쓴 글의 내용은 관리자도 고치지 않아요
     row[x.k] = clean_(x, input[x.k], q.tab, q.id);
   });
   if (row['게시종료일'] && row['게시종료일'] < row['게시시작일']) fail_('bad_period');
@@ -300,7 +305,8 @@ function save_(q, me) {
       if (f.board && row['기관ID'] && !all_(me) && row['기관ID'] !== me.org) fail_('denied');
     } else {
       if (f.fixed || f.noNew || !all_(me) && !(f.board && row['기관ID'] === me.org)) fail_('denied');
-      if (f.board) row['작성자이름'] = me.name;
+      if (f.board) { row['작성자이름'] = staffName_(me); row['공개범위'] = '전체'; }
+      if (q.tab === '소식') row['공개범위'] = '전체';
       id = row[f.id] = f.prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
       row[f.state] = f.on;
     }
@@ -309,7 +315,7 @@ function save_(q, me) {
     if (!old && head.indexOf('작성시각') >= 0) row['작성시각'] = now_();
     if (!old && head.indexOf('작성자ID') >= 0) row['작성자ID'] = me.id;
     if (old) writeCells_(q.tab, old._row, row); else append_(q.tab, row);
-    log_(me.id, old ? '수정' : '등록', q.tab, id, q.tab === '부탁' ? null : old); // 부탁 내용은 기록에 남기지 않아요
+    log_(me.id, old ? '수정' : '등록', q.tab, id, q.tab === '부탁' || f.board ? null : old); // 부탁 내용은 기록에 남기지 않아요
     CacheService.getScriptCache().remove(CACHE_KEY);
     var after = Object.assign({}, old || {}, row);
     return { ok: true, id: id, warn: share_(f, old, after) };
@@ -328,7 +334,7 @@ function state_(q, me) {
     var ch = {};
     ch[f.state] = q.on ? f.on : f.off;
     writeCells_(q.tab, old._row, ch);
-    log_(me.id, q.on ? '다시 보이기' : '숨기기', q.tab, q.id, old);
+    log_(me.id, q.on ? '다시 보이기' : '숨기기', q.tab, q.id, f.board ? null : old);
     CacheService.getScriptCache().remove(CACHE_KEY);
     return { ok: true, warn: share_(f, old, Object.assign({}, old, ch)) };
   });
@@ -368,7 +374,7 @@ function clean_(x, v, tab, id) {
 
 /* ---------- 기도·심방 부탁 ---------- */
 
-/** 로그인하지 않은 분도 보낼 수 있어요. 읽는 것은 목양 담당만 할 수 있어요. */
+/** 로그인하지 않은 분도 보낼 수 있어요. 읽는 것은 목회자만 할 수 있어요. */
 function ask_(q) {
   if (q.site) return { ok: true }; // 자동으로 채우는 프로그램이 보낸 글은 버려요
   if (!careOn_(SpreadsheetApp.openById(dbId_()))) fail_('ask_closed');
@@ -471,7 +477,7 @@ function invite_(q, me) {
   } else {
     if ([ALL, ORG, CARE].indexOf(q.role) < 0) fail_('bad_request');
     if (q.role === CARE) {
-      // 첫 목양 담당은 전체 관리자가 초대하고, 그 뒤에는 목양 담당만 초대할 수 있어요.
+      // 첫 목회자은 전체 관리자가 초대하고, 그 뒤에는 목회자만 초대할 수 있어요.
       if (me.role !== CARE && adminRows_().some(function (r) { return r['권한'] === CARE; })) fail_('care_only');
       choices_(sheet_('관리자'), TABS['관리자']);
     }

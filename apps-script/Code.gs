@@ -5,9 +5,9 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 15개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-28.10';
+var SERVER_VER = '2026-12-28.11';
 var DB_KEY = 'DB_ID';
-var CACHE_KEY = 'home_v8';
+var CACHE_KEY = 'home_v9';
 var CACHE_SEC = 60;
 
 var TABS = {
@@ -22,8 +22,9 @@ var TABS = {
   '묵상': ['묵상ID', '날짜', '한줄묵상', '말씀', '출처', '상태', '작성자ID', '수정시각'],
   '부탁': ['부탁ID', '구분', '이름', '연락처', '내용', '처리', '받은시각', '마친시각'],
   '기관': ['기관ID', '묶음', '기관명', '소개', '웹앱주소', '담당자', '순서', '표시', '연결주소', '게시판'],
-  '게시글': ['글ID', '기관ID', '제목', '본문', '작성자이름', '글비밀번호해시', '사진파일ID', '공개범위', '상단고정', '상태', '작성시각', '수정시각', '작성자ID'],
-  '댓글': ['댓글ID', '글ID', '본문', '작성자이름', '글비밀번호해시', '상태', '작성시각'],
+  '돕는곳': ['곳ID', '구분', '이름', '담당', '소개', '연결주소', '순서', '표시', '수정시각'],
+  '게시글': ['글ID', '기관ID', '제목', '본문', '작성자이름', '글비밀번호해시', '사진파일ID', '공개범위', '상단고정', '상태', '작성시각', '수정시각', '작성자ID', '비밀글'],
+  '댓글': ['댓글ID', '글ID', '본문', '작성자이름', '글비밀번호해시', '상태', '작성시각', '작성자ID'],
   '관리자': ['관리자ID', '이름', '권한', '기관ID', '비밀번호해시', '사용여부', '마지막로그인'],
   '기록': ['시각', '관리자ID', '작업', '대상탭', '대상ID', '변경전내용']
 };
@@ -80,12 +81,16 @@ function home_() {
         eventDate: ymd_(r['행사일']), date: ymd_(r['게시시작일']), pinned: r['상단고정'] === '예'
       };
     }).sort(function (a, b) {
+      if ((a.type === '긴급') !== (b.type === '긴급')) return a.type === '긴급' ? -1 : 1;
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
     }),
     events: events_(ss),
     bulletin: bulletinRows_(ss).slice(0, 1).map(function (b) { return { id: b.id, date: b.date, title: b.title }; })[0] || null,
     words: words_(ss),
+    helps: rows_(ss, '돕는곳').filter(function (r) { return r['이름'] && shown_(r); }).sort(byOrder_).map(function (r) {
+      return { group: r['구분'], name: r['이름'], who: r['담당'], intro: r['소개'], url: r['연결주소'] };
+    }),
     ask: careOn_(ss),
     orgs: rows_(ss, '기관').filter(shown_).sort(byOrder_).map(function (r) {
       return { id: r['기관ID'], group: r['묶음'], name: r['기관명'], intro: r['소개'], url: r['웹앱주소'], links: String(r['연결주소'] || '').split('\n').map(function (l) { var c = l.split(/\s*[|｜]\s*/); return { name: c[0], url: c[1] || '' }; }).filter(function (l) { return l.url; }), board: r['게시판'] !== '사용 안 함' };
@@ -133,7 +138,7 @@ function bulletin_(id) {
   return b ? { ok: true, row: b } : { ok: false, error: 'not_found' };
 }
 
-/** 부탁을 읽을 목양 담당이 있을 때만 앱에서 부탁을 받아요. */
+/** 부탁을 읽을 목회자이 있을 때만 앱에서 부탁을 받아요. */
 function careOn_(ss) {
   return rows_(ss, '관리자').some(function (r) { return r['권한'] === '목양' && r['사용여부'] === '예'; });
 }
