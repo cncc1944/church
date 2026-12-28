@@ -306,8 +306,8 @@
     var on = !!bell.url, can = canBell(), no = can && Notification.permission === 'denied', say = bell.say;
     if (!can) say = IPHONE ? '아이폰은 사파리 공유 버튼에서 \'홈 화면에 추가\'를 누른 뒤, 홈 화면의 아이콘으로 열어야 켤 수 있습니다.' : '지금 보시는 창에서는 켤 수 없습니다. 크롬으로 열어 주세요.';
     else if (no) say = '이 휴대폰에서 알림이 막혀 있습니다. 휴대폰 설정의 앱 알림에서 창녕중앙교회(또는 크롬)를 허용해 주세요.';
-    return '<section class="bell"><h2>알림 설정</h2><button type="button" class="card swrow" role="switch" aria-checked="' + on + '" data-bell="' + (on ? 'off' : 'on') + '"' + (!can || no || bell.busy ? ' disabled' : '') + '>' +
-      '<span class="txt"><strong>긴급 공지 알림</strong><small>급한 일이 있을 때만 울립니다</small></span><span class="sw" aria-hidden="true"><b>' + (bell.busy ? '잠시만요' : on ? '켜짐' : '꺼짐') + '</b><i></i></span></button>' +
+    return '<section class="bell"><h2>알림 설정</h2><p>폭설로 예배 시간이 바뀌는 것처럼 급한 일이 있을 때만 휴대폰으로 알려 드립니다.</p><button type="button" class="card swrow" role="switch" aria-checked="' + on + '" data-bell="' + (on ? 'off' : 'on') + '"' + (!can || no || bell.busy ? ' disabled' : '') + '>' +
+      '<span class="txt"><strong>긴급 공지 알림</strong><small>예시: 폭설로 내일 새벽기도회를 쉽니다</small></span><span class="sw" aria-hidden="true"><b>' + (bell.busy ? '잠시만요' : on ? '켜짐' : '꺼짐') + '</b><i></i></span></button>' +
       '<div role="status">' + (say ? '<p class="meta">' + esc(say) + '</p>' : '') + '</div></section>';
   }
   /** 목회자 알림을 켠 휴대폰이면 그 표시도 함께 옮겨요 */
@@ -403,7 +403,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=41" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=42" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
