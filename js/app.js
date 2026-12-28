@@ -68,7 +68,7 @@
     ['#/intro', '교회 소개', '<path d="M21 3V13M16.500 7H25.500M9 38V23L21 13 33 23V38ZM17 38V29H25V38"/>'],
     ['#/video', '예배 다시보기', '<rect x="3" y="8" width="36" height="26" rx="5"/><path d="M17 15 27 21 17 27Z" fill="currentColor"/>'],
     ['#/sermon', '설교·칼럼', '<path d="M21 11C16 7 9 7 4 9V34C9 32 16 32 21 36 26 32 33 32 38 34V9C33 7 26 7 21 11ZM21 11V36"/>'],
-    ['#/praise', '찬양', '<path d="M15 32V9L35 5V28"/><circle cx="10" cy="32" r="5" fill="currentColor"/><circle cx="30" cy="28" r="5" fill="currentColor"/>'],
+    ['#/praise', '찬양·악보', '<path d="M15 32V9L35 5V28"/><circle cx="10" cy="32" r="5" fill="currentColor"/><circle cx="30" cy="28" r="5" fill="currentColor"/>'],
     ['#/news', '소식·광고', '<path d="M5 16V26H12L31 35V7L12 16ZM12 26 15 37H20L18 29M36 17V25"/>'],
     ['#/community', '기관별 커뮤니티', '<circle cx="15" cy="13" r="7"/><path d="M3 36C3 27 8 24 15 24S27 27 27 36M27 7A6.500 6.500 0 0 1 27 19M32 25C37 27 39 30 39 36"/>']
   ];
@@ -406,7 +406,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0] || news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<div class="hero"><img src="img/hero.jpg?v=24" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<div class="hero"><img src="img/hero.jpg?v=26" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice' + (pin.type === '긴급' ? ' urgent' : '') + '" href="#/news/' + encodeURIComponent(pin.id) + '"><b>' + (pin.type === '긴급' ? '긴급' : '공지') + '</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' + bellHtml() +
@@ -514,7 +514,7 @@
       return page('수요성경강해', wed && wed.length ? wedList(wed) : '<p class="empty">자료를 불러오고 있습니다.</p>');
     },
     praise: function () {
-      return page('찬양', '<section class="song"><svg class="staff" aria-hidden="true" viewBox="0 0 320 90" fill="none" stroke="currentColor"><path d="M0 20Q80 8 160 22T320 18M0 32Q80 20 160 34T320 30M0 44Q80 32 160 46T320 42M0 56Q80 44 160 58T320 54M0 68Q80 56 160 70T320 66" stroke-width="1.200" opacity=".55"/><g fill="currentColor" stroke-width="2"><ellipse cx="62" cy="51" rx="6" ry="4.500"/><path d="M68 50V18"/><ellipse cx="118" cy="40" rx="6" ry="4.500"/><path d="M124 39V8"/><ellipse cx="176" cy="60" rx="6" ry="4.500"/><path d="M182 59V28"/><ellipse cx="232" cy="46" rx="6" ry="4.500"/><path d="M238 45V14L256 10V41"/><ellipse cx="250" cy="42" rx="6" ry="4.500"/></g></svg>' +
+      return page('찬양·악보', '<section class="song"><svg class="staff" aria-hidden="true" viewBox="0 0 320 90" fill="none" stroke="currentColor"><path d="M0 20Q80 8 160 22T320 18M0 32Q80 20 160 34T320 30M0 44Q80 32 160 46T320 42M0 56Q80 44 160 58T320 54M0 68Q80 56 160 70T320 66" stroke-width="1.200" opacity=".55"/><g fill="currentColor" stroke-width="2"><ellipse cx="62" cy="51" rx="6" ry="4.500"/><path d="M68 50V18"/><ellipse cx="118" cy="40" rx="6" ry="4.500"/><path d="M124 39V8"/><ellipse cx="176" cy="60" rx="6" ry="4.500"/><path d="M182 59V28"/><ellipse cx="232" cy="46" rx="6" ry="4.500"/><path d="M238 45V14L256 10V41"/><ellipse cx="250" cy="42" rx="6" ry="4.500"/></g></svg>' +
         '<h2>셀라찬양단 콘티메이커</h2><p>예배 때 부를 찬양의 순서와 콘티를 볼 수 있습니다.</p>' + (web(set('콘티메이커')) ? out(set('콘티메이커'), '콘티메이커 열기', 'light') : '') + '</section><div id="conti" class="contis">' + contiHtml() + '</div>' + songsHtml());
     },
     song: function (id) {
