@@ -388,7 +388,7 @@
   }
   var cur = 'home', SUB = {
     intro: '', wed: '수요예배 강해 자료', video: '지난 예배를 다시 드릴 수 있습니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
-    community: '함께 모이고 섬기는 기관들', help: '함께 기도하며 섬깁니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', ask: '함께 기도하겠습니다', welcome: '예배 시간 안내, 오시는 길, 사영리', all: ''
+    community: '함께 모이고 섬기는 기관들', help: '함께 기도하며 섬깁니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', ask: '함께 기도하겠습니다', welcome: '사영리, 예배 시간 안내, 오시는 길', all: ''
   };
   function page(title, html, sub) {
     var text = sub === undefined ? (location.hash.split('/').length < 3 ? SUB[cur] : '') : sub;
@@ -401,7 +401,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=33" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=34" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
@@ -410,7 +410,7 @@
         '<div class="stack">' + (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(MORE[0][2]) + '</a>' : '') + album() + '</div>' +
         '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
         '<section><h2>교회력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() +
-        '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[4][2]) + '<strong>처음 오셨나요?</strong><small>예배 시간 안내, 사영리</small></a><a href="#/ask">' + icon(MORE[3][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목회자에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
+        '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[4][2]) + '<strong>처음 오셨나요?</strong><small>사영리, 예배 시간 안내</small></a><a href="#/ask">' + icon(MORE[3][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목회자에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
         contact() + '</div>';
     },
     word: function () {
@@ -427,12 +427,12 @@
     calendar: function () { return page('교회력', '<div class="stack calbox" id="cal" data-full="1">' + calHtml(true) + '</div>' + pastor(true)); },
     welcome: function () {
       var info = (data.intro || []).filter(function (i) { return i.type === '새가족 안내'; });
-      return page('처음 오셨나요?', '<p class="hello">예배 시간에 맞춰 편하게 오시면 됩니다. 궁금한 점은 사무실로 전화해 주세요.</p>' +
-        '<a class="btn" href="' + esc(tel(set('전화_사무실'))) + '">' + icon(PHONE) + '사무실에 전화하기</a>' +
-        info.map(function (i) { return '<section><h2>' + esc(i.title) + '</h2><div class="card">' + photo(i.photo, i.title) + '<p class="body">' + esc(i.body) + '</p></div></section>'; }).join('') +
+      return page('처음 오셨나요?', gospel() +
         '<section><h2>예배 시간 안내</h2>' + times(data.worship || [], true) + '</section>' +
-        '<section><h2>오시는 길</h2>' + place() + '</section>' + gospel() +
-        '<a class="btn line" href="#/intro">교회 소개 보기</a>');
+        '<section><h2>오시는 길</h2>' + place() + '</section>' +
+        info.map(function (i) { return '<section><h2>' + esc(i.title) + '</h2><div class="card">' + photo(i.photo, i.title) + '<p class="body">' + esc(i.body) + '</p></div></section>'; }).join('') +
+        '<p class="hello">예배 시간에 맞춰 편하게 오시면 됩니다. 궁금한 점은 사무실로 전화해 주세요.</p>' +
+        '<a class="btn" href="' + esc(tel(set('전화_사무실'))) + '">' + icon(PHONE) + '<span class="tel">사무실 ' + esc(set('전화_사무실')) + '</span>' + '</a>');
     },
     bulletin: function (id) {
       var one = id || (data.bulletin && data.bulletin.id);
@@ -642,11 +642,12 @@
   }
   function gospel() {
     return '<section class="gospel" id="gospel"><h2>사영리</h2><p>하나님을 만나는 길을 네 가지로 풀어 쓴 이야기입니다. 교회가 처음이신 분도 편하게 보실 수 있습니다.</p>' +
-      '<div id="gfilm"><button type="button" class="film" data-play><span class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + GOSPEL + '/mqdefault.jpg"><svg aria-hidden="true" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="rgba(12,24,44,.62)" stroke="#fff" stroke-width="2"/><path d="M25 19 42 30 25 41Z" fill="#fff"/></svg></span><strong>영상으로 보는 사영리</strong><small>모래 그림 애니메이션, 약 7분</small></button></div>' +
-      '<p class="meta">영상: 한국대학생선교회(CCC) 공식 유튜브</p><h3>그림으로 보는 사영리</h3>' +
+      '<h3>그림으로 보는 사영리</h3>' +
       deck(LAWS.map(function (l, i) {
         return '<article class="slide dark law">' + scene(i + 1, l[4]) + '<div><h2>' + l[0] + '</h2><p>' + l[1] + '</p><blockquote>' + l[2] + '<cite>' + l[3] + '</cite></blockquote></div></article>';
-      })) + '<a class="btn" href="#/ask">목회자와 이야기하고 싶어요</a><p class="meta">성경 본문은 성경전서 개역한글판(대한성서공회)입니다.</p></section>';
+      })) + '<p class="meta">성경 본문은 성경전서 개역한글판(대한성서공회)입니다.</p><h3>영상으로 보는 사영리</h3>' +
+      '<div id="gfilm"><button type="button" class="film" data-play><span class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + GOSPEL + '/mqdefault.jpg"><svg aria-hidden="true" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="rgba(12,24,44,.62)" stroke="#fff" stroke-width="2"/><path d="M25 19 42 30 25 41Z" fill="#fff"/></svg></span><strong>사영리에 대하여 들어 보셨습니까?</strong><small>모래 그림 애니메이션, 약 7분</small></button></div>' +
+      '<p class="meta">영상: 한국대학생선교회(CCC) 공식 유튜브</p></section>';
   }
   app.addEventListener('click', function (e) {
     if (!e.target.closest('[data-play]')) return;
