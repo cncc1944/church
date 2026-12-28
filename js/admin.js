@@ -6,7 +6,7 @@
   var NAMES = { '소식': '소식·광고', '설교칼럼': '설교·칼럼', '소개': '교회 소개', '예배': '예배 시간', '기관': '기관', '설정': '기본 정보' };
   var SAY = {
     bad_login: '아이디나 비밀번호가 맞지 않습니다.', locked: '여러 번 틀려 잠시 잠겼습니다. 10분 뒤에 다시 해 주세요.',
-    bad_code: '초대 코드가 맞지 않거나 기한이 지났습니다.', bad_id: '아이디는 영문 소문자와 숫자로 4~20자여야 합니다.', taken: '이미 있는 아이디입니다.',
+    bad_code: '초대 코드가 맞지 않거나 기한이 지났습니다. 여러 번 틀리면 코드가 취소되니, 그때는 새 코드를 받아 주세요.', bad_id: '아이디는 영문 소문자와 숫자로 4~20자여야 합니다.', taken: '이미 있는 아이디입니다.',
     weak_pw: '비밀번호는 8자 이상이어야 합니다.', login_again: '로그인 시간이 지났습니다. 다시 로그인해 주세요.', denied: '이 작업을 할 권한이 없습니다.',
     need: '꼭 적어야 합니다', too_long: '글이 너무 깁니다', bad_value: '적은 내용을 확인해 주세요', bad_url: '주소는 https://로 시작해야 합니다',
     bad_period: '게시 종료일이 시작일보다 빠릅니다.', not_found: '글을 찾지 못했습니다. 목록을 다시 열어 주세요.', busy: '다른 분이 저장하고 있습니다. 잠시 뒤 다시 눌러 주세요.',
@@ -69,7 +69,7 @@
     submit(function (v) { return api('login', { id: v.id, pw: v.pw }).then(function (d) { enter(d); go('#/'); }); });
   }
   function join() {
-    show('초대 코드로 시작하기', '<form class="stack" id="f">' + input('code', '초대 코드', 'text', 'autocomplete="off" autocapitalize="characters" required', '예: ABCD-EFGH-JKLM') +
+    show('초대 코드로 시작하기', '<form class="stack" id="f">' + input('code', '초대 코드', 'text', 'autocomplete="one-time-code" inputmode="numeric" maxlength="6" required', '숫자 여섯 자리') +
       input('name', '이름', 'text', 'autocomplete="name" maxlength="20"') +
       input('id', '사용할 아이디', 'text', 'autocomplete="username" autocapitalize="none" maxlength="20"', '영문 소문자와 숫자로 4~20자') +
       input('pw', '새 비밀번호', 'password', 'autocomplete="new-password" minlength="8" required', '8자 이상. 다른 곳에서 쓰지 않는 비밀번호로 정해 주세요.') +

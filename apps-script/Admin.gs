@@ -58,8 +58,13 @@ var FORMS = {
 /* ---------- 편집기에서 실행 ---------- */
 
 function adminCode() {
-  drive_().Files.list({ pageSize: 1, fields: 'files(id)' }); // 파일 권한이 허용됐는지 함께 확인
   console.log('관리자 초대 코드: ' + newInvite_({ role: ALL, org: '' }) + '  (24시간 동안 한 번만 쓸 수 있어요)');
+}
+
+/** 사진·PDF·유튜브 권한이 빠졌을 때 [실행]하면 허용 창이 나와요. */
+function allowAll() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
+  console.log('필요한 권한이 모두 허용되어 있어요.');
 }
 
 /* ---------- 요청 받기 ---------- */
@@ -99,19 +104,14 @@ function login_(q) {
   return session_(a);
 }
 
+var CODE_TRIES = 10; // 코드가 여섯 자리라서, 모두 합쳐 10번 틀리면 남은 코드를 전부 취소해요.
+
 function join_(q) {
-  var cache = CacheService.getScriptCache();
-  var tries = Number(cache.get('J_ALL') || 0);
-  if (tries >= 20) fail_('locked');
   var props = PropertiesService.getScriptProperties();
-  var key = 'INV_' + sha_(str_(q.code, 40).toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  var key = 'INV_' + sha_(str_(q.code, 20).replace(/\D/g, ''));
   return locked_(function () {
     var inv = JSON.parse(props.getProperty(key) || 'null');
-    if (!inv || inv.exp < Date.now()) {
-      if (inv) props.deleteProperty(key);
-      cache.put('J_ALL', String(tries + 1), LOCK_SEC);
-      fail_('bad_code');
-    }
+    if (!inv || inv.exp < Date.now()) { missCode_(props); fail_('bad_code'); }
     var pw = newPw_(q.pw);
     var rows = adminRows_();
     var a;
@@ -372,13 +372,24 @@ function newInvite_(inv) {
   Object.keys(all).forEach(function (k) { // 기한이 지난 코드 정리
     if (k.indexOf('INV_') === 0 && JSON.parse(all[k]).exp < Date.now()) props.deleteProperty(k);
   });
-  var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 헷갈리는 I, O, 0, 1은 뺌
-  var hex = sha_(Utilities.getUuid() + Utilities.getUuid());
-  var code = '';
-  for (var i = 0; i < 12; i++) code += abc[parseInt(hex.substr(i * 2, 2), 16) % 32];
+  var code;
+  do { code = ('00000' + parseInt(sha_(Utilities.getUuid() + Utilities.getUuid()).slice(0, 12), 16) % 1000000).slice(-6); }
+  while (props.getProperty('INV_' + sha_(code)));
   inv.exp = Date.now() + 24 * 3600 * 1000;
+  inv.miss = 0;
   props.setProperty('INV_' + sha_(code), JSON.stringify(inv));
-  return code.replace(/(.{4})(?=.)/g, '$1-');
+  return code;
+}
+
+function missCode_(props) {
+  var all = props.getProperties();
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf('INV_') !== 0) return;
+    var inv = JSON.parse(all[k]);
+    inv.miss = (inv.miss || 0) + 1;
+    if (inv.miss >= CODE_TRIES || inv.exp < Date.now()) props.deleteProperty(k);
+    else props.setProperty(k, JSON.stringify(inv));
+  });
 }
 
 /* ---------- 비밀번호 ---------- */
