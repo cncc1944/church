@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=46" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=47" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -504,7 +504,7 @@
       if (!V.cats) { if (!V.fail) loadVideos(0); return page('예배 다시보기', '<p class="empty">' + (V.fail ? '영상 목록을 불러오지 못했습니다. 유튜브 채널에서 보실 수 있습니다.' : '영상을 불러오고 있습니다.') + '</p>' + tube); }
       var tabs = [{ id: 'all', name: '모든 예배' }].concat(V.cats, V.etc ? [{ id: 'etc', name: '행사·기타' }] : []);
       return page('예배 다시보기', '<div class="tabs" role="group" aria-label="예배 고르기">' + tabs.map(function (t) {
-        return '<button type="button" class="btn line" data-w="' + esc(t.id) + '" aria-pressed="' + (V.w === t.id) + '">' + esc(t.name) + '</button>';
+        return '<button type="button" class="btn line" data-w="' + esc(t.id) + '" aria-label="' + esc(t.name) + '" aria-pressed="' + (V.w === t.id) + '">' + esc(t.id === 'all' ? '모두' : t.name.replace(/(.)예배$/, '$1')) + '</button>';
       }).join('') + '</div>' + (V.rows.length ? '<ul class="videos">' + V.rows.map(videoCard).join('') + '</ul>' : '<p class="empty">' + (V.busy ? '영상을 불러오고 있습니다.' : '아직 영상이 없습니다.') + '</p>') +
         (V.more ? '<button type="button" class="btn" id="more"' + (V.busy ? ' disabled' : '') + '>' + (V.busy ? '불러오고 있습니다' : '지난 영상 더 보기') + '</button>' : '') + tube);
     },
@@ -708,7 +708,7 @@
     var b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'more') { loadVideos(V.rows.length); render(); }
-    if (b.dataset.w) { V.w = b.dataset.w; V.rows = []; V.more = false; loadVideos(0); render(); var on = app.querySelector('[aria-pressed="true"]'); if (on) on.focus(); }
+    if (b.dataset.w) { V.w = b.dataset.w; V.rows = []; V.more = false; loadVideos(0); var y = app.querySelector('.sheet').getBoundingClientRect().top + window.scrollY, far = window.scrollY > y; render(); if (far) window.scrollTo(0, y + 28); var on = app.querySelector('[aria-pressed="true"]'); if (on) on.focus({ preventScroll: true }); }
   });
 
   /* ---------- 설교·칼럼 ---------- */

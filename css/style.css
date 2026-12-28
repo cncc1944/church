@@ -145,7 +145,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .fs svg{width:1.3rem;height:1.3rem}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=46) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=47) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
@@ -429,6 +429,13 @@ button.film{width:100%;border:0;padding:0 0 .7rem;text-align:left;font-size:1rem
 .big .two .btn{padding:.5rem .3rem;gap:.35rem}
 .big .two .btn svg{width:1.3rem;height:1.3rem;margin:0}
 
+/* 예배 고르기: 한 줄로 작게, 화면을 내려도 위에 붙어 있어요 */
+.p-video{min-height:100vh}
+.p-video .tabs{position:sticky;top:0;z-index:4;flex-wrap:nowrap;gap:.35rem;margin:-.3rem -.8rem -.8rem;padding:calc(.5rem + env(safe-area-inset-top)) .8rem .5rem;background:var(--ground);overflow-x:auto;scrollbar-width:none}
+.p-video .tabs::-webkit-scrollbar{display:none}
+.p-video .tabs .btn{flex:1 0 auto;min-height:44px;padding:.15rem .55rem;font-size:.9rem;white-space:nowrap}
+html.big .p-video .tabs .btn{padding-inline:.3rem;font-size:.78rem}
+
 /* ---------- 넓은 화면(태블릿 가로, PC): 메뉴는 왼쪽, 내용은 나란히 ----------
    휴대폰에서는 .cols, .col이 없는 것처럼 되어 예전과 똑같이 한 줄로 이어져요. */
 .app .cols,.app .col{display:contents}
@@ -465,6 +472,7 @@ button.film{width:100%;border:0;padding:0 0 .7rem;text-align:left;font-size:1rem
 .app .banner h1{font-size:2.2rem}
 .app .videos{display:grid;grid-template-columns:repeat(auto-fill,minmax(15.5rem,1fr));gap:1rem}
 .app .col .videos{display:flex}
+.app .p-video .tabs .btn{flex:0 0 auto;padding-inline:1.2rem}
 .app .orgs{grid-template-columns:repeat(auto-fill,minmax(11rem,1fr))}
 .app .table{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
 .app .page>.stack:not(.calbox){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
