@@ -5,9 +5,9 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 14개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-28.5';
+var SERVER_VER = '2026-12-28.6';
 var DB_KEY = 'DB_ID';
-var CACHE_KEY = 'home_v4';
+var CACHE_KEY = 'home_v5';
 var CACHE_SEC = 60;
 
 var TABS = {
@@ -54,6 +54,7 @@ function home_() {
   var cache = CacheService.getScriptCache();
   var hit = cache.get(CACHE_KEY);
   if (hit) return JSON.parse(hit);
+  applyPost_();
 
   var ss = SpreadsheetApp.openById(dbId_());
   var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
