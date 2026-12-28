@@ -24,7 +24,7 @@ var FORMS = {
     { k: '게시시작일', type: 'date', req: true, today: true },
     { k: '게시종료일', type: 'date', help: '이날까지 보이고 자동으로 사라집니다. 비우면 계속 보입니다.' },
     { k: '상단고정', label: '첫 화면 맨 위에 고정', type: 'choice', opts: ['아니오', '예'], req: true },
-    { k: '공개범위', type: 'choice', opts: ['전체', '교인'], req: true, help: '교인 전용 글은 교인 코드 기능이 생긴 뒤에 보입니다.' }] },
+    { k: '공개범위', type: 'choice', opts: ['전체', '교인'], req: true, help: "'교인'으로 하면 교인 코드를 넣은 휴대폰의 소식 화면에만 보입니다. 사진은 보이지 않습니다." }] },
   '주보': { id: '주보ID', prefix: 'B', state: '상태', on: '게시', off: '숨김', title: '날짜', sub: ['제목'], newest: '날짜', fields: [
     { k: '날짜', label: '주일 날짜', type: 'date', req: true, today: true },
     { k: '제목', label: '절기·주일 이름', type: 'text', max: 60, help: '예: 대림절 둘째 주일' },
@@ -75,8 +75,17 @@ var FORMS = {
     { k: '묶음', type: 'text', max: 20, req: true },
     { k: '기관명', label: '기관 이름', type: 'text', max: 30, req: true },
     { k: '소개', type: 'long', max: 500, org: true },
-    { k: '웹앱주소', label: '기관 앱 주소', type: 'url', org: true, help: '앱이 없으면 비워 두세요.' },
+    { k: '웹앱주소', label: '기관 앱·누리집 주소', type: 'url', org: true, help: '기관 화면 맨 위에 큰 버튼으로 나옵니다. 없으면 비워 두세요.' },
+    { k: '연결주소', label: '함께 연결할 사이트', type: 'links', max: 6, org: true, help: '밴드, 단톡방, 사진첩, 설문 같은 주소를 한 줄에 하나씩 적습니다. 이름과 주소를 | 로 나눕니다. 예: 바울회 밴드 | https://band.us/...' },
+    { k: '게시판', type: 'choice', opts: ['사용', '사용 안 함'], req: true, org: true, help: '사용하지 않으면 소개와 연결 버튼만 보입니다. 쓴 글은 지워지지 않습니다.' },
     { k: '순서', type: 'num' }] },
+  '게시글': { id: '글ID', prefix: 'G', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['기관이름', '작성자이름', '작성시각'], newest: '작성시각', board: true, fields: [
+    { k: '기관ID', label: '기관', type: 'org', req: true, mine: true },
+    { k: '제목', type: 'text', max: 80, req: true, mine: true },
+    { k: '본문', label: '내용', type: 'long', max: 5000, req: true, mine: true },
+    { k: '공개범위', type: 'choice', opts: ['교인', '전체'], req: true, help: "'전체'로 하면 교인 코드가 없는 분도 봅니다. 아이들 사진이나 개인 사정이 있는 글은 '교인'으로 두세요." },
+    { k: '상단고정', label: '게시판 맨 위에 고정', type: 'choice', opts: ['아니오', '예'], req: true }] },
+  '댓글': { id: '댓글ID', state: '상태', on: '게시', off: '숨김', title: '본문', sub: ['기관이름', '작성자이름', '작성시각'], newest: '작성시각', board: true, noNew: true, noEdit: true, fields: [] },
   '부탁': { id: '부탁ID', title: '구분', sub: ['처리', '이름', '받은시각'], fixed: true, newest: '받은시각', fields: [
     { k: '받은시각', label: '받은 때', type: 'show' },
     { k: '이름', type: 'show' },
@@ -104,9 +113,9 @@ function allowAll() {
 function doPost(e) {
   try {
     var q = JSON.parse(e.postData.contents);
-    var open = { login: login_, join: join_, ask: ask_ };
+    var open = { login: login_, join: join_, ask: ask_, enter: enter_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_ };
     var priv = { me: me_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, password: password_,
-      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_ };
+      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, memberCode: memberCode_ };
     if (has_(open, q.action)) return json_(open[q.action](q));
     if (!has_(priv, q.action)) fail_('bad_request');
     return json_(priv[q.action](q, auth_(q.token)));
@@ -194,17 +203,17 @@ function all_(me) { return me.role === ALL || me.role === CARE; }
 function me_(q, me) {
   var forms = {};
   Object.keys(FORMS).forEach(function (t) {
-    if (!all_(me) && t !== '기관') return;
+    if (!all_(me) && t !== '기관' && !FORMS[t].board) return;
     if (t === '부탁' && me.role !== CARE) return;
     var f = JSON.parse(JSON.stringify(FORMS[t]));
-    if (!all_(me)) { f.fields = f.fields.filter(function (x) { return x.org; }); f.fixed = true; }
+    if (!all_(me) && t === '기관') { f.fields = f.fields.filter(function (x) { return x.org; }); f.fixed = true; }
     forms[t] = f;
   });
   return {
     ok: true, me: me, forms: forms, fresh: me.role === CARE ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0,
     worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
     videos: all_(me) ? read_('영상').slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
-    orgs: all_(me) ? read_('기관').map(function (r) { return { id: r['기관ID'], name: r['기관명'] }; }) : []
+    orgs: read_('기관').filter(function (r) { return r['기관ID'] && (all_(me) || r['기관ID'] === me.org); }).map(function (r) { return { id: r['기관ID'], name: r['기관명'] }; })
   };
 }
 
@@ -228,17 +237,32 @@ function password_(q, me) {
 
 function form_(tab, me) {
   if (!has_(FORMS, tab)) fail_('bad_request');
-  if (!all_(me) && tab !== '기관') fail_('denied');
+  if (!all_(me) && tab !== '기관' && !FORMS[tab].board) fail_('denied');
   if (tab === '부탁' && me.role !== CARE) fail_('denied');
   return FORMS[tab];
 }
+
+/** 이 줄이 어느 기관 것인지. 기관 관리자는 자기 기관 것만 다뤄요. */
+function orgOf_(tab, r) {
+  if (tab === '기관' || tab === '게시글') return r['기관ID'];
+  var p = tab === '댓글' && read_('게시글').filter(function (x) { return x['글ID'] === r['글ID']; })[0];
+  return p ? p['기관ID'] : '';
+}
+function own_(tab, r, me) { return all_(me) || !!me.org && orgOf_(tab, r) === me.org; }
 
 function list_(q, me) {
   var f = form_(q.tab, me);
   if (!f.fixed && !f.noNew) fillIds_(q.tab, f);
   if (q.tab === '부탁') oldAsks_();
-  var rows = read_(q.tab).filter(function (r) { return r[f.id] && (all_(me) || r[f.id] === me.org); });
-  var keep = [f.id, f.state, f.title].concat(f.sub, f.fields.map(function (x) { return x.k; })).filter(Boolean);
+  var rows = read_(q.tab).filter(function (r) { return r[f.id]; });
+  if (f.board) {
+    var names = {}, posts = {};
+    read_('기관').forEach(function (r) { names[r['기관ID']] = r['기관명']; });
+    if (q.tab === '댓글') read_('게시글').forEach(function (r) { posts[r['글ID']] = r['기관ID']; });
+    rows.forEach(function (r) { r._o = q.tab === '댓글' ? posts[r['글ID']] : r['기관ID']; r['기관이름'] = names[r._o] || ''; });
+    rows = rows.filter(function (r) { return all_(me) || me.org && r._o === me.org; });
+  } else rows = rows.filter(function (r) { return all_(me) || r[f.id] === me.org; });
+  var keep = [f.id, f.state, f.title].concat(f.sub, f.fields.map(function (x) { return x.k; }), f.board ? ['작성자ID'] : []).filter(Boolean);
   rows = rows.map(function (r) { var o = {}; keep.forEach(function (k) { o[k] = r[k]; }); return o; });
   if (f.newest) {
     var by = f.newest;
@@ -251,9 +275,12 @@ function list_(q, me) {
 function save_(q, me) {
   var f = form_(q.tab, me);
   var input = q.row || {};
-  var row = {};
+  var row = {}, was = null;
+  if (f.noEdit) fail_('denied');
+  if (f.board && q.id) was = read_(q.tab).filter(function (r) { return r[f.id] === q.id; })[0];
   f.fields.forEach(function (x) {
-    if (!all_(me) && !x.org || x.type === 'show') return;
+    if (!all_(me) && !x.org && !f.board || x.type === 'show') return;
+    if (x.mine && was && !was['작성자ID']) return; // 교인이 쓴 글의 내용은 관리자도 고치지 않아요
     row[x.k] = clean_(x, input[x.k], q.tab, q.id);
   });
   if (row['게시종료일'] && row['게시종료일'] < row['게시시작일']) fail_('bad_period');
@@ -269,9 +296,11 @@ function save_(q, me) {
     if (id) {
       old = read_(q.tab).filter(function (r) { return r[f.id] === id; })[0];
       if (!old) fail_('not_found');
-      if (!all_(me) && id !== me.org) fail_('denied');
+      if (!own_(q.tab, old, me)) fail_('denied');
+      if (f.board && row['기관ID'] && !all_(me) && row['기관ID'] !== me.org) fail_('denied');
     } else {
-      if (f.fixed || f.noNew || !all_(me)) fail_('denied');
+      if (f.fixed || f.noNew || !all_(me) && !(f.board && row['기관ID'] === me.org)) fail_('denied');
+      if (f.board) row['작성자이름'] = me.name;
       id = row[f.id] = f.prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
       row[f.state] = f.on;
     }
@@ -290,11 +319,12 @@ function save_(q, me) {
 /** 지우지 않고 숨겨요. 언제든 다시 보이게 할 수 있어요. */
 function state_(q, me) {
   var f = form_(q.tab, me);
-  if (!all_(me)) fail_('denied');
+  if (!all_(me) && !f.board) fail_('denied');
   if (!f.state) fail_('bad_request');
   return locked_(function () {
     var old = read_(q.tab).filter(function (r) { return r[f.id] === q.id; })[0];
     if (!old) fail_('not_found');
+    if (!own_(q.tab, old, me)) fail_('denied');
     var ch = {};
     ch[f.state] = q.on ? f.on : f.off;
     writeCells_(q.tab, old._row, ch);
@@ -313,14 +343,24 @@ function clean_(x, v, tab, id) {
     if (ids.length > x.max || ids.some(function (d) { return !/^[\w-]{10,80}$/.test(d); })) fail_('bad_value', name);
     return ids.join(',');
   }
-  if (x.max && v.length > x.max) fail_('too_long', name + ' (최대 ' + x.max + '자)');
-  if (x.type !== 'long') v = v.replace(/\n/g, ' ');
+  if (x.max && x.type !== 'links' && v.length > x.max) fail_('too_long', name + ' (최대 ' + x.max + '자)');
+  if (x.type !== 'long' && x.type !== 'links') v = v.replace(/\n/g, ' ');
   if (x.type === 'choice' && x.opts.indexOf(v) < 0) fail_('bad_value', name);
   if (x.type === 'date') { v = ymd_(v); if (!v) fail_('bad_value', name); }
   if (x.type === 'num' && !/^\d{1,3}$/.test(v)) fail_('bad_value', name);
   var link = x.type === 'url' || (tab === '설정' && (id === '유튜브' || id === '콘티메이커'));
   if (link && !/^https:\/\/[^\s"'<>]+$/.test(v)) fail_('bad_url', name);
   if ((x.type === 'photo' || x.type === 'pdf') && !/^[\w-]{10,80}$/.test(v)) fail_('bad_value', name);
+  if (x.type === 'links') {
+    var lines = v.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    if (lines.length > x.max) fail_('too_long', name + ' (최대 ' + x.max + '줄)');
+    return lines.map(function (l) {
+      var c = /^(.{1,30}?)\s*[|｜]\s*(https:\/\/[^\s"'<>|]+)$/.exec(l);
+      if (!c) fail_('bad_link', name);
+      return c[1] + ' | ' + c[2];
+    }).join('\n');
+  }
+  if (x.type === 'org' && !read_('기관').some(function (r) { return r['기관ID'] === v; })) fail_('bad_value', name);
   if (x.type === 'video' && !read_('영상').some(function (r) { return r['영상ID'] === v; })) fail_('bad_value', name);
   if (x.type === 'worship' && !read_('예배').some(function (r) { return r['예배ID'] === v; })) fail_('bad_value', name);
   return v;
@@ -488,6 +528,10 @@ function missCode_(props) {
 function newPw_(pw) {
   pw = String(pw || '');
   if (pw.length < 8 || pw.length > 100) fail_('weak_pw');
+  return hashPw_(pw);
+}
+
+function hashPw_(pw) {
   var salt = Utilities.getUuid().replace(/-/g, '');
   return 'v1$' + ROUNDS + '$' + salt + '$' + derive_(pw, salt, ROUNDS);
 }
@@ -580,7 +624,7 @@ function fillIds_(tab, f) {
 
 function log_(who, what, tab, id, old) {
   var copy = '';
-  if (old) { copy = Object.assign({}, old); delete copy._row; copy = JSON.stringify(copy).slice(0, 45000); }
+  if (old) { copy = Object.assign({}, old); delete copy._row; delete copy['글비밀번호해시']; copy = JSON.stringify(copy).slice(0, 45000); }
   append_('기록', { '시각': now_(), '관리자ID': who, '작업': what, '대상탭': tab, '대상ID': id, '변경전내용': copy });
 }
 

@@ -5,9 +5,9 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 15개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-28.9';
+var SERVER_VER = '2026-12-28.10';
 var DB_KEY = 'DB_ID';
-var CACHE_KEY = 'home_v7';
+var CACHE_KEY = 'home_v8';
 var CACHE_SEC = 60;
 
 var TABS = {
@@ -21,8 +21,8 @@ var TABS = {
   '일정': ['일정ID', '구분', '제목', '날짜', '시간', '장소', '내용', '예배ID', '상태', '작성자ID', '수정시각'],
   '묵상': ['묵상ID', '날짜', '한줄묵상', '말씀', '출처', '상태', '작성자ID', '수정시각'],
   '부탁': ['부탁ID', '구분', '이름', '연락처', '내용', '처리', '받은시각', '마친시각'],
-  '기관': ['기관ID', '묶음', '기관명', '소개', '웹앱주소', '담당자', '순서', '표시'],
-  '게시글': ['글ID', '기관ID', '제목', '본문', '작성자이름', '글비밀번호해시', '사진파일ID', '공개범위', '상단고정', '상태', '작성시각', '수정시각'],
+  '기관': ['기관ID', '묶음', '기관명', '소개', '웹앱주소', '담당자', '순서', '표시', '연결주소', '게시판'],
+  '게시글': ['글ID', '기관ID', '제목', '본문', '작성자이름', '글비밀번호해시', '사진파일ID', '공개범위', '상단고정', '상태', '작성시각', '수정시각', '작성자ID'],
   '댓글': ['댓글ID', '글ID', '본문', '작성자이름', '글비밀번호해시', '상태', '작성시각'],
   '관리자': ['관리자ID', '이름', '권한', '기관ID', '비밀번호해시', '사용여부', '마지막로그인'],
   '기록': ['시각', '관리자ID', '작업', '대상탭', '대상ID', '변경전내용']
@@ -88,7 +88,7 @@ function home_() {
     words: words_(ss),
     ask: careOn_(ss),
     orgs: rows_(ss, '기관').filter(shown_).sort(byOrder_).map(function (r) {
-      return { id: r['기관ID'], group: r['묶음'], name: r['기관명'], intro: r['소개'], url: r['웹앱주소'] };
+      return { id: r['기관ID'], group: r['묶음'], name: r['기관명'], intro: r['소개'], url: r['웹앱주소'], links: String(r['연결주소'] || '').split('\n').map(function (l) { var c = l.split(/\s*[|｜]\s*/); return { name: c[0], url: c[1] || '' }; }).filter(function (l) { return l.url; }), board: r['게시판'] !== '사용 안 함' };
     })
   };
   try { cache.put(CACHE_KEY, JSON.stringify(out), CACHE_SEC); } catch (ignore) {} // 100KB를 넘으면 저장하지 않음
@@ -239,7 +239,7 @@ function seed_() {
   orgs.forEach(function (g) {
     g[1].forEach(function (n) {
       var k = orgRows.length + 1;
-      orgRows.push(['O' + ('0' + k).slice(-2), g[0], n, '', '', '', String(k), '예']);
+      orgRows.push(['O' + ('0' + k).slice(-2), g[0], n, '', '', '', String(k), '예', '', '사용']);
     });
   });
   return {

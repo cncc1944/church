@@ -301,7 +301,7 @@
   function newsList(items) {
     if (!items.length) return '<p class="empty">' + (state === 'loading' ? '소식을 불러오고 있습니다.' : '지금 올라온 소식이 없습니다.') + '</p>';
     return '<ul class="list">' + items.map(function (n) {
-      return '<li><a class="row side" href="#/news/' + encodeURIComponent(n.id) + '"><span class="txt">' + tag(n.type) + '<strong>' + esc(n.title) + '</strong><small>' +
+      return '<li><a class="row side" href="#/news/' + encodeURIComponent(n.id) + '"><span class="txt">' + tag(n.type) + (n.only ? ' <span class="tag only">교인용</span>' : '') + '<strong>' + esc(n.title) + '</strong><small>' +
         esc(n.eventDate ? '행사 ' + day(n.eventDate) : day(n.date)) + '</small></span>' + thumb(n.photo) + '</a></li>';
     }).join('') + '</ul>';
   }
@@ -328,7 +328,7 @@
   }
   var cur = 'home', SUB = {
     intro: '', wed: '수요예배 강해 자료', video: '지난 예배를 다시 드릴 수 있습니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
-    community: '함께 모이고 섬기는 기관들', calendar: '절기와 예배, 모임', bulletin: '예배 순서와 교회 소식', ask: '함께 기도하겠습니다', welcome: '반갑습니다', all: ''
+    community: '함께 모이고 섬기는 기관들', post: '', calendar: '절기와 예배, 모임', bulletin: '예배 순서와 교회 소식', ask: '함께 기도하겠습니다', welcome: '반갑습니다', all: ''
   };
   function page(title, html, sub) {
     var text = sub === undefined ? (location.hash.split('/').length < 3 ? SUB[cur] : '') : sub;
@@ -341,7 +341,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<div class="hero"><img src="img/hero.jpg?v=20" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<div class="hero"><img src="img/hero.jpg?v=21" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice" href="#/news/' + encodeURIComponent(pin.id) + '"><b>공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
@@ -458,25 +458,27 @@
       return page(s.title, player(id, s.title) + out('https://www.youtube.com/watch?v=' + id, '유튜브에서 보기', 'line') + back, s.by);
     },
     news: function (id) {
-      var all = data.news || [];
+      var all = ((B.key && loadBoard('recent', {}).news) || []).concat(data.news || []);
       if (!id) return page('소식·광고', newsList(all));
       var n = all.filter(function (x) { return x.id === id; })[0];
       if (!n) return page('소식·광고', '<p class="empty">' + (state === 'loading' ? '소식을 불러오고 있습니다.' : '게시 기간이 끝났거나 없는 소식입니다.') + '</p><a class="btn" href="#/news">소식 목록 보기</a>');
       return page(n.title, '<article class="story">' + tag(n.type) + ' <span class="meta">' + esc(n.eventDate ? '행사 ' + day(n.eventDate) : day(n.date)) + '</span>' + photo(n.photo, n.title) + '<p class="body">' + esc(n.body) + '</p></article><a class="btn line" href="#/news">소식 목록 보기</a>');
     },
-    community: function () {
-      var names = [], groups = {};
+    community: function (id, sub) {
+      if (id && sub === 'new') return writeView(id, null);
+      if (id) return orgView(id);
+      var names = [], groups = {}, r = loadBoard('recent', {}), n = (r && r.count) || {};
       (data.orgs || []).forEach(function (o) {
         if (!groups[o.group]) { groups[o.group] = []; names.push(o.group); }
         groups[o.group].push(o);
       });
-      return page('기관별 커뮤니티', names.map(function (g, k) {
+      return page('기관별 커뮤니티', (r && r.rows && r.rows.length ? '<section><h2>새로 올라온 글</h2>' + postList(r.rows, true) + '</section>' : '') + names.map(function (g, k) {
         return '<section><h2>' + esc(g) + '</h2><ul class="orgs c' + k % 5 + '">' + groups[g].map(function (o) {
-          var url = web(o.url), inner = '<span class="mono" aria-hidden="true">' + esc(o.name.charAt(0)) + '</span><strong>' + esc(o.name) + '</strong>' + (o.intro ? '<small>' + esc(o.intro) + '</small>' : '') + (url ? '<small class="go">앱 열기</small>' : '');
-          return '<li>' + (url ? '<a target="_blank" rel="noopener" href="' + esc(o.url) + '">' + inner + '</a>' : '<div>' + inner + '</div>') + '</li>';
+          return '<li><a href="#/community/' + encodeURIComponent(o.id) + '"><span class="mono" aria-hidden="true">' + esc(o.name.charAt(0)) + '</span><strong>' + esc(o.name) + '</strong><small>' + (n[o.id] ? '글 ' + n[o.id] + '개' : links(o).length ? '연결 사이트 ' + links(o).length + '곳' : '들어가기') + '</small></a></li>';
         }).join('') + '</ul></section>';
-      }).join('') + '<p class="meta">기관별 게시판을 준비하고 있습니다.</p>');
-    }
+      }).join('') + gate(r));
+    },
+    post: function (id, sub) { return sub === 'edit' ? writeView('', id) : postView(id); }
   };
 
   /* ---------- 주보 불러오기, 부탁 보내기 ---------- */
@@ -781,7 +783,196 @@
     app.querySelector('[data-go="-1"]').disabled = i === 0; app.querySelector('[data-go="1"]').disabled = i === n - 1;
   }, true);
 
+
+  /* ---------- 기관 게시판 ----------
+     볼 수 있는 글과 이름 가리기는 모두 서버가 정해요. 교인 코드를 넣으면 받은 열쇠를 이 휴대폰에 둬요. */
+  var B = { got: {}, key: '', name: '', n: 0, rows: {} }, boardDirty = false, shots = [];
+  try { B.key = localStorage.getItem('church_key') || ''; B.name = localStorage.getItem('church_name') || ''; } catch (e) { /* 저장 못 하는 휴대폰 */ }
+  function keep(k, v) { B[k] = v; try { if (v) localStorage.setItem('church_' + k, v); else localStorage.removeItem('church_' + k); } catch (e) { /* 이번에만 씀 */ } }
+  var BOARD_SAY = {
+    wrong_code: '교인 코드가 맞지 않습니다. 숫자 여섯 자리를 확인해 주세요.', code_locked: '여러 번 틀려 잠시 잠겼습니다. 10분 뒤에 다시 해 주세요.', no_code: '게시판을 준비하고 있습니다. 조금만 기다려 주세요.',
+    code_again: '교인 코드가 바뀌었습니다. 새 코드를 넣어 주세요.', wrong_pw: '글 비밀번호가 맞지 않습니다.', locked: '여러 번 틀려 잠시 잠겼습니다. 10분 뒤에 다시 해 주세요.', short_pw: '글 비밀번호는 네 글자 이상이어야 합니다.',
+    many: '지금 글이 많이 올라오고 있습니다. 10분 뒤에 다시 해 주세요.', many_pics: '사진은 세 장까지 올릴 수 있습니다.', bad_file: '올릴 수 없는 사진입니다. 다른 사진을 골라 주세요.', not_found: '글이 내려갔거나 볼 수 없는 글입니다.',
+    need: '비어 있는 칸이 있습니다', too_long: '글이 너무 깁니다', busy: '다른 분이 올리고 있습니다. 잠시 뒤 다시 눌러 주세요.', net: '인터넷 연결을 확인하고 다시 해 주세요.'
+  };
+  function send(action, o) {
+    return fetch(window.CHURCH_API, { method: 'POST', body: JSON.stringify(Object.assign({ action: action, key: B.key }, o)) }).then(function (r) { return r.json(); }).catch(function () { throw { code: 'net' }; }).then(function (d) {
+      if (d.ok) return d;
+      if (d.error === 'code_again') keep('key', '');
+      throw { code: d.error, detail: d.detail };
+    });
+  }
+  function boardSay(e) { var m = BOARD_SAY[e.code] || '문제가 생겼습니다. 다시 해 주세요.'; return e.detail ? e.detail + ': ' + m : m; }
+  /** 받아 둔 것이 있으면 돌려주고, 없으면 받아 온 뒤 화면을 다시 그려요 */
+  function loadBoard(action, o) {
+    var k = action + JSON.stringify(o), my = B.n;
+    if (B.got[k]) return B.got[k];
+    B.got[k] = { wait: true };
+    var p = window.CHURCH_API ? send(action, o) : Promise.reject({ code: 'net' });
+    p.then(function (d) { if (B.key && d.open && !d.member) keep('key', ''); return d; }, function (e) { return { fail: e }; })
+      .then(function (d) { if (my !== B.n) return; B.got[k] = d; if (here(/^#\/(community|post|news)/) && !boardDirty) render(); });
+    return B.got[k];
+  }
+  function links(o) {
+    var out = [];
+    if (web(o.url)) out.push({ name: o.name + ' 앱 열기', url: o.url });
+    (o.links || []).forEach(function (l) { if (web(l.url)) out.push(l); });
+    if (/셀라/.test(o.name) && web(set('콘티메이커')) && !out.some(function (l) { return l.url === set('콘티메이커'); })) out.push({ name: '콘티메이커 열기', url: set('콘티메이커') });
+    return out;
+  }
+  function wrote(t) { var d = String(t || '').split(' '); return d[0] === iso(korea()) ? '오늘 ' + (d[1] || '') : day(d[0], d[0].slice(0, 4) !== iso(korea()).slice(0, 4)); }
+  function postList(rows, withOrg) {
+    return '<ul class="list">' + rows.map(function (p) {
+      return '<li><a class="row" href="#/post/' + encodeURIComponent(p.id) + '"><span>' + (p.pin && !withOrg ? '<span class="tag ad">고정</span> ' : '') + (withOrg ? '<span class="tag">' + esc(p.orgName) + '</span> ' : '') + (p.only ? '<span class="tag only">교인용</span>' : '') + '</span><strong>' + esc(p.title) + '</strong><small>' +
+        esc([p.name, wrote(p.at), p.pics ? '사진 ' + p.pics + '장' : '', p.replies ? '댓글 ' + p.replies : ''].filter(Boolean).join(', ')) + '</small></a></li>';
+    }).join('') + '</ul>';
+  }
+  /** 교인 코드 넣는 칸 */
+  function gate(r) {
+    if (!r || r.wait || r.fail) return '';
+    if (r.member) return '<p class="meta gateok">교인 코드를 확인한 휴대폰입니다. <button type="button" class="link" data-leave>이 휴대폰에서 코드 지우기</button></p>';
+    if (!r.open) return '<p class="card">글쓰기를 준비하고 있습니다. 교인 코드가 정해지면 글을 올리실 수 있습니다.</p>';
+    return '<form class="card stack" id="gate" novalidate><h2>교인이신가요?</h2><p>교인 코드를 한 번만 넣으면 이 휴대폰에서 글을 쓰고 교인용 글을 볼 수 있습니다.</p><div class="field"><label for="gc">교인 코드</label><input id="gc" name="code" inputmode="numeric" autocomplete="off" maxlength="6"></div><div class="boardErr" role="alert"></div><button class="btn" type="submit">확인</button><p class="meta">코드는 교회 사무실이나 기관 임원에게 물어봐 주세요.</p></form>';
+  }
+  function waitOr(r, title, back) {
+    if (r.wait) return page(title, '<p class="empty">불러오고 있습니다.</p>');
+    return page(title, '<p class="empty">' + esc(boardSay(r.fail)) + '</p>' + (B.key ? '' : '<p>교인용 글은 커뮤니티 화면에서 교인 코드를 넣으면 보입니다.</p>') + back);
+  }
+  function orgView(id) {
+    var o = (data.orgs || []).filter(function (x) { return x.id === id; })[0], back = '<a class="btn line" href="#/community">다른 기관 보기</a>';
+    if (!o) return page('기관별 커뮤니티', '<p class="empty">' + (state === 'loading' ? '불러오고 있습니다.' : '없는 기관입니다.') + '</p>' + back);
+    var top = (o.intro ? '<p class="card body">' + esc(o.intro) + '</p>' : '') + (links(o).length ? '<div class="stack">' + links(o).map(function (l) { return out(l.url, l.name, 'line'); }).join('') + '</div>' : '');
+    if (o.board === false) return page(o.name, (top || '<p class="empty">아직 올라온 내용이 없습니다.</p>') + back, o.group);
+    var r = loadBoard('board', { org: id }), more = B.rows[id] || { rows: [], more: null };
+    if (r.wait || r.fail) return page(o.name, top + '<section><h2>게시판</h2><p class="empty">' + (r.wait ? '글을 불러오고 있습니다.' : esc(boardSay(r.fail))) + '</p></section>' + back, o.group);
+    var rows = r.rows.concat(more.rows);
+    return page(o.name, top + '<section><h2>게시판</h2>' + (r.member ? '<a class="btn" href="#/community/' + encodeURIComponent(id) + '/new">글쓰기</a>' : '') +
+      (rows.length ? postList(rows) : '<p class="empty">' + (r.member ? '아직 글이 없습니다. 첫 글을 남겨 주세요.' : '공개된 글이 없습니다.' + (r.open ? ' 교인용 글은 교인 코드를 넣으면 보입니다.' : '')) + '</p>') +
+      ((more.more === null ? r.more : more.more) ? '<button type="button" class="btn line" data-older="' + esc(id) + '">지난 글 더 보기</button>' : '') + '</section>' + gate(r) + back, o.group);
+  }
+  function postView(id) {
+    var r = loadBoard('post', { id: id });
+    if (!r.row) return waitOr(r, '기관 게시판', '<a class="btn" href="#/community">커뮤니티로 가기</a>');
+    var p = r.row, pics = '';
+    for (var i = 0; i < p.pics; i++) pics += '<div class="shot" data-shot="' + i + '"><p class="empty">사진을 불러오고 있습니다.</p></div>';
+    setTimeout(function () { loadShots(id, p.pics); }, 0);
+    return page(p.title, '<article class="story">' + (p.only ? '<span class="tag only">교인용</span>' : '') + '<p class="body">' + esc(p.body) + '</p>' + pics + '</article>' +
+      (r.member && !p.staff ? '<a class="btn line" href="#/post/' + encodeURIComponent(id) + '/edit">내가 쓴 글 고치기·내리기</a>' : '') +
+      (r.member ? '<section><h2>댓글' + (r.replies.length ? ' ' + r.replies.length : '') + '</h2>' + (r.replies.length ? '<ul class="replies">' + r.replies.map(function (c) {
+        return '<li><p class="who"><strong>' + esc(c.name) + '</strong> <small>' + esc(wrote(c.at)) + '</small></p><p class="body">' + esc(c.body) + '</p><details><summary>내 댓글 내리기</summary><form class="stack" data-erase="' + esc(c.id) + '" novalidate><label class="field"><span>글 비밀번호</span><input name="pw" type="password" autocomplete="off" maxlength="50"></label><div class="boardErr" role="alert"></div><button class="btn danger" type="submit">댓글 내리기</button></form></details></li>';
+      }).join('') + '</ul>' : '<p class="empty">첫 댓글을 남겨 주세요.</p>') +
+        '<form class="card stack" id="reply" data-id="' + esc(id) + '" novalidate><div class="field"><label for="rb">댓글 쓰기</label><textarea id="rb" name="body" maxlength="1000"></textarea></div>' + who() + '<div class="boardErr" role="alert"></div><button class="btn" type="submit">댓글 올리기</button></form></section>' : gate(r)) +
+      '<a class="btn line" href="#/community/' + encodeURIComponent(p.org) + '">' + esc(p.orgName) + ' 게시판으로</a>', [p.orgName, p.name, wrote(p.at)].filter(Boolean).join(', '));
+  }
+  function who() {
+    return '<div class="field"><label for="wn">이름</label><input id="wn" name="name" maxlength="20" autocomplete="name" value="' + esc(B.name) + '"></div><div class="field"><label for="wp">글 비밀번호</label><input id="wp" name="pw" type="password" autocomplete="off" maxlength="50" aria-describedby="wph"><small class="meta" id="wph">고치거나 내릴 때 씁니다. 네 글자 이상, 다른 곳에서 쓰지 않는 것으로 정해 주세요.</small></div><input class="trap" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">';
+  }
+  function writeView(org, id) {
+    var p = null, r;
+    if (id) { r = loadBoard('post', { id: id }); if (!r.row) return waitOr(r, '글 고치기', ''); p = r.row; org = p.org; }
+    else { r = loadBoard('board', { org: org }); if (r.wait || r.fail) return waitOr(r, '글쓰기', '<a class="btn" href="#/community">커뮤니티로 가기</a>'); }
+    var o = (data.orgs || []).filter(function (x) { return x.id === org; })[0] || { name: '' }, back = '<a class="btn line" href="' + (id ? '#/post/' + encodeURIComponent(id) : '#/community/' + encodeURIComponent(org)) + '">' + (id ? '고치지 않고 돌아가기' : '쓰지 않고 돌아가기') + '</a>';
+    if (!r.member) return page(id ? '글 고치기' : '글쓰기', gate(r) + back, o.name);
+    if (!shots.on) { shots = []; shots.on = true; for (var i = 0; p && i < p.pics; i++) shots.push({ n: i }); }
+    var pub = p && !p.only;
+    setTimeout(drawShots, 0);
+    return page(id ? '글 고치기' : '글쓰기', '<form class="stack" id="write" data-org="' + esc(org) + '" data-id="' + esc(id || '') + '" novalidate>' +
+      '<div class="field"><label for="wt">제목</label><input id="wt" name="title" maxlength="80" value="' + esc(p ? p.title : '') + '"></div>' +
+      '<div class="field"><label for="wb">내용</label><textarea id="wb" name="body" maxlength="5000">' + esc(p ? p.body : '') + '</textarea></div>' +
+      '<div class="field"><label for="wf">사진 (세 장까지)</label><div id="shots" class="shots"></div><input id="wf" type="file" accept="image/*" multiple aria-describedby="wfh"><small class="meta" id="wfh">아이들 얼굴이 나온 사진은 부모님께 먼저 여쭤봐 주세요.</small></div>' +
+      '<fieldset class="field"><legend>누가 볼 수 있나요?</legend><div class="radios"><label><input type="radio" name="scope" value="교인"' + (pub ? '' : ' checked') + '>교인만</label><label><input type="radio" name="scope" value="전체"' + (pub ? ' checked' : '') + '>모두에게 공개</label></div><small class="meta">모두에게 공개하면 인터넷에서 누구나 봅니다. 이름은 일부만 보이고 댓글은 보이지 않습니다.</small></fieldset>' +
+      (id ? '<div class="field"><label for="wp">글 쓸 때 정한 비밀번호</label><input id="wp" name="pw" type="password" autocomplete="off" maxlength="50"></div>' : who()) +
+      '<p class="card">다른 분의 병이나 사정, 전화번호, 헌금 이야기는 적지 말아 주세요.</p><div class="boardErr" role="alert"></div><button class="btn" type="submit">' + (id ? '고친 글 올리기' : '올리기') + '</button>' + (id ? '<button class="btn danger" type="button" data-down="' + esc(id) + '">이 글 내리기</button>' : '') + '</form>' + back, o.name);
+  }
+  /* 글에 붙은 사진: 글을 볼 수 있는 분에게만 서버가 보내 줘요 */
+  var picGot = {};
+  function loadShots(id, n) {
+    for (var i = 0; i < n; i++) (function (i) {
+      var k = id + '/' + i + '/' + B.n;
+      if (!picGot[k]) picGot[k] = send('pic', { id: id, n: i }).then(function (d) { return 'data:image/jpeg;base64,' + d.data; });
+      picGot[k].then(function (src) { var b = app.querySelector('[data-shot="' + i + '"]'); if (b && here(/^#\/post\//) && !b.querySelector('img')) b.innerHTML = '<img class="photo" alt="글에 붙은 사진 ' + (i + 1) + '" src="' + src + '">'; })
+        .catch(function () { delete picGot[k]; var b = app.querySelector('[data-shot="' + i + '"]'); if (b) b.innerHTML = '<p class="empty">사진을 불러오지 못했습니다.</p>'; });
+    })(i);
+  }
+  function drawShots() {
+    var box = document.getElementById('shots'); if (!box) return;
+    box.innerHTML = shots.map(function (s, i) { return '<div>' + (s.data ? '<img alt="올릴 사진 ' + (i + 1) + '" src="data:image/jpeg;base64,' + s.data + '">' : '<span class="meta">올려 둔 사진 ' + (s.n + 1) + '</span>') + '<button type="button" class="btn line" data-unshot="' + i + '" aria-label="사진 ' + (i + 1) + ' 빼기">빼기</button></div>'; }).join('');
+  }
+  /** 긴 쪽을 1200px로 줄이고 400KB 아래로 맞춰요. 촬영 위치 정보도 지워져요. */
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onerror = function () { URL.revokeObjectURL(u); no({ code: 'bad_file' }); };
+      im.onload = function () {
+        var side = 1200, q = .8, d;
+        do {
+          var k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+          var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+          d = c.toDataURL('image/jpeg', q).split(',')[1] || ''; side *= .85; q = Math.max(.6, q - .05);
+        } while (d.length > 520000 && side > 300);
+        URL.revokeObjectURL(u); if (/^\/9j\//.test(d) && d.length <= 520000) ok(d); else no({ code: 'bad_file' });
+      };
+      im.src = u;
+    });
+  }
+  function boardErr(form, m) { var b = form.querySelector('.boardErr'); b.innerHTML = m ? '<p class="error">' + esc(m) + '</p>' : ''; if (m) b.scrollIntoView({ block: 'center' }); }
+  function work(form, p) {
+    var bs = form.querySelectorAll('button'), s = form.querySelector('[type=submit]'), t = s.textContent;
+    boardErr(form, ''); bs.forEach(function (b) { b.disabled = true; }); s.textContent = '잠시만 기다려 주세요';
+    return p.catch(function (e) { if (form.isConnected) { bs.forEach(function (b) { b.disabled = false; }); s.textContent = t; boardErr(form, boardSay(e)); } throw e; });
+  }
+  function fresh() { B.got = {}; B.rows = {}; B.n++; boardDirty = false; shots = []; }
+  function goBoard(h) { fresh(); if (location.hash === h) render(true); else location.hash = h; }
+  app.addEventListener('submit', function (e) {
+    var f = e.target, v = f.elements, no = function () {};
+    if (!f.matches('#gate,#write,#reply,[data-erase]')) return;
+    e.preventDefault();
+    function blank(k, m) { if (v[k].value.trim()) return false; boardErr(f, m); v[k].focus(); return true; }
+    if (f.id === 'gate') {
+      if (blank('code', '교인 코드를 적어 주세요.')) return;
+      work(f, send('enter', { code: v.code.value })).then(function (d) { keep('key', d.key); fresh(); render(); window.scrollTo(0, 0); }).catch(no);
+    } else if (f.id === 'write') {
+      var id = f.dataset.id;
+      if (blank('title', '제목을 적어 주세요.') || blank('body', '내용을 적어 주세요.') || !id && blank('name', '이름을 적어 주세요.') || blank('pw', '글 비밀번호를 적어 주세요.')) return;
+      if (v.scope.value === '전체' && /01\d[- .]?\d{3,4}[- .]?\d{4}/.test(v.title.value + v.body.value) && !window.confirm('전화번호가 들어 있습니다. 인터넷에서 누구나 볼 수 있습니다. 그대로 올릴까요?')) return;
+      if (!id) keep('name', v.name.value.trim());
+      work(f, send('write', { id: id, org: f.dataset.org, title: v.title.value, body: v.body.value, scope: v.scope.value, name: id ? '' : v.name.value, pw: v.pw.value, site: id ? '' : v.site.value,
+        keep: shots.filter(function (s) { return !s.data; }).map(function (s) { return s.n; }), photos: shots.filter(function (s) { return s.data; }).map(function (s) { return s.data; }) }))
+        .then(function (d) { goBoard(d.id ? '#/post/' + encodeURIComponent(d.id) : '#/community'); }).catch(no);
+    } else if (f.id === 'reply') {
+      if (blank('body', '댓글을 적어 주세요.') || blank('name', '이름을 적어 주세요.') || blank('pw', '글 비밀번호를 적어 주세요.')) return;
+      keep('name', v.name.value.trim());
+      work(f, send('reply', { id: f.dataset.id, body: v.body.value, name: v.name.value, pw: v.pw.value, site: v.site.value })).then(function () { fresh(); render(); }).catch(no);
+    } else {
+      if (blank('pw', '글 비밀번호를 적어 주세요.')) return;
+      work(f, send('erase', { kind: 'reply', id: f.dataset.erase, pw: v.pw.value })).then(function () { fresh(); render(); }).catch(no);
+    }
+  });
+  app.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-leave],[data-older],[data-unshot],[data-down]'); if (!t) return;
+    if ('leave' in t.dataset) { keep('key', ''); keep('name', ''); picGot = {}; fresh(); render(); }
+    else if (t.dataset.older) {
+      var org = t.dataset.older, r = loadBoard('board', { org: org }), m = B.rows[org] = B.rows[org] || { rows: [], more: null }, my = B.n;
+      t.disabled = true; t.textContent = '불러오고 있습니다';
+      send('board', { org: org, from: r.rows.length + m.rows.length }).then(function (d) { if (my !== B.n) return; m.rows = m.rows.concat(d.rows); m.more = d.more; render(); }).catch(function () { t.disabled = false; t.textContent = '다시 눌러 주세요'; });
+    } else if (t.dataset.unshot) { shots.splice(+t.dataset.unshot, 1); boardDirty = true; drawShots(); }
+    else {
+      var f = t.form, pw = f.elements.pw;
+      if (!pw.value.trim()) { boardErr(f, '글 비밀번호를 적어 주세요.'); pw.focus(); return; }
+      if (!window.confirm('이 글을 게시판에서 내릴까요?')) return;
+      work(f, send('erase', { id: t.dataset.down, pw: pw.value })).then(function () { goBoard('#/community/' + encodeURIComponent(f.dataset.org)); }).catch(function () {});
+    }
+  });
+  app.addEventListener('change', function (e) {
+    if (e.target.id !== 'wf') return;
+    var inp = e.target, f = inp.form, list = Array.prototype.slice.call(inp.files); boardDirty = true; boardErr(f, '');
+    if (shots.length + list.length > 3) { inp.value = ''; return boardErr(f, BOARD_SAY.many_pics); }
+    list.reduce(function (p, x) { return p.then(function () { return shrink(x).then(function (d) { shots.push({ data: d }); drawShots(); }); }); }, Promise.resolve()).catch(function (x) { boardErr(f, boardSay(x)); }).then(function () { inp.value = ''; });
+  });
+
   app.addEventListener('input', function (e) {
+    if (e.target.closest('#write,#reply')) boardDirty = true;
     if (e.target.closest('#ask')) askDirty = true;
     if (e.target.id === 'q') { query = e.target.value; document.getElementById('found').innerHTML = found(); }
   });
@@ -791,15 +982,16 @@
     var id = '';
     try { id = p[1] ? decodeURIComponent(p[1]) : ''; } catch (e) { /* 잘못된 주소 */ }
     var name = Object.prototype.hasOwnProperty.call(VIEWS, p[0]) ? p[0] : 'home';
+    if (moved) { fresh(); }
     if (moved) { calM = ''; calD = ''; }
     if (name !== 'ask') { askSent = false; askDirty = false; }
     cur = name;
-    app.innerHTML = VIEWS[name](id);
+    app.innerHTML = VIEWS[name](id, p[2] || '');
     slideNo = 0;
     loadDaily();
     if (name === 'home') flow();
     document.body.classList.toggle('home', name === 'home');
-    document.getElementById('nav').innerHTML = NAV.map(function (n) { return '<a href="' + n[1] + '"' + (n[0] === ({ wed: 'sermon', song: 'praise' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
+    document.getElementById('nav').innerHTML = NAV.map(function (n) { return '<a href="' + n[1] + '"' + (n[0] === ({ wed: 'sermon', song: 'praise', post: 'community' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
     var h = app.querySelector('h1');
     document.title = (h ? h.textContent + ' - ' : '') + set('교회이름');
     document.getElementById('denom').textContent = set('교단');
@@ -836,9 +1028,14 @@
         if (!again) call('action=sync').then(function (s) { if (s.ok && s.changed) { if (!here(/^#\/video/)) V.cats = null; refresh(true); } }).catch(function () {});
       })
       .catch(function () { state = 'offline'; })
-      .then(function () { clearTimeout(timer); if (!here(/^#\/((video|sermon|wed|song)\/.|word)/) && !(askDirty && here(/^#\/ask/))) render(); });
+      .then(function () { clearTimeout(timer); if (!here(/^#\/((video|sermon|wed|song)\/.|word)/) && !(askDirty && here(/^#\/ask/)) && !(boardDirty && here(/^#\/(community|post)/))) render(); });
   }
-  window.addEventListener('hashchange', function () { render(true); });
+  var lastHash = location.hash;
+  window.addEventListener('hashchange', function () {
+    if (location.hash === lastHash) return;
+    if (boardDirty && !window.confirm('쓰던 글이 사라집니다. 나갈까요?')) { history.replaceState(null, '', lastHash || '#/'); return; }
+    lastHash = location.hash; render(true);
+  });
   setInterval(function () { var n = document.getElementById('next'); if (n && !document.hidden) { var h = nextHtml(); if (n.dataset.h !== h) { n.innerHTML = h; n.dataset.h = h; } } }, 30000);
   paintSize();
   render();
