@@ -10,7 +10,8 @@ var LOCK_SEC = 600;       // 10분
 var MAX_FAIL = 5;
 var ROUNDS = 300;
 var MAX_FILE = 15 * 1024 * 1024;
-var ALL = '전체', ORG = '기관';
+var ALL = '전체', ORG = '기관', CARE = '목양'; // 목양 = 전체 권한 + 기도·심방 부탁 보기
+var KEEP_DAYS = 30;       // 마친 부탁의 이름·연락처·내용을 지우기까지
 
 /** 화면에 보일 입력 칸. 서버도 이 목록에 있는 것만 저장해요. */
 var FORMS = {
@@ -24,6 +25,22 @@ var FORMS = {
     { k: '게시종료일', type: 'date', help: '이날까지 보이고 자동으로 사라집니다. 비우면 계속 보입니다.' },
     { k: '상단고정', label: '첫 화면 맨 위에 고정', type: 'choice', opts: ['아니오', '예'], req: true },
     { k: '공개범위', type: 'choice', opts: ['전체', '교인'], req: true, help: '교인 전용 글은 교인 코드 기능이 생긴 뒤에 보입니다.' }] },
+  '주보': { id: '주보ID', prefix: 'B', state: '상태', on: '게시', off: '숨김', title: '날짜', sub: ['제목'], newest: '날짜', fields: [
+    { k: '날짜', label: '주일 날짜', type: 'date', req: true, today: true },
+    { k: '제목', label: '절기·주일 이름', type: 'text', max: 60, help: '예: 대림절 둘째 주일' },
+    { k: '주일오전', label: '주일오전예배 순서', type: 'long', max: 4000, copy: true, help: "한 줄에 하나씩, 칸은 | 로 나눕니다. 예: 찬송 | 99장 | 다같이",
+      def: '입례송 | |\n예배부름 | | 인도자\n기원 | | 인도자\n찬송 | | 다같이\n성시교독 | | 다같이\n신앙고백 | 사도신경 | 다같이\n대표기도 | |\n교회소식 | | 인도자\n봉헌특송 | |\n봉헌기도 | | 인도자\n찬양 | | 할렐루야 성가대\n성경봉독 | | 인도자\n설교 | |\n찬송 | | 다같이\n축복기도 | |' },
+    { k: '주일오후', label: '주일오후예배 순서', type: 'long', max: 4000, copy: true },
+    { k: '수요저녁', label: '수요저녁예배 순서', type: 'long', max: 4000, copy: true },
+    { k: '교회소식', label: '교회 소식', type: 'long', max: 6000, help: '누구나 보는 글입니다. 헌금하신 분 명단, 환자 소식, 전화번호는 적지 말아 주세요.' }] },
+  '일정': { id: '일정ID', prefix: 'E', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['날짜', '시간', '구분'], newest: '날짜', fields: [
+    { k: '구분', type: 'choice', opts: ['행사', '모임', '예배', '예배 쉼'], req: true, help: "'예배'로 적으면 첫 화면 '다음 예배'에도 나옵니다." },
+    { k: '제목', type: 'text', max: 60, req: true, help: '예: 송구영신예배' },
+    { k: '날짜', type: 'date', req: true, today: true },
+    { k: '시간', type: 'text', max: 20, help: '예: 오후 7:30' },
+    { k: '장소', type: 'text', max: 30 },
+    { k: '내용', type: 'long', max: 1000 },
+    { k: '예배ID', label: '쉬는 예배', type: 'worship', help: "'예배 쉼'일 때만 고릅니다. 그날 그 예배가 일정에서 빠집니다." }] },
   '설교칼럼': { id: '글ID', prefix: 'S', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['구분', '날짜'], newest: '날짜', fields: [
     { k: '구분', type: 'choice', opts: ['설교', '칼럼'], req: true },
     { k: '예배ID', label: '예배', type: 'worship' },
@@ -37,14 +54,14 @@ var FORMS = {
   '영상': { id: '영상ID', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['예배일'], newest: '예배일', noNew: true, fields: [
     { k: '예배ID', label: '예배 구분', type: 'worship', help: "고르지 않으면 '행사·기타'에 보입니다. 제목은 유튜브에서 고쳐 주세요." }] },
   '소개': { id: '소개ID', prefix: 'I', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['구분'], fields: [
-    { k: '구분', type: 'text', max: 20, req: true, help: "예: 인사말, 교회 역사, 섬기는 분" },
+    { k: '구분', type: 'text', max: 20, req: true, help: "예: 인사말, 교회 역사, 섬기는 분. '새가족 안내'로 적으면 처음 오셨나요 화면에 나옵니다." },
     { k: '제목', type: 'text', max: 60, req: true, help: "'섬기는 분'이면 직분을 적습니다." },
     { k: '본문', type: 'long', max: 10000, help: "'섬기는 분'이면 이름을 적습니다. 본인 동의를 받아 주세요." },
     { k: '사진파일ID', label: '사진', type: 'photo' },
     { k: '순서', type: 'num' }] },
   '예배': { id: '예배ID', prefix: 'W', state: '표시', on: '예', off: '아니오', title: '예배명', sub: ['요일', '시간'], fields: [
-    { k: '예배명', label: '예배 이름', type: 'text', max: 30, req: true },
-    { k: '요일', type: 'text', max: 20 },
+    { k: '예배명', label: '예배 이름', type: 'text', max: 30, req: true, help: "이름에 '예배'가 들어가면 첫 화면 '다음 예배'에 나옵니다." },
+    { k: '요일', type: 'text', max: 20, help: '예: 주일, 수요일, 매일' },
     { k: '시간', type: 'text', max: 20, req: true, help: '예: 오전 11:00' },
     { k: '장소', type: 'text', max: 30 },
     { k: '순서', type: 'num' }] },
@@ -54,6 +71,12 @@ var FORMS = {
     { k: '소개', type: 'long', max: 500, org: true },
     { k: '웹앱주소', label: '기관 앱 주소', type: 'url', org: true, help: '앱이 없으면 비워 두세요.' },
     { k: '순서', type: 'num' }] },
+  '부탁': { id: '부탁ID', title: '구분', sub: ['처리', '이름', '받은시각'], fixed: true, newest: '받은시각', fields: [
+    { k: '받은시각', label: '받은 때', type: 'show' },
+    { k: '이름', type: 'show' },
+    { k: '연락처', type: 'show' },
+    { k: '내용', type: 'show' },
+    { k: '처리', type: 'choice', opts: ['새 부탁', '확인함', '마침'], req: true, help: "'마침'으로 바꾸고 30일이 지나면 이름, 연락처, 내용이 지워집니다." }] },
   '설정': { id: '항목', title: '항목', sub: ['값'], fixed: true, fields: [
     { k: '값', label: '내용', type: 'long', max: 500 }] }
 };
@@ -75,7 +98,7 @@ function allowAll() {
 function doPost(e) {
   try {
     var q = JSON.parse(e.postData.contents);
-    var open = { login: login_, join: join_ };
+    var open = { login: login_, join: join_, ask: ask_ };
     var priv = { me: me_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, password: password_,
       admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_ };
     if (has_(open, q.action)) return json_(open[q.action](q));
@@ -134,6 +157,7 @@ function join_(q) {
       append_('관리자', a);
     }
     props.deleteProperty(key);
+    CacheService.getScriptCache().remove(CACHE_KEY);
     log_(a['관리자ID'], inv.reset ? '비밀번호 재설정' : '관리자 등록', '관리자', a['관리자ID'], '');
     return session_(a);
   });
@@ -155,23 +179,26 @@ function auth_(token) {
 }
 
 function pub_(a) {
-  if (a['권한'] !== ALL && a['권한'] !== ORG) fail_('denied');
+  if ([ALL, ORG, CARE].indexOf(a['권한']) < 0) fail_('denied');
   return { id: a['관리자ID'], name: a['이름'], role: a['권한'], org: a['기관ID'] };
 }
+
+function all_(me) { return me.role === ALL || me.role === CARE; }
 
 function me_(q, me) {
   var forms = {};
   Object.keys(FORMS).forEach(function (t) {
-    if (me.role !== ALL && t !== '기관') return;
+    if (!all_(me) && t !== '기관') return;
+    if (t === '부탁' && me.role !== CARE) return;
     var f = JSON.parse(JSON.stringify(FORMS[t]));
-    if (me.role !== ALL) { f.fields = f.fields.filter(function (x) { return x.org; }); f.fixed = true; }
+    if (!all_(me)) { f.fields = f.fields.filter(function (x) { return x.org; }); f.fixed = true; }
     forms[t] = f;
   });
   return {
-    ok: true, me: me, forms: forms,
+    ok: true, me: me, forms: forms, fresh: me.role === CARE ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0,
     worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
-    videos: me.role === ALL ? read_('영상').slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
-    orgs: me.role === ALL ? read_('기관').map(function (r) { return { id: r['기관ID'], name: r['기관명'] }; }) : []
+    videos: all_(me) ? read_('영상').slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
+    orgs: all_(me) ? read_('기관').map(function (r) { return { id: r['기관ID'], name: r['기관명'] }; }) : []
   };
 }
 
@@ -195,19 +222,21 @@ function password_(q, me) {
 
 function form_(tab, me) {
   if (!has_(FORMS, tab)) fail_('bad_request');
-  if (me.role !== ALL && tab !== '기관') fail_('denied');
+  if (!all_(me) && tab !== '기관') fail_('denied');
+  if (tab === '부탁' && me.role !== CARE) fail_('denied');
   return FORMS[tab];
 }
 
 function list_(q, me) {
   var f = form_(q.tab, me);
   if (!f.fixed && !f.noNew) fillIds_(q.tab, f);
-  var rows = read_(q.tab).filter(function (r) { return r[f.id] && (me.role === ALL || r[f.id] === me.org); });
+  if (q.tab === '부탁') oldAsks_();
+  var rows = read_(q.tab).filter(function (r) { return r[f.id] && (all_(me) || r[f.id] === me.org); });
   var keep = [f.id, f.state, f.title].concat(f.sub, f.fields.map(function (x) { return x.k; })).filter(Boolean);
   rows = rows.map(function (r) { var o = {}; keep.forEach(function (k) { o[k] = r[k]; }); return o; });
   if (f.newest) {
     var by = f.newest;
-    rows.sort(function (a, b) { var x = ymd_(a[by]), y = ymd_(b[by]); return x < y ? 1 : x > y ? -1 : 0; });
+    rows.sort(function (a, b) { var x = ymd_(a[by]) || a[by], y = ymd_(b[by]) || b[by]; return x < y ? 1 : x > y ? -1 : 0; });
     rows = rows.slice(0, 500);
   } else if (rows[0] && '순서' in rows[0]) rows.sort(byOrder_);
   return { ok: true, rows: rows };
@@ -218,10 +247,13 @@ function save_(q, me) {
   var input = q.row || {};
   var row = {};
   f.fields.forEach(function (x) {
-    if (me.role !== ALL && !x.org) return;
+    if (!all_(me) && !x.org || x.type === 'show') return;
     row[x.k] = clean_(x, input[x.k], q.tab, q.id);
   });
   if (row['게시종료일'] && row['게시종료일'] < row['게시시작일']) fail_('bad_period');
+  if (q.tab === '일정' && row['구분'] !== '예배 쉼') row['예배ID'] = '';
+  if (q.tab === '일정' && row['구분'] === '예배 쉼' && !row['예배ID']) fail_('need', '쉬는 예배');
+  if (q.tab === '부탁') row['마친시각'] = row['처리'] === '마침' ? now_() : '';
 
   return locked_(function () {
     var id = str_(q.id, 60);
@@ -229,17 +261,18 @@ function save_(q, me) {
     if (id) {
       old = read_(q.tab).filter(function (r) { return r[f.id] === id; })[0];
       if (!old) fail_('not_found');
-      if (me.role !== ALL && id !== me.org) fail_('denied');
+      if (!all_(me) && id !== me.org) fail_('denied');
     } else {
-      if (f.fixed || f.noNew || me.role !== ALL) fail_('denied');
+      if (f.fixed || f.noNew || !all_(me)) fail_('denied');
       id = row[f.id] = f.prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
       row[f.state] = f.on;
     }
     var head = TABS[q.tab];
     if (head.indexOf('수정시각') >= 0) row['수정시각'] = now_();
-    if (!old && head.indexOf('작성시각') >= 0) { row['작성시각'] = now_(); row['작성자ID'] = me.id; }
+    if (!old && head.indexOf('작성시각') >= 0) row['작성시각'] = now_();
+    if (!old && head.indexOf('작성자ID') >= 0) row['작성자ID'] = me.id;
     if (old) writeCells_(q.tab, old._row, row); else append_(q.tab, row);
-    log_(me.id, old ? '수정' : '등록', q.tab, id, old);
+    log_(me.id, old ? '수정' : '등록', q.tab, id, q.tab === '부탁' ? null : old); // 부탁 내용은 기록에 남기지 않아요
     CacheService.getScriptCache().remove(CACHE_KEY);
     var after = Object.assign({}, old || {}, row);
     return { ok: true, id: id, warn: share_(f, old, after) };
@@ -249,7 +282,7 @@ function save_(q, me) {
 /** 지우지 않고 숨겨요. 언제든 다시 보이게 할 수 있어요. */
 function state_(q, me) {
   var f = form_(q.tab, me);
-  if (me.role !== ALL) fail_('denied');
+  if (!all_(me)) fail_('denied');
   if (!f.state) fail_('bad_request');
   return locked_(function () {
     var old = read_(q.tab).filter(function (r) { return r[f.id] === q.id; })[0];
@@ -280,12 +313,41 @@ function clean_(x, v, tab, id) {
   return v;
 }
 
+/* ---------- 기도·심방 부탁 ---------- */
+
+/** 로그인하지 않은 분도 보낼 수 있어요. 읽는 것은 목양 담당만 할 수 있어요. */
+function ask_(q) {
+  if (q.site) return { ok: true }; // 자동으로 채우는 프로그램이 보낸 글은 버려요
+  if (!careOn_(SpreadsheetApp.openById(dbId_()))) fail_('ask_closed');
+  if (['기도 부탁', '심방 부탁'].indexOf(q.kind) < 0) fail_('bad_request');
+  if (q.agree !== true) fail_('need', '개인정보 안내 확인');
+  var name = clean_({ k: '이름', type: 'text', max: 20, req: true }, q.name);
+  var phone = clean_({ k: '연락처', type: 'text', max: 20, req: q.kind === '심방 부탁' }, q.phone);
+  if (phone && !/^[0-9+() -]{8,20}$/.test(phone)) fail_('bad_value', '연락처');
+  var body = clean_({ k: '내용', type: 'long', max: 1000, req: true }, q.body);
+  return locked_(function () {
+    var cache = CacheService.getScriptCache();
+    var n = Number(cache.get('ASK_N') || 0);
+    if (n >= 20) fail_('ask_many'); // 10분에 20건까지
+    cache.put('ASK_N', String(n + 1), 600);
+    append_('부탁', { '부탁ID': 'P' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), '구분': q.kind, '이름': name, '연락처': phone, '내용': body, '처리': '새 부탁', '받은시각': now_() });
+    return { ok: true };
+  });
+}
+
+/** 마친 지 30일이 지난 부탁은 이름, 연락처, 내용을 지워요. */
+function oldAsks_() {
+  var limit = Utilities.formatDate(new Date(Date.now() - KEEP_DAYS * 24 * 3600 * 1000), 'Asia/Seoul', 'yyyy-MM-dd');
+  var old = function () { return read_('부탁').filter(function (r) { return r['처리'] === '마침' && r['내용'] && r['마친시각'] && r['마친시각'].slice(0, 10) < limit; }); };
+  if (old().length) locked_(function () { old().forEach(function (r) { writeCells_('부탁', r._row, { '이름': '', '연락처': '', '내용': '' }); }); });
+}
+
 /* ---------- 파일 ---------- */
 
 function drive_() { return Drive; }
 
 function upload_(q, me) {
-  if (me.role !== ALL) fail_('denied');
+  if (!all_(me)) fail_('denied');
   var bytes;
   try { bytes = Utilities.base64Decode(String(q.data || '')); } catch (e) { fail_('bad_file'); }
   if (!bytes.length || bytes.length > MAX_FILE) fail_('big_file');
@@ -338,20 +400,27 @@ function perm_(id, open) {
 /* ---------- 관리자 관리 ---------- */
 
 function admins_(q, me) {
-  if (me.role !== ALL) fail_('denied');
+  if (!all_(me)) fail_('denied');
   return { ok: true, rows: adminRows_().map(function (r) {
     return { id: r['관리자ID'], name: r['이름'], role: r['권한'], org: r['기관ID'], on: r['사용여부'] === '예', last: r['마지막로그인'] };
   }) };
 }
 
 function invite_(q, me) {
-  if (me.role !== ALL) fail_('denied');
+  if (!all_(me)) fail_('denied');
   var inv;
   if (q.reset) {
-    if (!adminRows_().some(function (r) { return r['관리자ID'] === q.reset; })) fail_('not_found');
+    var who = adminRows_().filter(function (r) { return r['관리자ID'] === q.reset; })[0];
+    if (!who) fail_('not_found');
+    if (who['권한'] === CARE && me.role !== CARE) fail_('care_only');
     inv = { reset: q.reset };
   } else {
-    if (q.role !== ALL && q.role !== ORG) fail_('bad_request');
+    if ([ALL, ORG, CARE].indexOf(q.role) < 0) fail_('bad_request');
+    if (q.role === CARE) {
+      // 첫 목양 담당은 전체 관리자가 초대하고, 그 뒤에는 목양 담당만 초대할 수 있어요.
+      if (me.role !== CARE && adminRows_().some(function (r) { return r['권한'] === CARE; })) fail_('care_only');
+      choices_(sheet_('관리자'), TABS['관리자']);
+    }
     if (q.role === ORG && !read_('기관').some(function (r) { return r['기관ID'] && r['기관ID'] === q.org; })) fail_('need', '기관');
     inv = { role: q.role, org: q.role === ORG ? q.org : '' };
   }
@@ -361,11 +430,13 @@ function invite_(q, me) {
 }
 
 function adminState_(q, me) {
-  if (me.role !== ALL) fail_('denied');
+  if (!all_(me)) fail_('denied');
   if (q.id === me.id) fail_('self');
   return locked_(function () {
     var a = adminRows_().filter(function (r) { return r['관리자ID'] === q.id; })[0];
     if (!a) fail_('not_found');
+    if (a['권한'] === CARE && me.role !== CARE) fail_('care_only');
+    CacheService.getScriptCache().remove(CACHE_KEY);
     writeCells_('관리자', a._row, { '사용여부': q.on ? '예' : '아니오' });
     log_(me.id, q.on ? '관리자 사용' : '관리자 중지', '관리자', q.id, '');
     return { ok: true };
@@ -430,7 +501,8 @@ function derive_(pw, salt, rounds) {
 
 function sheet_(tab) {
   if (!dbId_()) fail_('not_ready');
-  return SpreadsheetApp.openById(dbId_()).getSheetByName(tab);
+  var ss = SpreadsheetApp.openById(dbId_());
+  return ss.getSheetByName(tab) || locked_(function () { return makeTab_(ss, tab, []); }); // 새로 생긴 탭은 처음 쓸 때 만들어요
 }
 
 function read_(tab) {

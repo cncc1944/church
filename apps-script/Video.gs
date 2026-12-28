@@ -71,7 +71,7 @@ function sync_() {
 
 /** 관리자가 '유튜브에서 새로 가져오기'를 누를 때 */
 function syncNow_(q, me) {
-  if (me.role !== ALL) fail_('denied');
+  if (!all_(me)) fail_('denied');
   return locked_(function () {
     var props = PropertiesService.getScriptProperties();
     var changed;

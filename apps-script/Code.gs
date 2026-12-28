@@ -2,12 +2,12 @@
  * 창녕중앙교회 웹앱 서버 (Google Apps Script)
  *
  * 처음 한 번: 편집기 위쪽에서 함수 'setup'을 고르고 [실행] → 교회 계정으로 권한 허용
- *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 11개와 기본 내용이 들어가요.
+ *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 14개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-28.4';
+var SERVER_VER = '2026-12-28.5';
 var DB_KEY = 'DB_ID';
-var CACHE_KEY = 'home_v3';
+var CACHE_KEY = 'home_v4';
 var CACHE_SEC = 60;
 
 var TABS = {
@@ -17,6 +17,9 @@ var TABS = {
   '영상': ['영상ID', '제목', '예배ID', '예배일', '썸네일주소', '표시', '가져온시각'],
   '설교칼럼': ['글ID', '구분', '예배ID', '제목', '성경본문', '설교자', '날짜', '본문', '첨부파일ID', '영상ID', '상태', '수정시각'],
   '소식': ['소식ID', '구분', '제목', '본문', '사진파일ID', '행사일', '게시시작일', '게시종료일', '상단고정', '공개범위', '상태', '작성자ID', '작성시각'],
+  '주보': ['주보ID', '날짜', '제목', '주일오전', '주일오후', '수요저녁', '교회소식', '상태', '작성자ID', '수정시각'],
+  '일정': ['일정ID', '구분', '제목', '날짜', '시간', '장소', '내용', '예배ID', '상태', '작성자ID', '수정시각'],
+  '부탁': ['부탁ID', '구분', '이름', '연락처', '내용', '처리', '받은시각', '마친시각'],
   '기관': ['기관ID', '묶음', '기관명', '소개', '웹앱주소', '담당자', '순서', '표시'],
   '게시글': ['글ID', '기관ID', '제목', '본문', '작성자이름', '글비밀번호해시', '사진파일ID', '공개범위', '상단고정', '상태', '작성시각', '수정시각'],
   '댓글': ['댓글ID', '글ID', '본문', '작성자이름', '글비밀번호해시', '상태', '작성시각'],
@@ -31,6 +34,8 @@ function doGet(e) {
   try {
     if (action === 'ping') return json_({ ok: true, ver: SERVER_VER, ready: !!dbId_() });
     if (action === 'home') return json_(home_());
+    if (action === 'bulletins') return json_(bulletins_());
+    if (action === 'bulletin') return json_(bulletin_(e.parameter.id));
     if (action === 'videos') return json_(videos_(e.parameter));
     if (action === 'video') return json_(video_(e.parameter.id));
     if (action === 'sync') return json_(sync_());
@@ -65,7 +70,7 @@ function home_() {
       return { type: r['구분'], title: r['제목'], body: r['본문'], photo: r['사진파일ID'] };
     }),
     worship: rows_(ss, '예배').filter(shown_).sort(byOrder_).map(function (r) {
-      return { name: r['예배명'], day: r['요일'], time: r['시간'], place: r['장소'] };
+      return { id: r['예배ID'], name: r['예배명'], day: r['요일'], time: r['시간'], place: r['장소'] };
     }),
     news: rows_(ss, '소식').map(withId_('소식ID')).filter(function (r) { return newsVisible_(r, today); }).map(function (r) {
       return {
@@ -76,12 +81,48 @@ function home_() {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
     }),
+    events: events_(ss, today),
+    bulletin: bulletinRows_(ss).slice(0, 1).map(function (b) { return { id: b.id, date: b.date, title: b.title }; })[0] || null,
+    ask: careOn_(ss),
     orgs: rows_(ss, '기관').filter(shown_).sort(byOrder_).map(function (r) {
       return { id: r['기관ID'], group: r['묶음'], name: r['기관명'], intro: r['소개'], url: r['웹앱주소'] };
     })
   };
   try { cache.put(CACHE_KEY, JSON.stringify(out), CACHE_SEC); } catch (ignore) {} // 100KB를 넘으면 저장하지 않음
   return out;
+}
+
+/** 오늘부터 120일 안의 일정 */
+function events_(ss, today) {
+  var end = Utilities.formatDate(new Date(Date.now() + 120 * 24 * 3600 * 1000), 'Asia/Seoul', 'yyyy-MM-dd');
+  return rows_(ss, '일정').map(withId_('일정ID')).map(function (r) {
+    return { id: r['일정ID'], type: r['구분'], title: r['제목'], date: ymd_(r['날짜']), time: r['시간'], place: r['장소'], body: r['내용'], wid: r['예배ID'], on: r['상태'] === '게시' };
+  }).filter(function (r) { var ok = r.on && r.title && r.date >= today && r.date <= end; delete r.on; return ok; })
+    .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+}
+
+/** 주보 */
+function bulletinRows_(ss) {
+  return rows_(ss, '주보').map(withId_('주보ID')).filter(function (r) { return r['상태'] === '게시' && ymd_(r['날짜']); }).map(function (r) {
+    return { id: r['주보ID'], date: ymd_(r['날짜']), title: r['제목'],
+      parts: [['주일오전예배', r['주일오전']], ['주일오후예배', r['주일오후']], ['수요저녁예배', r['수요저녁']]].filter(function (p) { return p[1]; }), news: r['교회소식'] };
+  }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+}
+
+function bulletins_() {
+  if (!dbId_()) return { ok: false, error: 'not_ready' };
+  return { ok: true, rows: bulletinRows_(SpreadsheetApp.openById(dbId_())).slice(0, 60).map(function (b) { return { id: b.id, date: b.date, title: b.title }; }) };
+}
+
+function bulletin_(id) {
+  if (!dbId_()) return { ok: false, error: 'not_ready' };
+  var b = bulletinRows_(SpreadsheetApp.openById(dbId_())).filter(function (x) { return x.id === id; })[0];
+  return b ? { ok: true, row: b } : { ok: false, error: 'not_found' };
+}
+
+/** 부탁을 읽을 목양 담당이 있을 때만 앱에서 부탁을 받아요. */
+function careOn_(ss) {
+  return rows_(ss, '관리자').some(function (r) { return r['권한'] === '목양' && r['사용여부'] === '예'; });
 }
 
 /** 설교·칼럼 목록(내용은 빼고)과 한 편 읽기 */
@@ -134,16 +175,7 @@ function setup() {
   }
   var seed = seed_();
   Object.keys(TABS).forEach(function (name) {
-    var head = TABS[name];
-    var sh = ss.getSheetByName(name) || ss.insertSheet(name);
-    if (sh.getLastRow() > 0) return; // 이미 내용이 있는 탭은 건드리지 않음
-    sh.getRange(1, 1, sh.getMaxRows(), head.length).setNumberFormat('@'); // 날짜·전화번호가 바뀌지 않게 글자로
-    sh.getRange(1, 1, 1, head.length).setValues([head])
-      .setFontWeight('bold').setBackground('#0F4C4A').setFontColor('#FFFFFF');
-    sh.setFrozenRows(1);
-    var data = seed[name] || [];
-    if (data.length) sh.getRange(2, 1, data.length, head.length).setValues(data).setWrap(true);
-    choices_(sh, head);
+    makeTab_(ss, name, seed[name] || []);
   });
   ['Sheet1', '시트1'].forEach(function (n) {
     var s = ss.getSheetByName(n);
@@ -153,11 +185,24 @@ function setup() {
   console.log('준비가 끝났어요. 시트 주소: ' + ss.getUrl());
 }
 
+function makeTab_(ss, name, data) {
+  var head = TABS[name];
+  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  if (sh.getLastRow() > 0) return sh; // 이미 내용이 있는 탭은 건드리지 않음
+  sh.getRange(1, 1, sh.getMaxRows(), head.length).setNumberFormat('@'); // 날짜·전화번호가 바뀌지 않게 글자로
+  sh.getRange(1, 1, 1, head.length).setValues([head])
+    .setFontWeight('bold').setBackground('#14284A').setFontColor('#FFFFFF');
+  sh.setFrozenRows(1);
+  if (data.length) sh.getRange(2, 1, data.length, head.length).setValues(data).setWrap(true);
+  choices_(sh, head);
+  return sh;
+}
+
 /** 정해진 값만 고르도록 목록 상자를 넣어요. */
 function choices_(sh, head) {
   var lists = {
     '표시': ['예', '아니오'], '상단고정': ['예', '아니오'], '사용여부': ['예', '아니오'],
-    '공개범위': ['전체', '교인'], '상태': ['게시', '숨김'], '권한': ['전체', '기관']
+    '공개범위': ['전체', '교인'], '상태': ['게시', '숨김'], '권한': ['전체', '기관', '목양'], '처리': ['새 부탁', '확인함', '마침']
   };
   head.forEach(function (h, i) {
     if (!lists[h]) return;
