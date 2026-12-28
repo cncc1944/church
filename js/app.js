@@ -74,12 +74,11 @@
   ];
 
   var MORE = [
-    ['#/times', '예배 시간 안내', '<circle cx="21" cy="21" r="16"/><path d="M21 11V21L28 25"/>'],
     ['#/bulletin', '주보', '<rect x="8" y="4" width="26" height="34" rx="3"/><path d="M14 13H28M14 20H28M14 27H22"/>'],
     ['#/word', '오늘의 말씀', '<path d="M21 4V11M9 9 13 14M33 9 29 14M4 27H38M10 27A11 11 0 0 1 32 27M12 34H30"/>'],
     ['#/calendar', '교회력', '<rect x="4" y="8" width="34" height="30" rx="4"/><path d="M4 17H38M13 4V11M29 4V11"/>'],
     ['#/ask', '기도·심방 부탁', '<path d="M21 36C8 27 4 21 4 15A8.500 8.500 0 0 1 21 12 8.500 8.500 0 0 1 38 15C38 21 34 27 21 36Z"/>'],
-    ['#/welcome', '처음 오셨나요?', '<path d="M8 38V6H28V38M4 38H38M28 12H33V38M22 21V24"/>'],
+    ['#/welcome', '처음 오셨나요? <small>(예배 시간 안내)</small>', '<path d="M8 38V6H28V38M4 38H38M28 12H33V38M22 21V24"/>'],
     ['#/help', '돕는 교회·기관', '<path d="M5 24H11L18 28H25C28 28 28 33 25 33H18M25 31 34 25C37 23 39 26 37 28L27 37H11L5 34ZM22 19C16 15 13 12 13 9A4.500 4.500 0 0 1 22 8 4.500 4.500 0 0 1 31 9C31 12 28 15 22 19Z"/>']
   ];
   var NAV = [['home', '#/', '처음', MENU[0][2]], ['video', '#/video', '예배', MENU[1][2]], ['news', '#/news', '소식', MENU[4][2]], ['all', '#/all', '전체', '<path d="M6 11H36M6 21H36M6 31H36"/>']];
@@ -389,7 +388,7 @@
   }
   var cur = 'home', SUB = {
     intro: '', wed: '수요예배 강해 자료', video: '지난 예배를 다시 드릴 수 있습니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
-    community: '함께 모이고 섬기는 기관들', help: '함께 기도하며 섬깁니다', post: '', times: '예배로 부르십니다', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', ask: '함께 기도하겠습니다', welcome: '반갑습니다', all: ''
+    community: '함께 모이고 섬기는 기관들', help: '함께 기도하며 섬깁니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', ask: '함께 기도하겠습니다', welcome: '예배 시간 안내, 오시는 길, 사영리', all: ''
   };
   function page(title, html, sub) {
     var text = sub === undefined ? (location.hash.split('/').length < 3 ? SUB[cur] : '') : sub;
@@ -400,18 +399,18 @@
   var VIEWS = {
     home: function () {
       var news = data.news || [];
-      var pin = news.filter(function (n) { return n.type === '긴급'; })[0] || news.filter(function (n) { return n.pinned; })[0];
+      var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=30" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=31" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
-        (pin ? '<a class="notice' + (pin.type === '긴급' ? ' urgent' : '') + '" href="#/news/' + encodeURIComponent(pin.id) + '"><b>' + (pin.type === '긴급' ? '긴급' : '공지') + '</b><span>' + esc(pin.title) + '</span></a>' : '') +
+        (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
         '<section><h2>교회 소식</h2>' + newsList(news.slice(0, 3)) + '<a class="btn line" href="#/news">소식 모두 보기</a></section>' +
         (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') +
-        '<div class="stack">' + (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(MORE[1][2]) + '</a>' : '') + album() + '</div>' +
+        '<div class="stack">' + (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(MORE[0][2]) + '</a>' : '') + album() + '</div>' +
         '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
         '<section><h2>교회력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() +
-        '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[5][2]) + '<strong>처음 오셨나요?</strong><small>예배 시간과 오시는 길</small></a><a href="#/ask">' + icon(MORE[4][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목회자에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
+        '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[4][2]) + '<strong>처음 오셨나요?</strong><small>예배 시간 안내, 사영리</small></a><a href="#/ask">' + icon(MORE[3][2]) + '<strong>기도·심방 부탁</strong><small>' + (data.ask ? '목회자에게만 전해집니다' : '전화로 받고 있습니다') + '</small></a></div></section>' +
         contact() + '</div>';
     },
     word: function () {
@@ -424,15 +423,15 @@
         '<p class="meta">본문은 성경전서 개역한글판(대한성서공회)입니다. 매일의 구절은 Midvash와 OurManna의 공개 자료를 따릅니다.</p>', day(today, true));
     },
     all: function () { return page('전체 메뉴', menu(MENU.concat(MORE), 'rows') + album() + bellHtml(), set('비전')); },
-    times: function () { return page('예배 시간 안내', times(data.worship || [], true) + contact()); },
+    times: function () { return VIEWS.welcome(); },
     calendar: function () { return page('교회력', '<div class="stack calbox" id="cal" data-full="1">' + calHtml(true) + '</div>' + pastor(true)); },
     welcome: function () {
       var info = (data.intro || []).filter(function (i) { return i.type === '새가족 안내'; });
       return page('처음 오셨나요?', '<p class="hello">예배 시간에 맞춰 편하게 오시면 됩니다. 궁금한 점은 사무실로 전화해 주세요.</p>' +
         '<a class="btn" href="' + esc(tel(set('전화_사무실'))) + '">' + icon(PHONE) + '사무실에 전화하기</a>' +
         info.map(function (i) { return '<section><h2>' + esc(i.title) + '</h2><div class="card">' + photo(i.photo, i.title) + '<p class="body">' + esc(i.body) + '</p></div></section>'; }).join('') +
-        '<section><h2>예배 시간</h2>' + times(data.worship || [], true) + '</section>' +
-        '<section><h2>오시는 길</h2>' + place() + '</section>' +
+        '<section><h2>예배 시간 안내</h2>' + times(data.worship || [], true) + '</section>' +
+        '<section><h2>오시는 길</h2>' + place() + '</section>' + gospel() +
         '<a class="btn line" href="#/intro">교회 소개 보기</a>');
     },
     bulletin: function (id) {
@@ -624,6 +623,36 @@
   function film(href, id, title, sub) {
     return vid(id) ? '<li><a class="film" href="' + esc(href) + '"><span class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg"><svg aria-hidden="true" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="rgba(12,24,44,.62)" stroke="#fff" stroke-width="2"/><path d="M25 19 42 30 25 41Z" fill="#fff"/></svg></span><strong>' + esc(title) + '</strong><small>' + esc(sub) + '</small></a></li>' : '';
   }
+  /* ---------- 사영리 ----------
+     영상은 한국CCC 공식 채널의 것을 그대로 불러와요. 그림 네 장과 설명은 우리 앱에서 새로 만들었어요. */
+  var GOSPEL = 'UqhXlxiLrDU';
+  var LAWS = [
+    ['하나님은 당신을\n사랑하십니다', '하나님은 우리를 사랑으로 지으셨고, 함께 살며 참된 기쁨을 누리기를 바라십니다.', '하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라', '요한복음 3:16', '빛이 비치는 땅에 한 사람이 서 있는 그림'],
+    ['죄가 그 사이를\n갈라놓았습니다', '사람은 하나님을 떠나 제 뜻대로 살다가 그 사랑을 잃어버렸습니다. 착한 일이나 노력만으로는 이 틈을 건널 수 없습니다.', '모든 사람이 죄를 범하였으매 하나님의 영광에 이르지 못하더니', '로마서 3:23', '땅이 갈라져 사람과 빛이 멀어진 그림'],
+    ['예수님이\n길이 되셨습니다', '예수 그리스도께서 우리 죄를 대신해 십자가에서 죽으시고 다시 살아나셔서, 하나님께 가는 길을 여셨습니다.', '우리가 아직 죄인 되었을 때에 그리스도께서 우리를 위하여 죽으심으로 하나님께서 우리에게 대한 자기의 사랑을 확증하셨느니라', '로마서 5:8', '갈라진 틈 위에 십자가가 다리로 놓인 그림'],
+    ['예수님을 마음에\n모셔 들입니다', '예수님을 나의 구주와 주님으로 믿고 받아들이면, 하나님의 자녀가 되어 새 삶을 시작합니다.', '영접하는 자 곧 그 이름을 믿는 자들에게는 하나님의 자녀가 되는 권세를 주셨으니', '요한복음 1:12', '한 사람이 십자가 다리를 건너 빛으로 가는 그림']
+  ];
+  function scene(n, alt) {
+    var man = '<g class="man"><circle cx="0" cy="-31" r="7"/><path d="M-8 0V-13a8 9 0 0 1 16 0V0Z"/></g>';
+    return '<svg class="scene s' + n + '" role="img" aria-label="' + alt + '" viewBox="0 0 320 170"><defs><linearGradient id="sk' + n + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17306A"/><stop offset=".62" stop-color="#6F8CC6"/><stop offset="1" stop-color="#FFC27A"/></linearGradient><radialGradient id="gl' + n + '"><stop offset="0" stop-color="#FFF6DC"/><stop offset=".35" stop-color="#FFDf9A" stop-opacity=".85"/><stop offset="1" stop-color="#FFC878" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="320" height="170" fill="url(#sk' + n + ')"/><g class="sun"><circle cx="262" cy="72" r="70" fill="url(#gl' + n + ')"/><circle cx="262" cy="72" r="17" fill="#FFF8E6"/></g>' +
+      (n === 1 ? '<path class="land" d="M0 120H320V170H0Z"/>' : '<path class="land l" d="M0 120H112L104 145 110 170H0Z"/><path class="land r" d="M208 120H320V170H212L218 146Z"/>') +
+      (n > 2 ? '<g class="cross"><path d="M98 113H222V123H98Z"/><path d="M155 66H165V123H155ZM139 80H181V90H139Z"/></g>' : '') +
+      '<g transform="translate(' + (n === 1 ? 178 : 62) + ' ' + (n === 4 ? 113 : 120) + ')">' + man + '</g></svg>';
+  }
+  function gospel() {
+    return '<section class="gospel" id="gospel"><h2>사영리</h2><p>하나님을 만나는 길을 네 가지로 풀어 쓴 이야기입니다. 교회가 처음이신 분도 편하게 보실 수 있습니다.</p>' +
+      '<div id="gfilm"><button type="button" class="film" data-play><span class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + GOSPEL + '/mqdefault.jpg"><svg aria-hidden="true" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="rgba(12,24,44,.62)" stroke="#fff" stroke-width="2"/><path d="M25 19 42 30 25 41Z" fill="#fff"/></svg></span><strong>영상으로 보는 사영리</strong><small>모래 그림 애니메이션, 약 7분</small></button></div>' +
+      '<p class="meta">영상: 한국대학생선교회(CCC) 공식 유튜브</p><h3>그림으로 보는 사영리</h3>' +
+      deck(LAWS.map(function (l, i) {
+        return '<article class="slide dark law">' + scene(i + 1, l[4]) + '<div><h2>' + l[0] + '</h2><p>' + l[1] + '</p><blockquote>' + l[2] + '<cite>' + l[3] + '</cite></blockquote></div></article>';
+      })) + '<a class="btn" href="#/ask">목회자와 이야기하고 싶어요</a><p class="meta">성경 본문은 성경전서 개역한글판(대한성서공회)입니다.</p></section>';
+  }
+  app.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-play]')) return;
+    var b = document.getElementById('gfilm');
+    b.innerHTML = player(GOSPEL, '사영리에 대하여 들어 보셨습니까?').replace('?rel=0', '?autoplay=1&rel=0');
+  });
   /** 오늘의 추천 찬양: 채널마다 한 곡씩, 날마다 다른 곡 */
   var songTurn = 0;
   function songsHtml() {

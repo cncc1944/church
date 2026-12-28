@@ -145,7 +145,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .fs svg{width:1.3rem;height:1.3rem}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=30) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=31) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
@@ -395,3 +395,26 @@ button.row{width:100%;border:0;background:none;font:inherit;color:inherit;text-a
 .swrow:disabled{cursor:default}
 .swrow:disabled .sw i{opacity:.5}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.menu small{font-size:.92rem;font-weight:500;color:var(--soft)}
+button.film{width:100%;border:0;padding:0 0 .7rem;text-align:left;font-size:1rem}
+.gospel{display:flex;flex-direction:column;gap:.8rem}
+.gospel>p,.gospel>h2,.gospel>h3{margin:0}
+.gospel h3{margin-top:.6rem;font-size:1.15rem}
+.slide.law{justify-content:flex-start;gap:0;padding:0;overflow:hidden}
+.slide.law>div{display:flex;flex-direction:column;gap:.7rem;padding:1.1rem 1.2rem 1.3rem}
+.slide.law h2,.slide.law p{margin:0}
+.slide.law blockquote{margin:.2rem 0 0;padding-left:.9rem;border-left:4px solid #FFD59B;font-weight:600;line-height:1.6}
+.slide.law cite{display:block;margin-top:.3rem;font-style:normal;font-size:.95rem;color:#FFD59B}
+.scene{display:block;width:100%;height:auto;flex-shrink:0}
+.scene .land{fill:#101D3A}.scene .man{fill:#fff}.scene .cross{fill:#FFF3D6}
+.scene .sun{transform-origin:262px 72px;animation:glow 5s ease-in-out infinite alternate}
+.scene .l{animation:partL 7s ease-out infinite}.scene .r{animation:partR 7s ease-out infinite}
+.s3 .l,.s3 .r,.s4 .l,.s4 .r{animation:none}
+.s3 .cross{animation:lower 7s ease-out infinite}
+.s4 .man{animation:walk 8s ease-in-out infinite}
+@keyframes glow{from{transform:scale(.88)}to{transform:scale(1.06)}}
+@keyframes partL{0%,8%{transform:translateX(48px)}45%,100%{transform:none}}
+@keyframes partR{0%,8%{transform:translateX(-48px)}45%,100%{transform:none}}
+@keyframes lower{0%,8%{transform:translateY(-130px);opacity:0}45%,100%{transform:none;opacity:1}}
+@keyframes walk{0%,10%{transform:none;opacity:1}65%,90%{transform:translateX(176px);opacity:1}100%{transform:translateX(176px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.scene *{animation:none!important}.s4 .man{transform:translateX(150px)}}

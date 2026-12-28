@@ -23,7 +23,7 @@ var FORMS = {
     { k: '행사일', type: 'date', help: '행사가 아니면 비워 두세요.' },
     { k: '게시시작일', type: 'date', req: true, today: true },
     { k: '게시종료일', type: 'date', help: '이날까지 보이고 자동으로 사라집니다. 비우면 계속 보입니다.' },
-    { k: '상단고정', label: '첫 화면 맨 위에 고정', type: 'choice', opts: ['아니오', '예'], req: true }] },
+    { k: '상단고정', label: '소식 목록 맨 위에 고정', type: 'choice', opts: ['아니오', '예'], req: true }] },
   '주보': { id: '주보ID', prefix: 'B', state: '상태', on: '게시', off: '숨김', title: '날짜', sub: ['제목'], newest: '날짜', fields: [
     { k: '날짜', label: '주일 날짜', type: 'date', req: true, today: true },
     { k: '제목', label: '절기·주일 이름', type: 'text', max: 60, help: '예: 대림절 둘째 주일' },
