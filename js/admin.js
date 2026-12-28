@@ -208,7 +208,7 @@
       if (my !== seq) return;
       flash = note;
       var org = {}; S.orgs.forEach(function (o) { org[o.id] = o.name; });
-      show('관리자 초대·관리', '<div id="code"></div><section><h2>새 관리자 초대</h2><form class="stack" id="f"><fieldset class="field"><legend>권한</legend><div class="radios"><label><input type="radio" name="role" value="기관" checked>기관 관리자</label><label><input type="radio" name="role" value="전체">전체 관리자</label></div></fieldset>' +
+      show('관리자 초대·관리', '<div id="newcode"></div><section><h2>새 관리자 초대</h2><form class="stack" id="f"><fieldset class="field"><legend>권한</legend><div class="radios"><label><input type="radio" name="role" value="기관" checked>기관 관리자</label><label><input type="radio" name="role" value="전체">전체 관리자</label></div></fieldset>' +
         '<div class="field"><label for="org">맡을 기관</label><select id="org" name="org">' + S.orgs.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name) + '</option>'; }).join('') + '</select><small class="meta">전체 관리자는 고르지 않아도 됩니다.</small></div><button class="btn" type="submit">초대 코드 만들기</button></form></section>' +
         '<section><h2>지금 관리자</h2><ul class="list">' + d.rows.map(function (a) {
           return '<li class="item"><div><strong>' + esc(a.name) + '</strong> (' + esc(a.id) + ')<br><small class="meta">' + esc([a.role === '전체' ? '전체 관리자' : (org[a.org] || '기관') + ' 관리자', a.on ? '' : '사용 중지됨', a.last ? '마지막 로그인 ' + a.last : ''].filter(Boolean).join(', ')) + '</small></div>' +
@@ -220,8 +220,8 @@
     }).catch(function (e) { if (my === seq) { if (!S.token) login(); err(e); } });
   }
   function code(d) {
-    $('#code').innerHTML = '<div class="card stack" role="status"><p>초대 코드</p><p class="code">' + esc(d.code) + "</p><p class=\"meta\">받을 분께만 직접 전해 주세요. 24시간 안에 한 번만 쓸 수 있습니다. 관리자 로그인 화면의 '초대 코드로 시작하기'에 넣으면 됩니다.</p></div>";
-    $('#code').scrollIntoView({ block: 'center' });
+    $('#newcode').innerHTML = '<div class="card stack" role="status"><p>초대 코드</p><p class="code">' + esc(d.code) + "</p><p class=\"meta\">받을 분께만 직접 전해 주세요. 24시간 안에 한 번만 쓸 수 있습니다. 관리자 로그인 화면의 '초대 코드로 시작하기'에 넣으면 됩니다.</p></div>";
+    $('#newcode').scrollIntoView({ block: 'center' });
   }
   function password() {
     show('비밀번호 바꾸기', '<form class="stack" id="f"><input type="text" name="u" autocomplete="username" value="' + esc(S.me.id) + '" hidden>' + input('old', '지금 비밀번호', 'password', 'autocomplete="current-password" required') +
