@@ -312,7 +312,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.pinned; })[0];
       var b = data.bulletin;
-      return '<div class="hero"><img src="img/hero.jpg?v=18" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<div class="hero"><img src="img/hero.jpg?v=19" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet"><div class="stack">' + offline() +
         (pin ? '<a class="notice" href="#/news/' + encodeURIComponent(pin.id) + '"><b>공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div>' +
@@ -480,29 +480,41 @@
   var V = { w: 'all', cats: null, etc: false, rows: [], more: false, busy: false, fail: false, n: 0 }, films = {};
   function vid(id) { return /^[\w-]{11}$/.test(id || '') ? id : ''; }
   function player(id, title) {
-    return vid(id) ? '<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1" title="' + esc(title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' : '';
+    // 전체 화면을 우리 앱이 맡아야 좌우 여백이 같아져요. 그 기능이 없는 아이폰에서는 유튜브 버튼을 그대로 써요
+    var own = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+    return vid(id) ? '<div class="player' + (own ? ' own' : '') + '"><div class="screen"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1' + (own ? '&fs=0' : '') + '" title="' + esc(title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+      (own ? '<button type="button" class="fs" data-fs>' + icon('<path d="M4 14V6H12M30 6H38V14M38 28V36H30M12 36H4V28"/>') + '<span>전체 화면</span></button>' : '') + '</div>' : '';
   }
-  /* 유튜브의 전체 화면 버튼을 누르면 휴대폰을 돌리지 않아도 가로로 보여 줘요.
-     카메라 구멍 쪽을 비워 두는 휴대폰에서는 영상이 한쪽으로 밀리므로, 비운 폭의 절반만큼 되돌려 가운데에 둬요. */
-  function fullEl() { var f = document.fullscreenElement || document.webkitFullscreenElement; return f && f.closest('.player') ? f : null; }
+  /* 전체 화면: 휴대폰을 돌리지 않아도 가로로, 좌우 여백이 똑같게 보여 줘요. */
+  function fullEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  /** 휴대폰이 카메라 구멍 쪽을 비워 두면 반대쪽도 같은 폭을 비워서 가운데를 맞춰요 */
   function center() {
     var f = fullEl();
-    if (!f) return;
+    if (!f || !f.classList.contains('player')) return;
     var gap = window.innerWidth > window.innerHeight ? Math.max(screen.width, screen.height) - window.innerWidth : 0;
-    var angle = screen.orientation ? screen.orientation.angle : window.orientation;
-    f.style.translate = gap > 0 && gap < 120 ? (angle === 270 || angle === -90 ? gap / 2 : -gap / 2) + 'px 0' : '';
+    var angle = screen.orientation ? screen.orientation.angle : window.orientation, right = angle === 270 || angle === -90;
+    if (!(gap > 0 && gap < 120)) gap = 0;
+    f.style.paddingLeft = right ? gap + 'px' : ''; f.style.paddingRight = right ? '' : gap + 'px';
   }
-  var lastFull = null;
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) {
     document.addEventListener(n, function () {
       var f = fullEl(), o = window.screen && screen.orientation;
-      if (lastFull && lastFull !== f) lastFull.style.translate = '';
-      lastFull = f;
+      app.querySelectorAll('.player').forEach(function (p) {
+        p.style.paddingLeft = p.style.paddingRight = '';
+        var t = p.querySelector('.fs span'); if (t) t.textContent = p === f ? '닫기' : '전체 화면';
+      });
       try { if (f && o && o.lock) o.lock('landscape').catch(function () {}); else if (!f && o && o.unlock) o.unlock(); } catch (e) { /* 지원하지 않는 휴대폰 */ }
       [0, 300, 900].forEach(function (t) { setTimeout(center, t); });
     });
   });
   window.addEventListener('resize', center);
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-fs]');
+    if (!b) return;
+    if (fullEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    var p = b.parentNode, r = (p.requestFullscreen || p.webkitRequestFullscreen).call(p, { navigationUI: 'hide' });
+    if (r && r.catch) r.catch(function () {});
+  });
   function videoCard(v) {
     return vid(v.id) ? '<li><a class="film" href="#/video/' + v.id + '"><span class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg"><svg aria-hidden="true" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="rgba(12,24,44,.62)" stroke="#fff" stroke-width="2"/><path d="M25 19 42 30 25 41Z" fill="#fff"/></svg></span><strong>' + esc(v.title) + '</strong><small>' + esc(day(v.date, true)) + '</small></a></li>' : '';
   }
