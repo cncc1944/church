@@ -1,0 +1,54 @@
+/* 모든 크기는 rem: '글씨 크게'를 누르면 전체가 함께 커져요. */
+:root{--green:#0F4C4A;--green-dark:#0A3533;--ink:#16302E;--ground:#EEF3F2;--line:#A9C5C1;--gold:#F2B632}
+html{font-size:20px;-webkit-text-size-adjust:100%}
+html.big{font-size:24px}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:640px;min-height:100vh;background:var(--ground);color:var(--ink);font-family:'IBM Plex Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;display:flex;flex-direction:column}
+a{color:var(--green)}
+button{font-family:inherit;cursor:pointer}
+h1,h2,h3,p,ul,dl,dd{margin:0}
+ul{padding:0;list-style:none}
+:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+main,main:focus-visible{flex:1;outline:none}
+
+.top{background:var(--green);color:#fff;padding:calc(.8rem + env(safe-area-inset-top)) .8rem .4rem;display:flex;justify-content:space-between;align-items:center;gap:.4rem}
+.brand{color:#fff;text-decoration:none;display:flex;flex-direction:column}
+.brand span{font-size:.8rem;color:#CFE3E0}
+.brand strong{font-size:1.3rem;line-height:1.25;white-space:nowrap}
+.size-btn{min-height:64px;padding:0 .5rem;border:2px solid #fff;border-radius:12px;background:transparent;color:#fff;font-size:1rem;font-weight:700;white-space:nowrap}
+.vision{background:var(--green);color:#fff;padding:0 .8rem .2rem;font-size:.9rem;line-height:1.4}
+.scene{display:block;width:100%;margin-top:-1px;background:var(--green)}
+
+.wrap{padding:.4rem .8rem 1.4rem;display:flex;flex-direction:column;gap:1.6rem}
+.page{padding-top:1rem}
+section{display:flex;flex-direction:column;gap:.6rem}
+h1{font-size:1.45rem;line-height:1.3}
+h2{font-size:1.25rem;line-height:1.3}
+h3{font-size:1.1rem;line-height:1.35}
+.stack{display:flex;flex-direction:column;gap:.7rem}
+
+.notice{min-height:64px;padding:.5rem .8rem;border-radius:14px;background:var(--gold);color:var(--ink);display:flex;align-items:center;gap:.6rem;text-decoration:none;line-height:1.35;font-weight:600}
+.notice b{flex-shrink:0}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.menu a{min-height:6rem;padding:.7rem;border:2px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);display:flex;flex-direction:column;justify-content:space-between;gap:.4rem;text-decoration:none;font-size:1.1rem;line-height:1.25;font-weight:700}
+.menu svg{width:2.1rem;height:2.1rem}
+.menu a:active,.row:active{background:#E1ECEA}
+
+.card{background:#fff;border-radius:16px;padding:.8rem}
+.list{background:#fff;border-radius:16px;padding:.2rem .8rem}
+.list>li+li{border-top:1px solid var(--line)}
+.row{min-height:76px;padding:.6rem 0;display:flex;flex-direction:column;justify-content:center;color:var(--ink);text-decoration:none;line-height:1.4}
+.row strong{font-weight:600}
+.row small,.meta{font-size:.9rem;color:#3F5B58}
+.btn{min-height:68px;padding:.5rem .8rem;border:0;border-radius:14px;background:var(--green);color:#fff;font-size:1.1rem;line-height:1.3;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.btn:hover{background:var(--green-dark);color:#fff}
+.btn.line{background:transparent;border:2px solid var(--green);color:var(--green)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.times>div{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0 .8rem;padding:.55rem 0}
+.times>div+div{border-top:1px solid var(--line)}
+.times dt{font-weight:700}
+.times dd{text-align:right;margin-left:auto}
+.body{white-space:pre-line}
+.empty{background:#fff;border-radius:16px;padding:1rem .8rem;text-align:center}
+.offline{background:#FFF4D6;padding:.6rem .8rem;border-radius:14px}
+.foot{border-top:1px solid var(--line);padding:.8rem .8rem calc(1rem + env(safe-area-inset-bottom));text-align:center;font-size:.9rem}

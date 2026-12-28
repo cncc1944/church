@@ -1,0 +1,75 @@
+# apps-script 폴더가 바뀌면 교회 구글 계정의 Apps Script에 자동으로 올려요.
+# 처음에는 프로젝트를 새로 만들고 주소를 apps-script/deploy.json과 js/api-url.js에 적어 둬요.
+# 필요한 것: 저장소 Secret CLASPRC_JSON (교회 계정으로 clasp login 한 내용)
+name: 서버 자동 배포
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/**', '.github/workflows/deploy-server.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 교회 계정 확인
+        env:
+          CLASPRC: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          [ -n "$CLASPRC" ] || { echo "::error::CLASPRC_JSON Secret이 없어요."; exit 1; }
+          npm i -g @google/clasp@2.4.2 >/dev/null 2>&1
+          printf '%s' "$CLASPRC" > ~/.clasprc.json
+          if clasp login --status 2>&1 | grep -q 'cncc1944@'; then echo "교회 계정이 맞아요."
+          else echo "::error::Secret이 교회 계정의 로그인이 아니거나 만료됐어요."; exit 1; fi
+
+      - name: 올리고 배포
+        run: |
+          set -euo pipefail
+          CONF="$GITHUB_WORKSPACE/apps-script/deploy.json"
+          SID=$(node -p "try{require('$CONF').scriptId||''}catch(e){''}")
+          DID=$(node -p "try{require('$CONF').deploymentId||''}catch(e){''}")
+          mkdir /tmp/gas && cd /tmp/gas
+          if [ -z "$SID" ]; then
+            clasp create --title "창녕중앙교회 웹앱 서버" --type standalone
+            SID=$(node -p "require('./.clasp.json').scriptId")
+            printf '{\n  "scriptId": "%s",\n  "deploymentId": ""\n}\n' "$SID" > "$CONF"
+          fi
+          printf '{"scriptId":"%s"}' "$SID" > .clasp.json
+          cp "$GITHUB_WORKSPACE/apps-script/Code.gs" ./Code.js
+          cp "$GITHUB_WORKSPACE/apps-script/appsscript.json" ./appsscript.json
+          clasp push --force
+          DESC="자동 배포 ${GITHUB_SHA::7}"
+          if [ -z "$DID" ]; then
+            OUT=$(clasp deploy --description "$DESC"); echo "$OUT"
+            DID=$(echo "$OUT" | grep -oE 'AKfy[A-Za-z0-9_-]+' | head -1)
+            [ -n "$DID" ]
+            printf '{\n  "scriptId": "%s",\n  "deploymentId": "%s"\n}\n' "$SID" "$DID" > "$CONF"
+            printf "window.CHURCH_API = 'https://script.google.com/macros/s/%s/exec';\n" "$DID" > "$GITHUB_WORKSPACE/js/api-url.js"
+          else
+            clasp deploy --deploymentId "$DID" --description "$DESC"
+          fi
+
+      - name: 주소 저장
+        if: always()
+        run: |
+          rm -f ~/.clasprc.json
+          git add apps-script/deploy.json js/api-url.js 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "서버 주소 저장"
+          git pull --rebase origin main
+          git push
