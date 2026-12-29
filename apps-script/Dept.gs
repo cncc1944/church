@@ -42,12 +42,25 @@ function scoreKeep_(org, rows) {
   log.forEach(function (r) { if (r['준날'].slice(0, 7) === month && MOVES.indexOf(r['항목']) < 0) sum[r['점수ID']] = (sum[r['점수ID']] || 0) + Number(r['점수']); });
   var got = {};
   log.forEach(function (r) { (got[r['점수ID']] = got[r['점수ID']] || []).push(r); });
-  rows.forEach(function (r) { r.m = Math.max(0, sum[r.id] || 0); r.c = colors_(got[r.id] || [], r.n); name[r.id] = r.name; });
+  rows.forEach(function (r) { r.m = Math.max(0, sum[r.id] || 0); r.c = colors_(got[r.id] || [], r.n); r.s = tally_(got[r.id] || []); name[r.id] = r.name; });
   var feed = log.filter(function (r) { return name[r['점수ID']] && Number(r['점수']) > 0 && MOVES.indexOf(r['항목']) < 0; }).slice(-8).reverse()
     .map(function (r) { return { id: r['기록ID'], name: name[r['점수ID']], item: r['항목'], n: Number(r['점수']), at: r['적은시각'] }; });
   var out = { ok: true, rows: rows, feed: feed };
-  CacheService.getScriptCache().put('SCORE_' + org, JSON.stringify(out), SCORE_SEC);
+  CacheService.getScriptCache().put('SCORE3_' + org, JSON.stringify(out), SCORE_SEC);
   return out;
+}
+/** 한 사람이 무엇으로 몇 번, 몇 달란트를 받았는지. '새로 시작'을 하면 그 뒤부터 세요. */
+function tally_(log) {
+  var by = {}, order = [];
+  log.forEach(function (r) {
+    if (r['항목'] === MOVES[1]) { by = {}; order = []; return; }
+    if (r['항목'] === MOVES[0]) return;
+    var v = Number(r['점수']) || 0, a = by[r['항목']];
+    if (!a) { a = by[r['항목']] = [r['항목'], 0, 0]; order.push(a); }
+    if (v > 0) a[1]++;
+    a[2] += v;
+  });
+  return order;
 }
 /** 지금 채우는 판(서른 칸)의 스티커 색. 무엇으로 받았는지 규칙 그림 번호(1~5)로, 받은 차례대로 적어요. */
 var LAP = 30;
@@ -67,7 +80,7 @@ var MOVES = ['점수 바로잡기', '새로 시작']; // 상으로 준 것이 �
 
 function scores_(org) {
   org = str_(org, 60);
-  var hit = CacheService.getScriptCache().get('SCORE_' + org);
+  var hit = CacheService.getScriptCache().get('SCORE3_' + org);
   if (hit) return JSON.parse(hit);
   var o = deptOrg_(org);
   if (!o || o['점수판'] !== '사용') return { ok: false, error: 'not_found' };

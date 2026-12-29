@@ -343,7 +343,7 @@ function save_(q, me) {
     CacheService.getScriptCache().remove(CACHE_KEY);
     var after = Object.assign({}, old || {}, row);
     deptClear_(orgOf_(q.tab, after)); if (old) deptClear_(orgOf_(q.tab, old));
-    if (q.tab === '기관') CacheService.getScriptCache().remove('SCORE_' + id);
+    if (q.tab === '기관') CacheService.getScriptCache().remove('SCORE3_' + id);
     if (q.tab === '소식' && !old) fresh = after;
     return { ok: true, id: id, warn: share_(f, old, after) };
   });
@@ -364,7 +364,7 @@ function state_(q, me) {
     ch[f.state] = q.on ? f.on : f.off;
     writeCells_(q.tab, old._row, ch);
     deptClear_(orgOf_(q.tab, old));
-    if (q.tab === '기관') CacheService.getScriptCache().remove('SCORE_' + q.id);
+    if (q.tab === '기관') CacheService.getScriptCache().remove('SCORE3_' + q.id);
     log_(me.id, q.on ? '다시 보이기' : '숨기기', q.tab, q.id, f.board ? null : old);
     CacheService.getScriptCache().remove(CACHE_KEY);
     return { ok: true, warn: share_(f, old, Object.assign({}, old, ch)) };

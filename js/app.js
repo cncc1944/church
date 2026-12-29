@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=63" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=64" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -1126,13 +1126,13 @@
   function boardHtml(rows) {
     return '<ol class="stick">' + rows.map(function (r, i) {
       var lap = r.n ? Math.floor((r.n - 1) / LAP) : 0;
-      return '<li data-s="' + esc(r.id) + '"><span class="no">' + (i + 1) + '</span><span class="nm">' + esc(r.name) + '</span>' + stickers(r) + '<b class="num">' + comma(r.n) + '</b>' + (lap ? '<span class="lap">' + (lap + 1) + '번째 판</span>' : '') + '</li>';
+      return '<li data-s="' + esc(r.id) + '"><span class="no">' + (i + 1) + '</span><button type="button" class="nm" data-who="' + esc(r.id) + '">' + esc(r.name) + '</button>' + stickers(r) + '<b class="num">' + comma(r.n) + '</b>' + (lap ? '<span class="lap">' + (lap + 1) + '번째 판</span>' : '') + '</li>';
     }).join('') + '</ol>';
   }
   function rankHtml(rows) {
     var a = ranked(rows), max = Math.max(1, a[0].n), top = a[0].n > 0 && a.length > 2 ? a.slice(0, 3) : [];
-    return (top.length ? '<ol class="podium">' + [1, 0, 2].map(function (i) { var r = top[i]; return '<li class="p' + (i + 1) + '" data-s="' + esc(r.id) + '"><span class="pname">' + esc(r.name) + '</span><b class="num">' + comma(r.n) + '</b><span class="pillar">' + r.rank + '</span></li>'; }).join('') + '</ol>' : '') +
-      (a.length > top.length ? '<ol class="ranks">' + a.slice(top.length).map(function (r) { return '<li data-s="' + esc(r.id) + '"><i style="width:' + Math.round(r.n / max * 100) + '%"></i><span class="rk">' + r.rank + '</span><span class="nm">' + esc(r.name) + '</span><b class="num">' + comma(r.n) + '</b></li>'; }).join('') + '</ol>' : '');
+    return (top.length ? '<ol class="podium">' + [1, 0, 2].map(function (i) { var r = top[i]; return '<li class="p' + (i + 1) + '" data-s="' + esc(r.id) + '"><button type="button" class="pname" data-who="' + esc(r.id) + '">' + esc(r.name) + '</button><b class="num">' + comma(r.n) + '</b><span class="pillar">' + r.rank + '</span></li>'; }).join('') + '</ol>' : '') +
+      (a.length > top.length ? '<ol class="ranks">' + a.slice(top.length).map(function (r) { return '<li data-s="' + esc(r.id) + '"><i style="width:' + Math.round(r.n / max * 100) + '%"></i><span class="rk">' + r.rank + '</span><button type="button" class="nm" data-who="' + esc(r.id) + '">' + esc(r.name) + '</button><b class="num">' + comma(r.n) + '</b></li>'; }).join('') + '</ol>' : '');
   }
   function kst() { var d = new Date(Date.now() + 9 * 36e5); return { m: d.getUTCMonth() + 1, d: d.getUTCDate() }; }
   function val(r) { return talMode === 'month' ? r.m || 0 : r.n; }
@@ -1163,12 +1163,38 @@
       '</div><img class="jesus" alt="" src="img/talent/jesus.webp"></div>' +
       (document.fullscreenEnabled || document.webkitFullscreenEnabled ? '<button type="button" class="btn line" data-tv>점수판을 큰 화면으로 보기</button>' : '');
   }
+  /* 이름을 누르면 나오는 개인 통계: 무엇으로 몇 번, 몇 달란트를 받았는지 */
+  var who1 = document.createElement('dialog');
+  who1.className = 'who1'; who1.setAttribute('aria-labelledby', 'who1n'); document.body.appendChild(who1);
+  function fillWho(d, id) {
+    var r = (d.rows || []).filter(function (x) { return x.id === id; })[0]; if (!r) return shutWho();
+    var got = {}, rules = ((d.talent || {}).rules || []).filter(function (x) { return x.n; }), rest = r.n, extra = [], ec = 0, en = 0, me = ranked(d.rows).filter(function (x) { return x.id === id; })[0];
+    (r.s || []).forEach(function (a) { got[a[0]] = a; rest -= a[2]; });
+    var line = function (k, name, c, n, note) {
+      return '<li' + (n ? '' : ' class="zero"') + '><img alt="" src="img/talent/rule' + k + '.webp"><span class="t"><strong>' + esc(name) + '</strong>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</span><span class="x"><i class="k' + k + '" aria-hidden="true"></i>× ' + n + '</span></li>';
+    };
+    var h = rules.map(function (x) { var a = got[x.name] || [x.name, 0, 0]; delete got[x.name]; return line(ruleIcon(x.name), x.name, a[1], a[2], a[1] ? a[1] + '번 받음' : '아직 없음'); }).join('');
+    Object.keys(got).forEach(function (k) { ec += got[k][1]; en += got[k][2]; extra.push(k + ' ' + got[k][2]); });
+    if (rest) { en += rest; extra.push('점수 조정 ' + (rest > 0 ? '+' : '') + rest); }
+    h += line(5, '그 외', ec, en, extra.join(', ') || '아직 없음');
+    who1.id1 = id;
+    who1.innerHTML = '<div class="wtop"><h3 id="who1n">' + esc(r.name) + '</h3><p>' + (r.n ? me.rank + '위 · ' : '') + kst().m + '월에 ' + comma(r.m || 0) + '달란트</p><button type="button" class="wx" data-shut aria-label="닫기">✕</button></div><ul>' + h + '</ul><p class="wsum"><span>모두 더해서</span><b>' + comma(r.n) + '<small>달란트</small></b></p><button type="button" class="wclose" data-shut>닫기</button>';
+  }
+  function openWho(d, id) {
+    fillWho(d, id); if (who1.open) return;
+    if (who1.showModal) who1.showModal(); else who1.setAttribute('open', '');
+    who1.scrollTop = 0;
+  }
+  function shutWho() { if (!who1.open) return; if (who1.close) who1.close(); else who1.removeAttribute('open'); }
+  who1.addEventListener('click', function (e) { if (e.target === who1 || e.target.closest('[data-shut]')) shutWho(); });
+  window.addEventListener('hashchange', shutWho);
   function still() { return window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches; }
   function paintScores(d, rows) {
     var was = {}, pos = {}, box = document.getElementById('talrows'), mini = document.getElementById('ytop');
     (d.rows || []).forEach(function (r) { was[r.id] = val(r); });
     d.rows = rows;
     if (mini) mini.innerHTML = topThree(rows);
+    if (who1.open && who1.id1) fillWho(d, who1.id1);
     if (!box) return;
     box.querySelectorAll('[data-s]').forEach(function (e) { pos[e.dataset.s] = e.getBoundingClientRect(); });
     box.innerHTML = scoreHtml(rows);
@@ -1192,7 +1218,7 @@
     asking = true;
     call('action=scores&org=' + encodeURIComponent(id)).then(function (a) { 
       if (!a.ok) return;
-      var top = function (f) { return f && f[0] ? f[0].id : ''; }, news = top(a.feed) !== top(d.feed), sig = function (l) { return JSON.stringify(l.map(function (r) { return [r.id, r.name, r.n, r.m, r.c]; })); };
+      var top = function (f) { return f && f[0] ? f[0].id : ''; }, news = top(a.feed) !== top(d.feed), sig = function (l) { return JSON.stringify(l.map(function (r) { return [r.id, r.name, r.n, r.m, r.c, r.s]; })); };
       d.feed = a.feed || []; feedAt = news ? 0 : feedAt + 1;
       var f = document.getElementById('talfeed');
       if (f && (news || d.feed.length > 1)) { f.innerHTML = feedHtml(d); f.classList.toggle('new', news); }
@@ -1206,6 +1232,8 @@
       document.querySelectorAll('[data-mode]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === m)); });
       document.getElementById('talrows').innerHTML = scoreHtml(DEPT[org] && DEPT[org].rows); return;
     }
+    var w = e.target.closest('[data-who]'), at = w && document.getElementById('tal');
+    if (at) return openWho(DEPT[at.dataset.org], w.dataset.who);
     if (!e.target.closest('[data-tv]')) return;
     var b = document.getElementById('tal'); (b.requestFullscreen || b.webkitRequestFullscreen).call(b);
   });
