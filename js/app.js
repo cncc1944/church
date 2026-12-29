@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=54" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=55" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -821,7 +821,8 @@
         content: { title: set('교회이름') + ' 앱', description: '예배 영상, 주보, 말씀, 찬양, 교회 소식을 한곳에서 봅니다.', imageUrl: up.infos.original.url, imageWidth: 800, imageHeight: 800, link: L },
         buttons: [{ title: '앱 열기', link: L }, { title: '예배 다시보기', link: { mobileWebUrl: APP_URL + '#/video', webUrl: APP_URL + '#/video' } }] });
       sayShare('');
-    }).catch(function () {
+    }).catch(function (e) {
+      if (/[?&]check=/.test(location.search)) { var why = ''; try { why = JSON.stringify(e, Object.getOwnPropertyNames(Object(e))).slice(0, 500); } catch (x) {} sayShare('점검: ' + why); return; } // 점검할 때만 까닭을 보여요
       // 카카오에 이 사이트가 아직 등록되지 않았거나 인터넷이 막힌 때
       sayShare(navigator.share ? "카카오톡 카드를 만들지 못했습니다. '링크와 QR 그림 함께 보내기'를 눌러 카카오톡을 골라 주세요." : '카카오톡 카드를 만들지 못했습니다. 링크를 복사해 보내 주세요.');
     });
