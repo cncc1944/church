@@ -146,7 +146,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .fs svg{width:1.3rem;height:1.3rem}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=74) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=75) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
@@ -870,10 +870,10 @@ button.nm,button.pname{border:0;color:inherit;font-family:inherit;line-height:in
 
 /* 묵상 노트 */
 .nrows .row{flex-direction:row;align-items:center;justify-content:flex-start;gap:.9rem}.nd{flex:0 0 3.3rem;padding:.35rem 0;border-radius:14px;background:var(--tint);text-align:center;font-size:.85rem;line-height:1.2}.nd b{display:block;font-size:1.4rem;font-weight:800}.nt{min-width:0}.nt strong,.nt small{display:block}
-.note{padding:1.1rem 1rem 1.3rem;border-radius:22px;background:#FFFDF6;color:#231F3A;line-height:1.9;background-image:repeating-linear-gradient(transparent 0 2.4rem,rgba(90,80,160,.09) 2.4rem calc(2.4rem + 1px))}
-.note h3{margin:1.3rem 0 .3rem;font-size:1.12rem;line-height:1.5;color:#3A2BA8}.note h3:first-child{margin-top:0}
-.note input{display:inline-block;width:6.2em;max-width:100%;min-height:0;height:2.1rem;margin:0 .2rem;padding:0 .4rem;border:0;border-bottom:2px solid #5B4BD6;border-radius:6px 6px 0 0;background:#EEEAFF;color:#231F3A;text-align:center;font-weight:700}
-.note textarea{display:block;margin:.5rem 0 .2rem;min-height:6.5rem;border:2px solid #C9C2F2;background:#fff;color:#231F3A}
+.nbook{padding:1.1rem 1rem 1.3rem;border-radius:22px;background:#FFFDF6;color:#231F3A;line-height:1.9;background-image:repeating-linear-gradient(transparent 0 2.4rem,rgba(90,80,160,.09) 2.4rem calc(2.4rem + 1px))}
+.nbook h3{margin:1.3rem 0 .3rem;font-size:1.12rem;line-height:1.5;color:#3A2BA8}.nbook h3:first-child{margin-top:0}
+.nbook input{display:inline-block;width:6.2em;max-width:100%;min-height:0;height:2.1rem;margin:0 .2rem;padding:0 .4rem;border:0;border-bottom:2px solid #5B4BD6;border-radius:6px 6px 0 0;background:#EEEAFF;color:#231F3A;text-align:center;font-weight:700}
+.nbook textarea{display:block;margin:.5rem 0 .2rem;min-height:6.5rem;border:2px solid #C9C2F2;background:#fff;color:#231F3A}
 .ytile.ynote{min-height:8.4rem;background:linear-gradient(130deg,#2A2470,#7A4FC9 60%,#E88AB2)}.ytile.ynote strong{font-size:1.15rem}
 .ytabs a{padding:0 .3rem}
 #talrows [data-s]{cursor:pointer;-webkit-tap-highlight-color:rgba(61,145,255,.25)}
@@ -945,3 +945,7 @@ html.big .hop .size-btn{padding:0 .55rem;font-size:.86rem}
 html.bookfull #hop{display:none}
 @media (min-width:940px) and (min-height:501px){#hop{bottom:1.2rem}}
 body:has(>#hop) .foot{padding-bottom:4.4rem}
+
+/* 교회 전체 묵상 노트 */
+.p-note .tkey{align-self:flex-end;margin-bottom:0}.p-note .nsend{margin-top:.6rem}
+.foot .admin-link[hidden]{display:none}

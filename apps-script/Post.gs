@@ -52,7 +52,7 @@ function applySet_(set, mark) {
           var row = Object.assign({ '상태': '게시', '작성시각': now_(), '수정시각': now_(), '작성자ID': '주보' }, r);
           append_(tab, row);
           log_('주보', '등록', tab, r[id], '');
-          if (r['기관ID']) deptClear_(r['기관ID']);
+          deptClear_(orgOf_(tab, r));
         });
       });
       Object.keys(set.fill || {}).forEach(function (tab) {
@@ -70,7 +70,7 @@ function applySet_(set, mark) {
           Object.keys(want).forEach(function (k) { if (r[k] === want[k][0]) ch[k] = want[k][1]; });
           if (!Object.keys(ch).length) return;
           writeCells_(tab, r._row, ch); log_('주보', '수정', tab, r[FORMS[tab].id], null);
-          if (r['기관ID']) deptClear_(r['기관ID']);
+          deptClear_(orgOf_(tab, r));
         });
       });
       props.setProperty(mark, set.key);

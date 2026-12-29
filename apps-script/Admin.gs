@@ -90,6 +90,11 @@ var FORMS = {
     { k: '본문', label: '내용', type: 'long', max: 5000, help: '누구나 보는 글입니다. 학생 전화번호나 집안 사정은 적지 말아 주세요.' },
     { k: '자료사진', label: '사진이나 주보 그림 (JPG)', type: 'photos', max: 12, help: '여러 장을 한꺼번에 고르면 파일 이름 순서대로 올라가고, 앱에서 한 장씩 넘겨 봅니다. 학생 얼굴이 나온 사진은 부모님께 먼저 여쭤봐 주세요.' },
     { k: '상단고정', label: '맨 위에 고정', type: 'choice', opts: ['아니오', '예'], req: true }] },
+  '묵상노트': { id: '노트ID', prefix: 'K', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['날짜'], newest: '날짜', fields: [
+    { k: '제목', type: 'text', max: 80, req: true, help: '예: 여기까지 도와주신 하나님 (사무엘상 7:12)' },
+    { k: '날짜', type: 'date', req: true, today: true },
+    { k: '본문', label: '내용', type: 'long', max: 5000, req: true, help: "[ ] 를 적으면 빈칸이, 한 줄에 [적기] 라고 적으면 길게 쓰는 칸이 됩니다. '1. '로 시작하는 줄은 큰 제목이 됩니다. 제출한 분이 있으면 빈칸의 수와 순서는 바꾸지 말아 주세요." },
+    { k: '자료사진', label: '함께 볼 사진 (JPG)', type: 'photos', max: 12, help: '없어도 됩니다.' }] },
   '돕는곳': { id: '곳ID', prefix: 'H', state: '표시', on: '예', off: '아니오', title: '이름', sub: ['구분', '담당'], fields: [
     { k: '구분', type: 'choice', opts: ['교회', '기관', '선교사'], req: true },
     { k: '이름', type: 'text', max: 40, req: true },
@@ -134,7 +139,7 @@ function doPost(e) {
     var q = JSON.parse(e.postData.contents);
     var open = { login: login_, join: join_, ask: ask_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_, pushOn: pushOn_, pushOff: pushOff_, ring: ringText_, noteSend: noteSend_ };
     var priv = { me: me_, careMark: careMark_, adminRole: adminRole_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, password: password_,
-      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_, careBell: careBell_, score: score_, noteList: noteList_, noteMark: noteMark_ };
+      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_, careBell: careBell_, score: score_, noteList: noteList_, noteLink: noteLink_, noteMark: noteMark_ };
     if (has_(open, q.action)) return json_(open[q.action](q));
     if (!has_(priv, q.action)) fail_('bad_request');
     return json_(priv[q.action](q, auth_(q.token)));
@@ -272,6 +277,7 @@ function form_(tab, me) {
 
 /** 이 줄이 어느 기관 것인지. 기관 관리자는 자기 기관 것만 다뤄요. */
 function orgOf_(tab, r) {
+  if (tab === '묵상노트') return CHURCH;
   if (tab === '기관' || tab === '게시글' || tab === '기관소식') return r['기관ID'];
   var p = tab === '댓글' && read_('게시글').filter(function (x) { return x['글ID'] === r['글ID']; })[0];
   return p ? p['기관ID'] : '';

@@ -80,6 +80,7 @@
     ['#/help', '돕는 교회·기관', '<path d="M5 24H11L18 28H25C28 28 28 33 25 33H18M25 31 34 25C37 23 39 26 37 28L27 37H11L5 34ZM22 19C16 15 13 12 13 9A4.500 4.500 0 0 1 22 8 4.500 4.500 0 0 1 31 9C31 12 28 15 22 19Z"/>'],
     ['#/welcome', '처음 오셨나요? <small>(예배 시간 안내)</small>', '<path d="M8 38V6H28V38M4 38H38M28 12H33V38M22 21V24"/>']
   ];
+  var NOTE = ['#/note', '묵상 노트', '<path d="M33 20V8A3 3 0 0 0 30 5H10A3 3 0 0 0 7 8V34A3 3 0 0 0 10 37H20M13 13H27M13 20H24M13 27H19M24 37 25.500 31 35 21.500 39 25.500 29.500 35Z"/>'];
   var PAPER = '<rect x="8" y="4" width="26" height="34" rx="3"/><path d="M14 13H28M14 20H28M14 27H22"/>';
   // 넓은 화면의 왼쪽 메뉴에만 더 보이는 것
   var WIDE = [['community', '#/community', '기관', MENU[5][2]], ['word', '#/word', '말씀', MORE[0][2]], ['calendar', '#/calendar', '교회력', MORE[1][2]], ['bulletins', '#/bulletins', '주보', PAPER], ['ask', '#/ask', '기도·심방', MORE[2][2]]];
@@ -392,7 +393,7 @@
   }
   var cur = 'home', SUB = {
     intro: '', wed: '수요예배 강해 자료', video: '지난 예배를 다시 드릴 수 있습니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
-    community: '어느 집이든 편하게 들어오세요', help: '함께 기도하며 섬깁니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', bulletins: '날짜를 누르면 그 주의 주보가 열립니다', ask: '함께 기도하겠습니다', welcome: '사영리, 예배 시간 안내, 오시는 길', all: '', share: '주변 분들께 교회 앱을 알려 주세요'
+    community: '어느 집이든 편하게 들어오세요', help: '함께 기도하며 섬깁니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', bulletins: '날짜를 누르면 그 주의 주보가 열립니다', ask: '함께 기도하겠습니다', welcome: '사영리, 예배 시간 안내, 오시는 길', all: '', note: '말씀을 읽고 빈칸을 채우고 생각을 적어 보세요', share: '주변 분들께 교회 앱을 알려 주세요'
   };
   function page(title, html, sub) {
     var text = sub === undefined ? (location.hash.split('/').length < 3 ? SUB[cur] : '') : sub;
@@ -405,7 +406,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=74" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=75" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -426,8 +427,14 @@
       }), '이전 말씀', '다음 말씀') + '<button type="button" class="btn" data-share="now">이 말씀 보내기</button>' +
         '<p class="meta">본문은 성경전서 개역한글판(대한성서공회)입니다. 매일의 구절은 Midvash와 OurManna의 공개 자료를 따릅니다.</p>', day(today, true));
     },
-    all: function () { return page('전체 메뉴', menu(MENU.concat(MORE), 'rows') + '<div class="stack"><a class="paper" href="#/bulletins"><span><strong>주보 보기</strong><small>지난 주보도 날짜별로 봅니다</small></span>' + icon(PAPER) + '</a>' + album() + '</div>' + bellHtml() + '<section><h2>교회 앱 알리기</h2><a class="btn" href="#/share">앱 공유하기</a></section>', set('비전')); },
+    all: function () { return page('전체 메뉴', menu(MENU.concat([MORE[0], NOTE], MORE.slice(1)), 'rows') + '<div class="stack"><a class="paper" href="#/bulletins"><span><strong>주보 보기</strong><small>지난 주보도 날짜별로 봅니다</small></span>' + icon(PAPER) + '</a>' + album() + '</div>' + bellHtml() + '<section><h2>교회 앱 알리기</h2><a class="btn" href="#/share">앱 공유하기</a></section>', set('비전')); },
     share: function () { return shareView(); },
+    /* 교회 전체 묵상 노트. 적고 제출하는 방법은 청소년부 묵상 노트와 같아요 */
+    note: function (id) {
+      var d = loadDept('CH'), L = notesOf(d), n = id && L.filter(function (x) { return x.id === id; })[0], none = d.news ? '아직 올라온 묵상 노트가 없습니다.' : d.fail ? '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' : '불러오고 있습니다.';
+      if (id) return page(n ? n.title : '묵상 노트', (n ? newsBody(n) : '<p class="empty">' + (d.news ? '글이 내려갔거나 볼 수 없는 글입니다.' : none) + '</p>') + '<a class="btn line" href="#/note">묵상 노트 더보기</a>', '묵상 노트');
+      return page('묵상 노트', '<button type="button" class="tkey" data-tadmin="CH" data-what="notes">제출 확인</button>' + (L.length ? noteRows('CH', L) : '<p class="empty">' + none + '</p>'));
+    },
     times: function () { return VIEWS.welcome(); },
     calendar: function () { return page('교회력', '<div class="stack calbox" id="cal" data-full="1">' + calHtml(true) + '</div>' + pastor(true)); },
     welcome: function () {
@@ -977,7 +984,7 @@
     B.got[k] = { wait: true };
     var p = window.CHURCH_API ? send(action, o) : Promise.reject({ code: 'net' });
     p.catch(function (e) { return { fail: e }; })
-      .then(function (d) { if (my !== B.n) return; B.got[k] = d; if (here(/^#\/(community|post)/) && !boardDirty && !typing()) render(); });
+      .then(function (d) { if (my !== B.n) return; B.got[k] = d; if (here(/^#\/(community|post|note)/) && !boardDirty && !typing()) render(); });
     return B.got[k];
   }
   function links(o) {
@@ -1039,9 +1046,9 @@
     }
     return d;
   }
-  function redraw(id) { if (location.hash.indexOf('#/community/' + encodeURIComponent(id)) === 0 && !boardDirty && !typing()) render(); }
+  function redraw(id) { if (location.hash.indexOf(id === 'CH' ? '#/note' : '#/community/' + encodeURIComponent(id)) === 0 && !boardDirty && !typing()) render(); }
   function typing() { var a = document.activeElement; return !!(a && a.closest && a.closest('.nsend,[data-note]')); }
-  function orgHash(id, sub) { return '#/community/' + encodeURIComponent(id) + (sub ? '/' + encodeURIComponent(sub) : ''); }
+  function orgHash(id, sub) { return id === 'CH' ? '#/note' + (sub ? '/' + encodeURIComponent(sub) : '') : '#/community/' + encodeURIComponent(id) + (sub ? '/' + encodeURIComponent(sub) : ''); }
   function newsRows(id, rows) {
     return '<ul class="list">' + rows.map(function (n) {
       return '<li><a class="row" href="' + orgHash(id, n.id) + '">' + (n.pin ? '<span><span class="tag ad">고정</span></span>' : '') + '<strong>' + esc(n.title) + '</strong><small>' + esc(day(n.date, true)) + '</small></a></li>';
@@ -1104,8 +1111,8 @@
       var t = esc(l).replace(/\[\s*\]/g, function () { k++; return '<input data-n="' + k + '" maxlength="40" autocomplete="off" aria-label="빈칸" value="' + esc(had[k] || '') + '">'; });
       return /^\d+\.\s/.test(l) ? '<h3>' + t + '</h3>' : '<p>' + t + '</p>';
     }).join('');
-    return '<p class="meta">' + esc(day(n.date, true)) + '</p>' + pics(n.pics, n.title) + '<div class="note" data-note="' + esc(n.id) + '">' + h + '</div><p class="meta" id="nsaved" role="status">쓰는 동안에는 이 휴대폰에만 저장됩니다.</p>' +
-      '<form class="nsend" data-id="' + esc(n.id) + '" novalidate><h3>다 적었으면 제출해 주세요</h3><div class="nline"><label class="sr" for="nname">이름</label><input id="nname" name="name" maxlength="20" autocomplete="name" placeholder="이름" value="' + esc(noteName()) + '"><button class="btn" type="submit">제출하기</button></div><input class="trap" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="nsay" role="status">' + (noteSent(n.id) ? esc(noteSent(n.id)) : '') + '</p><p class="meta">제출하면 이 부서 선생님과 목사님, 교회 앱 관리자만 볼 수 있습니다. 다시 제출하면 고친 내용으로 바뀝니다.</p></form>';
+    return '<p class="meta">' + esc(day(n.date, true)) + '</p>' + pics(n.pics, n.title) + '<div class="nbook" data-note="' + esc(n.id) + '">' + h + '</div><p class="meta" id="nsaved" role="status">쓰는 동안에는 이 휴대폰에만 저장됩니다.</p>' +
+      '<form class="nsend" data-id="' + esc(n.id) + '" novalidate><h3>다 적었으면 제출해 주세요</h3><div class="nline"><label class="sr" for="nname">이름</label><input id="nname" name="name" maxlength="20" autocomplete="name" placeholder="이름" value="' + esc(noteName()) + '"><button class="btn" type="submit">제출하기</button></div><input class="trap" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="nsay" role="status">' + (noteSent(n.id) ? esc(noteSent(n.id)) : '') + '</p><p class="meta">제출하면 ' + (/^(K|CH-)/.test(n.id) ? '목사님과' : '이 부서 선생님과 목사님,') + ' 교회 앱 관리자만 볼 수 있습니다. 다시 제출하면 고친 내용으로 바뀝니다.</p></form>';
   }
   app.addEventListener('input', function (e) {
     var box = e.target.closest && e.target.closest('[data-note]'); if (!box) return;
@@ -1484,10 +1491,11 @@
     loadDaily();
     if (name === 'home') flow();
     document.body.classList.toggle('home', name === 'home');
-    document.getElementById('nav').innerHTML = NAV.slice(0, 5).concat(WIDE, NAV.slice(5)).map(function (n) { return '<a href="' + n[1] + '"' + (WIDE.indexOf(n) < 0 ? '' : ' class="more"') + (n[0] === ({ wed: 'sermon', song: 'praise', post: 'community', bulletin: 'bulletins', share: 'all' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
+    document.getElementById('nav').innerHTML = NAV.slice(0, 5).concat(WIDE, NAV.slice(5)).map(function (n) { return '<a href="' + n[1] + '"' + (WIDE.indexOf(n) < 0 ? '' : ' class="more"') + (n[0] === ({ wed: 'sermon', song: 'praise', post: 'community', bulletin: 'bulletins', share: 'all', note: 'all' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
     var h = app.querySelector('h1');
     var at = (/^#\/community\/([^/]+)/.exec(location.hash) || [])[1], sc = (data.orgs || []).filter(function (o) { return o.id === at && isSchool(o); })[0], fl = document.querySelectorAll('.foot .admin-link');
-    if (fl.length === 3) { (sc ? ['목사님', '선생님', '관리자'] : ['목사님', '기관관리자', '전체관리자']).forEach(function (t, i) { fl[i].textContent = t; }); fl[1].setAttribute('href', 'admin.html#/org' + (at ? '/' + at : '')); }
+    var inOrg = !!at || name === 'post'; // 일반 화면 두 가지, 기관 화면 세 가지, 유치부·어린이부·청소년부는 부르는 이름이 달라요
+    if (fl.length === 3) { (sc ? ['목사님', '선생님', '관리자'] : inOrg ? ['목회자', '기관관리자', '전체관리자'] : ['목회자', '', '관리자']).forEach(function (t, i) { fl[i].textContent = t; fl[i].hidden = !t; }); fl[1].setAttribute('href', 'admin.html#/org' + (at ? '/' + at : '')); }
     hop();
     document.title = (h && name !== 'home' ? h.textContent + ' - ' : '') + set('교회이름');
     document.getElementById('denom').textContent = set('교단');
@@ -1550,7 +1558,7 @@
         if (!again) call('action=sync').then(function (s) { if (s.ok && s.changed) { if (!here(/^#\/video/)) V.cats = null; refresh(true); } }).catch(function () {});
       })
       .catch(function () { state = 'offline'; })
-      .then(function () { clearTimeout(timer); keepBell(); if (!here(/^#\/((video|sermon|wed|song)\/.|word)/) && !(askDirty && here(/^#\/ask/)) && !((boardDirty || typing()) && here(/^#\/(community|post)/))) render(); });
+      .then(function () { clearTimeout(timer); keepBell(); if (!here(/^#\/((video|sermon|wed|song)\/.|word)/) && !(askDirty && here(/^#\/ask/)) && !((boardDirty || typing()) && here(/^#\/(community|post|note)/))) render(); });
   }
   var lastHash = location.hash;
   window.addEventListener('hashchange', function () {

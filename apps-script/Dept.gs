@@ -14,12 +14,17 @@ function deptOrg_(org) {
 function rules_(t) {
   return String(t || '').split('\n').map(function (l) { var c = l.split(/\s*[|｜]\s*/); return { name: str_(c[0], 30), n: /^\d{1,3}$/.test(str_(c[1], 5)) ? Number(c[1]) : 0, note: str_(c[2], 60) }; }).filter(function (r) { return r.name; }).slice(0, 8);
 }
-function deptClear_(org) { if (org) CacheService.getScriptCache().remove('DEPT_' + org); }
+function deptClear_(org) { if (org) CacheService.getScriptCache().removeAll(['DEPT_' + org, 'DEPT_' + CHURCH]); }
 
 /** 기관 페이지에 보일 공지와 온라인 주보, 점수판 이름과 그림 */
 function dept_(org) {
   var cache = CacheService.getScriptCache(), hit = cache.get('DEPT_' + str_(org, 60));
   if (hit) return JSON.parse(hit);
+  if (org === CHURCH) { // 기관이 아니라 성도님들이 쓰는 묵상 노트
+    var all = { ok: true, talent: null, news: churchNotes_().filter(function (n) { return n.on && n.title; }).slice(0, 80).map(function (n) { return { id: n.id, type: '묵상 노트', title: n.title, date: n.date, body: n.body, pics: n.pics, pin: false }; }) };
+    try { cache.put('DEPT_' + CHURCH, JSON.stringify(all), DEPT_SEC); } catch (ignore) {}
+    return all;
+  }
   var o = deptOrg_(org);
   if (!o) return { ok: false, error: 'not_found' };
   var out = { ok: true, news: read_('기관소식').filter(function (r) { return r['기관ID'] === o['기관ID'] && r['상태'] === '게시' && r['제목']; }).map(function (r) {
