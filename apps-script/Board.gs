@@ -186,7 +186,7 @@ function staffName_(me) {
   if (me.role === CARE) return '목회자';
   if (me.role === ALL) return '관리자';
   var o = read_('기관').filter(function (r) { return r['기관ID'] === me.org; })[0];
-  return (o ? o['기관명'] + ' ' : '') + '관리자';
+  return (o ? o['기관명'] + ' ' : '') + (o && /^(유치부|어린이부|청소년부)$/.test(o['기관명']) ? '교사' : '관리자');
 }
 /** 완전히 지워요. 되돌릴 수 없어서 화면에서 한 번 더 물어봐요. 내용은 기록에도 남기지 않아요. */
 function remove_(q, me) {

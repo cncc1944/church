@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=70" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=71" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -1053,6 +1053,8 @@
       return '<li><a href="' + orgHash(id, n.id) + '"><span class="cover">' + (ok ? '<img loading="lazy" alt="" src="' + picUrl(n.pics[0], 600) + '">' : icon(PAPER)) + '</span><strong>' + esc(n.title) + '</strong><small>' + esc(day(n.date, true)) + '</small></a></li>';
     }).join('') + '</ul>';
   }
+  /** 유치부, 어린이부, 청소년부는 기관관리자를 '교사'라고 불러요 */
+  function isSchool(o) { return /^(유치부|어린이부|청소년부)$/.test(o.name); }
   function isYouth(o) { return /청소년부/.test(o.name); }
   function boardPart(id, few) {
     var r = loadBoard('board', { org: id }), more = B.rows[id] || { rows: [], more: null };
@@ -1066,7 +1068,7 @@
     skin = 'warm';
     if (!o) return page('기관별 커뮤니티', '<p class="empty">' + (state === 'loading' ? '불러오고 있습니다.' : '없는 기관입니다.') + '</p>' + back);
     var d = loadDept(id), news = (d.news || []).filter(function (n) { return n.type === '공지'; }), papers = (d.news || []).filter(function (n) { return n.type === '온라인 주보'; }), notes = notesOf(d);
-    var door = '<p class="keeper"><a href="admin.html#/org">' + esc(o.name) + ' 관리자 로그인</a></p>';
+    var door = '<p class="keeper"><a href="admin.html#/org' + (isSchool(o) ? '/' + esc(id) : '') + '">' + esc(o.name) + (isSchool(o) ? ' 교사' : ' 관리자') + ' 로그인</a></p>';
     if (isYouth(o)) return youth(o, sub, d, news, papers, door);
     if (/^D/.test(sub)) return newsOne(o, sub, d);
     var top = (o.intro ? '<p class="card body">' + esc(o.intro) + '</p>' : '') + (links(o).length ? '<div class="stack">' + links(o).map(function (l) { return out(l.url, l.name, 'line'); }).join('') + '</div>' : '') +
@@ -1222,7 +1224,7 @@
   }
   function scoreHtml(rows) {
     if (!rows) return '<p class="tnone">점수를 불러오고 있습니다.</p>';
-    if (!rows.length) return '<p class="tnone">아직 올라온 이름이 없습니다.<br>관리자가 이름을 넣으면 여기에 나타납니다.</p>';
+    if (!rows.length) return '<p class="tnone">아직 올라온 이름이 없습니다.<br>이름을 넣으면 여기에 나타납니다.</p>';
     if (talMode === 'month' && !rows.some(function (r) { return r.m > 0; })) return '<p class="tnone">' + kst().m + '월에 받은 달란트가 아직 없습니다.<br>곧 별이 올라옵니다.</p>';
     return talMode === 'board' ? boardHtml(rows) : rankHtml(rows.map(function (r) { return { id: r.id, name: r.name, n: val(r) }; }));
   }
@@ -1484,6 +1486,8 @@
     document.body.classList.toggle('home', name === 'home');
     document.getElementById('nav').innerHTML = NAV.slice(0, 5).concat(WIDE, NAV.slice(5)).map(function (n) { return '<a href="' + n[1] + '"' + (WIDE.indexOf(n) < 0 ? '' : ' class="more"') + (n[0] === ({ wed: 'sermon', song: 'praise', post: 'community', bulletin: 'bulletins', share: 'all' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
     var h = app.querySelector('h1');
+    var at = (/^#\/community\/([^/]+)/.exec(location.hash) || [])[1], sc = (data.orgs || []).filter(function (o) { return o.id === at && isSchool(o); })[0], fl = document.querySelector('.foot .admin-link[href*="#/org"]');
+    if (fl) { fl.textContent = sc ? '교사' : '기관관리자'; fl.setAttribute('href', 'admin.html#/org' + (sc ? '/' + sc.id : '')); }
     document.title = (h && name !== 'home' ? h.textContent + ' - ' : '') + set('교회이름');
     document.getElementById('denom').textContent = set('교단');
     document.getElementById('churchName').textContent = set('교회이름');

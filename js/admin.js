@@ -19,6 +19,10 @@
   };
   var S = { token: get('church_admin'), me: null, forms: {}, worship: [], orgs: [], videos: [] };
   var ROLE = { '전체': '전체관리자', '기관': '기관관리자', '목양': '목회자' };
+  /* 유치부, 어린이부, 청소년부는 기관관리자를 '교사'라고 불러요 */
+  var SCHOOL = { O01: '유치부', O02: '어린이부', O03: '청소년부' };
+  function called(name) { return /^(유치부|어린이부|청소년부)$/.test(name || '') ? '교사' : '관리자'; }
+  function teacher() { return !!(S.me && S.me.role === '기관' && S.orgs[0] && called(S.orgs[0].name) === '교사'); }
   var rows = {}, flash = '', dirty = false, seq = 0, hidden = false, limit = 40;
 
   /* ---------- 도우미 ---------- */
@@ -58,7 +62,10 @@
     return '<div class="wrap page"><h1>' + esc(title) + '</h1>' + (f ? '<p class="done" role="status">' + esc(f) + '</p>' : '') +
       '<div id="err" role="alert"></div>' + html + (back && !(IN && S.me) ? '<a class="btn line" href="' + back[0] + '">' + esc(back[1]) + '</a>' : '') + (IN && S.me ? '<button type="button" class="btn line" id="swap">로그아웃 (' + esc(S.me.name) + ')</button>' : '') + '</div>';
   }
-  function show(title, html, back) { app.innerHTML = page(title, html, back); if ($('#swap')) $('#swap').onclick = bye; document.title = title + ' - 창녕중앙교회 관리자'; }
+  function show(title, html, back) {
+    var who = document.querySelector('.top .brand strong'), t = teacher() || (!S.me && /^#\/org\/O0[123]$/.test(location.hash)); if (who) who.textContent = t ? '교사' : '관리자';
+    if (t && back && back[1] === '관리자 처음으로') back = [back[0], '처음으로'];
+    app.innerHTML = page(title, html, back); if ($('#swap')) $('#swap').onclick = bye; document.title = title + ' - 창녕중앙교회 관리자'; }
   function err(e) { var b = $('#err'); if (b) { b.innerHTML = '<p class="error">' + esc(say(e)) + '</p>'; b.scrollIntoView({ block: 'center' }); } }
   function busy(form, on, text) {
     form.querySelectorAll('button').forEach(function (b) { b.disabled = on; });
@@ -73,12 +80,12 @@
   /* ---------- 로그인 ---------- */
   function login() {
     if (IN) {
-      show('기관관리자로 로그인해 주세요', '<p>' + (INP === 'notes' ? '제출한 묵상 노트는' : '달란트는') + ' 이 기관의 관리자와 전체관리자, 목회자가 ' + (INP === 'notes' ? '봅니다' : '관리합니다') + '.</p><form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') + input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form><a class="btn line" href="#/join">초대 코드로 시작하기</a>');
+      show((SCHOOL[IN] ? SCHOOL[IN] + ' 교사' : '기관관리자') + '로 로그인해 주세요', '<p>' + (INP === 'notes' ? '제출한 묵상 노트는' : '달란트는') + ' ' + (SCHOOL[IN] ? SCHOOL[IN] + ' 교사' : '이 기관의 관리자') + '와 목회자, 전체관리자가 ' + (INP === 'notes' ? '봅니다' : '관리합니다') + '.</p><form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') + input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form><a class="btn line" href="#/join">초대 코드로 시작하기</a>');
       return submit(function (v) { return api('login', { id: v.id, pw: v.pw }).then(function (d) { enter(d); go('#/'); }); });
     }
-    var at = location.hash === '#/pastor' ? 'pastor' : location.hash === '#/org' ? 'org' : '';
-    show({ pastor: '목회자 로그인', org: '기관관리자 로그인', '': '전체관리자 로그인' }[at], '<nav class="doors" aria-label="로그인 고르기">' + [['', '전체관리자'], ['org', '기관관리자'], ['pastor', '목회자']].map(function (d) { return '<a class="btn ' + (d[0] === at ? '' : 'line') + '" href="#/' + d[0] + '"' + (d[0] === at ? ' aria-current="page"' : '') + '>' + d[1] + '</a>'; }).join('') + '</nav>' +
-      '<p>' + { pastor: '기도·심방 부탁과 비밀글을 읽고, 교회 소식과 일정, 게시판을 관리하실 수 있습니다.', org: '맡은 기관의 공지, 온라인 주보, 게시판과 달란트 점수판을 관리합니다.', '': '교회 앱의 모든 내용과 관리자를 관리합니다.' }[at] + '</p>' + '<form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') +
+    var at = location.hash === '#/pastor' ? 'pastor' : /^#\/org(\/|$)/.test(location.hash) ? 'org' : '', part = at === 'org' ? SCHOOL[location.hash.split('/')[2]] : '';
+    show({ pastor: '목회자 로그인', org: part ? part + ' 교사 로그인' : '기관관리자 로그인', '': '전체관리자 로그인' }[at], '<nav class="doors" aria-label="로그인 고르기">' + [['', '전체관리자'], ['org', part ? '교사' : '기관관리자'], ['pastor', '목회자']].map(function (d) { return '<a class="btn ' + (d[0] === at ? '' : 'line') + '" href="#/' + d[0] + '"' + (d[0] === at ? ' aria-current="page"' : '') + '>' + d[1] + '</a>'; }).join('') + '</nav>' +
+      '<p>' + { pastor: '기도·심방 부탁과 비밀글을 읽고, 교회 소식과 일정, 게시판을 관리하실 수 있습니다.', org: part ? part + ' 선생님이 공지, 온라인 주보, 게시판과 달란트를 관리하는 곳입니다.' : '맡은 기관의 공지, 온라인 주보, 게시판과 달란트 점수판을 관리합니다. 유치부, 어린이부, 청소년부 교사도 여기에서 로그인합니다.', '': '교회 앱의 모든 내용과 관리자를 관리합니다.' }[at] + '</p>' + '<form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') +
       input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form>' +
       '<a class="btn line" href="#/join">초대 코드로 시작하기</a><p class="meta">처음이시거나 비밀번호를 잊으셨으면 전체관리자에게 초대 코드를 받아 주세요.</p>');
     submit(function (v) { return api('login', { id: v.id, pw: v.pw }).then(function (d) { enter(d); go('#/'); }); });
@@ -92,7 +99,7 @@
       '<button class="btn" type="submit">시작하기</button></form><p class="meta">비밀번호를 다시 정하는 코드라면 이름과 아이디는 비워 두셔도 됩니다.</p>', ['#/', '로그인 화면으로']);
     submit(function (v) {
       if (v.pw !== v.pw2) return differ();
-      return api('join', { code: v.code, name: v.name, id: v.id, pw: v.pw }).then(function (d) { enter(d); flash = '환영합니다. 관리자로 등록되었습니다.'; go('#/'); });
+      return api('join', { code: v.code, name: v.name, id: v.id, pw: v.pw }).then(function (d) { enter(d); flash = '환영합니다. ' + (teacher() ? S.orgs[0].name + ' 교사' : '관리자') + '로 등록되었습니다.'; go('#/'); });
     });
   }
   function differ() { $('#err').innerHTML = '<p class="error">비밀번호 두 개가 서로 다릅니다.</p>'; $('#pw2').focus(); return Promise.resolve(); }
@@ -165,7 +172,7 @@
   }
   function orgHome() {
     var o = S.orgs[0] || { name: '기관' }, a = function (h, t, cls) { return '<a class="btn ' + (cls || '') + '" href="' + h + '">' + t + '</a>'; }, L = function (t, k) { return '#/' + (k || 'list') + '/' + encodeURIComponent(t); };
-    show(o.name + ' 관리', '<p>' + esc(S.me.name) + '님, ' + esc(o.name) + ' 관리자로 로그인하셨습니다.</p>' +
+    show(o.name + ' 관리', '<p>' + esc(S.me.name) + '님, ' + esc(o.name) + ' ' + called(o.name) + '로 로그인하셨습니다.</p>' +
       (o.score ? '<section><h2>달란트 점수판</h2>' + a('#/score/' + encodeURIComponent(o.id), '달란트 주기') + a('#/score/' + encodeURIComponent(o.id) + '/log', '부여 일지', 'line') + a('#/score/' + encodeURIComponent(o.id) + '/sum', '집계 보기', 'line') + a('./#/community/' + encodeURIComponent(o.id) + '/talent', '누구나 보는 현황판', 'line') + '</section>' : '') +
       (o.note ? '<section><h2>묵상 노트</h2>' + a('#/notes/' + encodeURIComponent(o.id), '제출한 노트 보기') + '</section>' : '') +
       '<section><h2>공지사항과 온라인 주보</h2>' + a(L('기관소식', 'edit'), '새로 올리기') + a(L('기관소식'), '올린 글 보기·고치기', 'line') + '</section>' +
@@ -179,7 +186,7 @@
   /* 묵상 노트 제출: 날짜별, 학생별로 봐요 */
   function notes(org, tab) {
     var my = ++seq, o = S.orgs.filter(function (x) { return x.id === org; })[0], D = null, pick = '', who = '';
-    if (!o && IN) return show('묵상 노트', '<p class="card">' + esc(S.me.name) + '님은 이 기관의 묵상 노트를 볼 수 없습니다. 이 기관의 관리자 아이디로 다시 로그인해 주세요.</p>');
+    if (!o && IN) return show('묵상 노트', '<p class="card">' + esc(S.me.name) + '님은 이 기관의 묵상 노트를 볼 수 없습니다. ' + (SCHOOL[IN] ? SCHOOL[IN] + ' 교사' : '이 기관의 관리자') + ' 아이디로 다시 로그인해 주세요.</p>');
     if (!o) return go('#/');
     tab = tab === 'who' ? 'who' : 'day';
     var url = '#/notes/' + encodeURIComponent(org) + '/';
@@ -239,7 +246,7 @@
   /* 달란트: 주기, 부여 일지, 집계, 명단. 준 것은 모두 서버의 '달란트기록'에 남아요 */
   function score(org, tab) {
     var my = ++seq, o = S.orgs.filter(function (x) { return x.id === org; })[0];
-    if (!o && IN) return show('달란트 관리', '<p class="card">' + esc(S.me.name) + '님은 이 기관의 달란트를 관리할 수 없습니다. 이 기관의 관리자 아이디로 다시 로그인해 주세요.</p>');
+    if (!o && IN) return show('달란트 관리', '<p class="card">' + esc(S.me.name) + '님은 이 기관의 달란트를 관리할 수 없습니다. ' + (SCHOOL[IN] ? SCHOOL[IN] + ' 교사' : '이 기관의 관리자') + ' 아이디로 다시 로그인해 주세요.</p>');
     if (!o) return go('#/');
     var TABS = [['give', '달란트 주기'], ['log', '부여 일지'], ['sum', '집계'], ['names', '명단']], D = null, busyNow = false, tool = '';
     tab = TABS.some(function (t) { return t[0] === tab; }) ? tab : 'give';
@@ -582,18 +589,18 @@
       if (my !== seq) return;
       flash = note;
       var what = { '전체': '교회 앱 전체와 관리자 계정을 관리합니다. 기도·심방 부탁은 보지 못합니다.', '목양': '기도·심방 부탁을 읽고, 교회 앱 전체를 관리합니다. 관리자 계정은 다루지 않습니다.', '기관': '맡은 기관의 소개, 공지, 게시판, 점수판을 관리합니다.' };
-      var picks = function (name, a) { return ['전체', '목양', '기관'].map(function (r) { return '<label><input type="radio" name="' + name + '" value="' + r + '"' + ((a ? a.role : '기관') === r ? ' checked' : '') + '>' + ROLE[r] + '</label>'; }).join(''); };
-      var orgs = function (id, a) { return '<div class="field" data-org' + ((a ? a.role : '기관') === '기관' ? '' : ' hidden') + '><label for="' + id + '">맡을 기관</label><select id="' + id + '" name="org">' + S.orgs.map(function (o) { return '<option value="' + esc(o.id) + '"' + (a && a.org === o.id ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select></div>'; };
+      var picks = function (name, a) { return ['전체', '목양', '기관'].map(function (r) { return '<label><input type="radio" name="' + name + '" value="' + r + '"' + ((a ? a.role : '기관') === r ? ' checked' : '') + '>' + ROLE[r] + (r === '기관' ? '·교사' : '') + '</label>'; }).join(''); };
+      var orgs = function (id, a) { return '<div class="field" data-org' + ((a ? a.role : '기관') === '기관' ? '' : ' hidden') + '><label for="' + id + '">맡을 기관</label><select id="' + id + '" name="org">' + S.orgs.map(function (o) { return '<option value="' + esc(o.id) + '"' + (a && a.org === o.id ? ' selected' : '') + '>' + esc(o.name) + (called(o.name) === '교사' ? ' (교사)' : '') + '</option>'; }).join('') + '</select></div>'; };
       var row = function (a, i) {
         var me = a.id === S.me.id;
-        return '<li class="item"><div><strong>' + esc(a.name) + '</strong>' + (me ? ' (나)' : '') + '<br><span class="tag">' + esc(a.role === '기관' ? (a.orgName || '기관') + ' 관리자' : ROLE[a.role]) + '</span>' + (a.on ? '' : ' <span class="tag">권한 회수됨</span>') +
+        return '<li class="item"><div><strong>' + esc(a.name) + '</strong>' + (me ? ' (나)' : '') + '<br><span class="tag">' + esc(a.role === '기관' ? (a.orgName || '기관') + ' ' + called(a.orgName) : ROLE[a.role]) + '</span>' + (a.on ? '' : ' <span class="tag">권한 회수됨</span>') +
           '<br><small class="meta">' + esc(['아이디 ' + a.id, a.last ? '마지막 로그인 ' + a.last : ''].filter(Boolean).join(', ')) + '</small></div>' +
           (me ? '' : '<details class="stack" data-a="' + i + '"><summary>권한 관리</summary><form class="stack" data-role="' + esc(a.id) + '"><fieldset class="field"><legend>권한 바꾸기</legend><div class="radios">' + picks('r' + i, a) + '</div></fieldset>' + orgs('o' + i, a) + '<button class="btn" type="submit">이 권한으로 바꾸기</button></form>' +
             '<div class="two"><button class="btn line" type="button" data-reset="' + esc(a.id) + '">비밀번호 재설정</button><button class="btn ' + (a.on ? 'danger' : 'line') + '" type="button" data-on="' + (a.on ? '' : '1') + '" data-who="' + esc(a.id) + '" data-name="' + esc(a.name) + '">' + (a.on ? '권한 회수' : '권한 다시 주기') + '</button></div></details>') + '</li>';
       };
       show(title, '<div id="newcode"></div>' + ['전체', '목양', '기관'].map(function (r) {
         var L = d.rows.map(function (a, i) { return a.role === r ? row(a, i) : ''; }).filter(Boolean);
-        return '<section><h2>' + ROLE[r] + ' ' + L.length + '명</h2><p class="meta">' + what[r] + '</p>' + (L.length ? '<ul class="list">' + L.join('') + '</ul>' : '<p class="empty">아직 없습니다.</p>') + '</section>';
+        return '<section><h2>' + ROLE[r] + (r === '기관' ? '·교사' : '') + ' ' + L.length + '명</h2><p class="meta">' + what[r] + '</p>' + (L.length ? '<ul class="list">' + L.join('') + '</ul>' : '<p class="empty">아직 없습니다.</p>') + '</section>';
       }).join('') + '<section><h2>새 관리자 초대</h2><form class="stack" id="f"><fieldset class="field"><legend>줄 권한</legend><div class="radios">' + picks('role') + '</div></fieldset>' + orgs('org') + '<button class="btn" type="submit">초대 코드 만들기</button></form></section>', ['#/', '관리자 처음으로']);
       var bad = function (e) { if (!S.token) login(); err(e); window.scrollTo(0, 0); };
       app.querySelectorAll('form').forEach(function (f) { f.addEventListener('change', function (e) { if (e.target.type === 'radio') f.querySelector('[data-org]').hidden = e.target.value !== '기관'; }); });
