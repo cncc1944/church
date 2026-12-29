@@ -21,7 +21,7 @@ function boards_() {
 }
 function secret_(r) { return r['비밀글'] === '예'; }
 function mask_(n) { n = String(n || ''); return n.length < 2 ? n : n.length === 2 ? n.charAt(0) + '○' : n.charAt(0) + '○'.repeat(n.length - 2) + n.slice(-1); }
-function nameOf_(r) { return r['작성자ID'] ? r['작성자이름'] : mask_(r['작성자이름']); }
+function nameOf_(r) { return r['작성자ID'] ? staffBy_(r['작성자ID'], r['작성자이름']) : mask_(r['작성자이름']); }
 function picIds_(r) { return String(r['사진파일ID'] || '').split(',').filter(Boolean); }
 function counts_() { var n = {}; read_('댓글').forEach(function (r) { if (r['상태'] === '게시') n[r['글ID']] = (n[r['글ID']] || 0) + 1; }); return n; }
 function newest_(a, b) { return a['작성시각'] < b['작성시각'] ? 1 : a['작성시각'] > b['작성시각'] ? -1 : b._row - a._row; }
@@ -61,7 +61,7 @@ function findPost_(id, orgs) {
 function unlock_(r, pw) { if (secret_(r)) mine_(r, '글ID', pw); }
 function replies_(id, full) {
   return read_('댓글').filter(function (c) { return c['글ID'] === id && c['상태'] === '게시'; }).map(function (c) {
-    return { id: c['댓글ID'], body: c['본문'], name: full ? c['작성자이름'] : nameOf_(c), staff: !!c['작성자ID'], at: c['작성시각'] };
+    return { id: c['댓글ID'], body: c['본문'], name: full ? staffBy_(c['작성자ID'], c['작성자이름']) : nameOf_(c), staff: !!c['작성자ID'], at: c['작성시각'] };
   });
 }
 
@@ -165,7 +165,7 @@ function manage_(q, me, tab) {
 function postView_(q, me) {
   var r = manage_(q, me, '게시글'), names = {};
   read_('기관').forEach(function (o) { names[o['기관ID']] = o['기관명']; });
-  return { ok: true, row: { id: r['글ID'], title: r['제목'], body: r['본문'], name: r['작성자이름'], orgName: names[r['기관ID']] || '', at: r['작성시각'], secret: secret_(r), checked: r['목회자확인'] === '예', staff: !!r['작성자ID'], on: r['상태'] === '게시', pics: picIds_(r).length }, replies: replies_(r['글ID'], true) };
+  return { ok: true, row: { id: r['글ID'], title: r['제목'], body: r['본문'], name: staffBy_(r['작성자ID'], r['작성자이름']), orgName: names[r['기관ID']] || '', at: r['작성시각'], secret: secret_(r), checked: r['목회자확인'] === '예', staff: !!r['작성자ID'], on: r['상태'] === '게시', pics: picIds_(r).length }, replies: replies_(r['글ID'], true) };
 }
 /** 목회자가 비밀글을 확인함·미확인으로 표시해요 */
 function careMark_(q, me) {
@@ -182,11 +182,26 @@ function staffReply_(q, me) {
   var p = manage_(q, me, '게시글');
   return addReply_({ '글ID': p['글ID'], '본문': clean_({ k: '답글', type: 'long', max: 1000, req: true }, q.body), '작성자이름': staffName_(me), '작성자ID': me.id });
 }
+/** 화면 어디서나 똑같이 '이름 목사님', '이름 선생님', '이름 관리자'로 불러요 */
+function titled_(name, role, orgName) {
+  var t = role === CARE ? '목사님' : role === ORG && /^(유치부|어린이부|청소년부)$/.test(orgName || '') ? '선생님' : '관리자';
+  var n = String(name || '').trim().replace(/\s*(담임)?\s*(목사|목회자|교사|선생|관리자)님?$/, '').trim(); // 이름에 이미 붙여 적은 호칭은 한 번만
+  return n ? n + ' ' + t : t;
+}
 function staffName_(me) {
-  if (me.role === CARE) return '목회자';
-  if (me.role === ALL) return '관리자';
-  var o = read_('기관').filter(function (r) { return r['기관ID'] === me.org; })[0];
-  return (o ? o['기관명'] + ' ' : '') + (o && /^(유치부|어린이부|청소년부)$/.test(o['기관명']) ? '교사' : '관리자');
+  var o = me.role === ORG ? read_('기관').filter(function (r) { return r['기관ID'] === me.org; })[0] : null;
+  return titled_(me.name, me.role, o ? o['기관명'] : '');
+}
+var staffNames_ = null;
+/** 전에 올린 글과 답글, 달란트 일지도 지금 부르는 이름으로 보여 줘요. 명단에 없으면 그때 적은 이름 그대로 */
+function staffBy_(id, was) {
+  if (!id) return was;
+  if (!staffNames_) {
+    var orgs = {}; staffNames_ = {};
+    read_('기관').forEach(function (o) { orgs[o['기관ID']] = o['기관명']; });
+    adminRows_().forEach(function (r) { staffNames_[r['관리자ID']] = titled_(r['이름'], r['권한'], orgs[r['기관ID']]); });
+  }
+  return has_(staffNames_, id) ? staffNames_[id] : was;
 }
 /** 완전히 지워요. 되돌릴 수 없어서 화면에서 한 번 더 물어봐요. 내용은 기록에도 남기지 않아요. */
 function remove_(q, me) {

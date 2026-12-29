@@ -235,7 +235,7 @@ function me_(q, me) {
     push: me.role === CARE ? vapid_().pub : '',
     secrets: me.role === CARE ? read_('게시글').filter(unread_).length : 0,
     waiting: me.role === ALL && !careOn_(SpreadsheetApp.openById(dbId_())) ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0, // 목회자가 없을 때 쌓인 수만
-    ok: true, me: me, forms: forms, fresh: me.role === CARE ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0,
+    ok: true, me: { id: me.id, name: me.name, title: staffName_(me), role: me.role, org: me.org }, forms: forms, fresh: me.role === CARE ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0,
     worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
     videos: all_(me) ? read_('영상').slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
     orgs: read_('기관').filter(function (r) { return r['기관ID'] && (all_(me) || r['기관ID'] === me.org); }).map(function (r) { return { id: r['기관ID'], name: r['기관명'], score: r['점수판'] === '사용', rules: rules_(r['점수규칙']), note: !!noted[r['기관ID']] }; })
@@ -288,7 +288,7 @@ function list_(q, me) {
     var names = {}, posts = {};
     read_('기관').forEach(function (r) { names[r['기관ID']] = r['기관명']; });
     if (q.tab === '댓글') read_('게시글').forEach(function (r) { posts[r['글ID']] = r['기관ID']; });
-    rows.forEach(function (r) { r._o = q.tab === '댓글' ? posts[r['글ID']] : r['기관ID']; r['기관이름'] = names[r._o] || ''; r['종류'] = r['비밀글'] === '예' ? '비밀글' : ''; r['처리'] = !secret_(r) || r['작성자ID'] ? '' : r['목회자확인'] === '예' ? '확인함' : '미확인'; });
+    rows.forEach(function (r) { r._o = q.tab === '댓글' ? posts[r['글ID']] : r['기관ID']; r['기관이름'] = names[r._o] || ''; r['작성자이름'] = staffBy_(r['작성자ID'], r['작성자이름']); r['종류'] = r['비밀글'] === '예' ? '비밀글' : ''; r['처리'] = !secret_(r) || r['작성자ID'] ? '' : r['목회자확인'] === '예' ? '확인함' : '미확인'; });
     rows = rows.filter(function (r) { return all_(me) || me.org && r._o === me.org; });
   } else rows = rows.filter(function (r) { return all_(me) || r[f.id] === me.org; });
   var keep = [f.id, f.state, f.title].concat(f.sub, f.fields.map(function (x) { return x.k; }), f.board ? ['작성자ID'] : [], me.role === CARE ? ['처리'] : []).filter(Boolean);
@@ -544,7 +544,7 @@ function admins_(q, me) {
   var orgs = {};
   read_('기관').forEach(function (o) { orgs[o['기관ID']] = o['기관명']; });
   return { ok: true, rows: adminRows_().map(function (r) {
-    return { id: r['관리자ID'], last: r['마지막로그인'], name: r['이름'], role: r['권한'], org: r['기관ID'], orgName: orgs[r['기관ID']] || '', on: r['사용여부'] === '예' };
+    return { id: r['관리자ID'], last: r['마지막로그인'], name: r['이름'], title: titled_(r['이름'], r['권한'], orgs[r['기관ID']]), role: r['권한'], org: r['기관ID'], orgName: orgs[r['기관ID']] || '', on: r['사용여부'] === '예' };
   }) };
 }
 

@@ -108,7 +108,7 @@ function journal_(org, month) {
   });
   return { today: now_().slice(0, 10), month: month, months: Object.keys(months).sort().reverse(), all: Object.keys(all).map(function (k) { return all[k]; }),
     log: log.filter(function (r) { return r['준날'].slice(0, 7) === month; }).reverse().map(function (r) {
-      return { id: r['기록ID'], who: r['점수ID'], name: r['이름'], item: r['항목'], n: Number(r['점수']), day: r['준날'], by: r['부여자'], at: r['적은시각'], off: r['취소'] === '예' ? r['취소한사람'] || '관리자' : '' };
+      return { id: r['기록ID'], who: r['점수ID'], name: r['이름'], item: r['항목'], n: Number(r['점수']), day: r['준날'], by: staffBy_(r['부여자ID'], r['부여자']), at: r['적은시각'], off: r['취소'] === '예' ? r['취소한사람'] || '관리자' : '' };
     }) };
 }
 
@@ -159,7 +159,7 @@ function score_(q, me) {
       if (!hits.length) fail_('not_found');
       hits.forEach(function (h) {
         var r = all.filter(function (x) { return x['점수ID'] === h['점수ID']; })[0];
-        writeCells_('달란트기록', h._row, { '취소': '예', '취소한사람': me.name, '취소시각': at });
+        writeCells_('달란트기록', h._row, { '취소': '예', '취소한사람': staffName_(me), '취소시각': at });
         if (!r) return; // 명단에서 뺀 사람은 기록만 취소해요
         r['점수'] = String(Math.min(SCORE_MAX, Math.max(0, (Number(r['점수']) || 0) - Number(h['점수']))));
         writeCells_('달란트', r._row, { '점수': r['점수'], '수정시각': at });

@@ -336,7 +336,7 @@
     var b = e.target.closest('[data-bell]'); if (!b) return;
     var act = b.dataset.bell, redraw = function () { if (here(/^#\/all\/?$/)) render(); };
     if (act === 'off') {
-      var url = bell.url; bell.url = ''; bell.say = careKey() ? '알림을 껐습니다. 목회자의 기도·심방 부탁 알림도 함께 꺼졌습니다.' : '알림을 껐습니다.'; store('church_push', ''); store('church_push_care', ''); redraw();
+      var url = bell.url; bell.url = ''; bell.say = careKey() ? '알림을 껐습니다. 목사님의 기도·심방 부탁 알림도 함께 꺼졌습니다.' : '알림을 껐습니다.'; store('church_push', ''); store('church_push_care', ''); redraw();
       tell('pushOff', url).catch(function () {});
       navigator.serviceWorker.ready.then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) { if (s) s.unsubscribe(); }).catch(function () {});
       return;
@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=72" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=73" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -414,7 +414,7 @@
         '<div class="stack">' + (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(PAPER) + '</a>' : '') + album() + '</div></div><div class="col side-b">' +
         '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
         '<section><h2>교회력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() + '</div><div class="col last">' +
-        '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[4][2]) + '<strong>처음 오셨나요?</strong><small>사영리, 예배 시간 안내</small></a><a href="#/ask">' + icon(MORE[2][2]) + '<strong>기도·심방 부탁</strong><small>' + '담임 목회자만 볼 수 있습니다' + '</small></a></div></section>' +
+        '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[4][2]) + '<strong>처음 오셨나요?</strong><small>사영리, 예배 시간 안내</small></a><a href="#/ask">' + icon(MORE[2][2]) + '<strong>기도·심방 부탁</strong><small>' + '담임 목사님만 볼 수 있습니다' + '</small></a></div></section>' +
         contact() + '</div></div></div>';
     },
     word: function () {
@@ -467,8 +467,8 @@
     },
     ask: function () {
       var phone = '<a class="btn line" href="' + esc(tel(set('전화_목양실'))) + '">목양실에 전화하기</a>';
-      if (askSent) return page('기도·심방 부탁', '<p class="done" role="status">잘 남겨졌습니다. 담임 목회자만 볼 수 있습니다.</p><p>급한 일은 목양실로 전화해 주세요.</p>' + phone);
-      return page('기도·심방 부탁', '<p class="card">기도 제목과 희망 심방 일자를 남겨 주세요. 기도 제목과 심방 내용은 담임 목회자만 볼 수 있습니다. 목양실로 편하게 연락해 주세요.</p><form class="stack" id="ask" novalidate>' +
+      if (askSent) return page('기도·심방 부탁', '<p class="done" role="status">잘 남겨졌습니다. 담임 목사님만 볼 수 있습니다.</p><p>급한 일은 목양실로 전화해 주세요.</p>' + phone);
+      return page('기도·심방 부탁', '<p class="card">기도 제목과 희망 심방 일자를 남겨 주세요. 기도 제목과 심방 내용은 담임 목사님만 볼 수 있습니다. 목양실로 편하게 연락해 주세요.</p><form class="stack" id="ask" novalidate>' +
         '<div class="field"><label for="a3">기도 제목</label><textarea id="a3" name="body" maxlength="1000" aria-describedby="a3h"></textarea><small class="meta" id="a3h">다른 분의 병이나 사정은 그분께 허락을 받고 적어 주세요.</small></div>' +
         '<div class="field"><label for="a4">심방 희망일</label><input id="a4" name="day" type="date" min="' + iso(korea()) + '" aria-describedby="a4h"><small class="meta" id="a4h">심방을 원하실 때만 고르시면 됩니다.</small></div>' +
         '<div class="field"><label for="a1">이름</label><input id="a1" name="name" maxlength="20" autocomplete="name"></div>' +
@@ -1053,7 +1053,7 @@
       return '<li><a href="' + orgHash(id, n.id) + '"><span class="cover">' + (ok ? '<img loading="lazy" alt="" src="' + picUrl(n.pics[0], 600) + '">' : icon(PAPER)) + '</span><strong>' + esc(n.title) + '</strong><small>' + esc(day(n.date, true)) + '</small></a></li>';
     }).join('') + '</ul>';
   }
-  /** 유치부, 어린이부, 청소년부는 기관관리자를 '교사'라고 불러요 */
+  /** 유치부, 어린이부, 청소년부는 기관관리자를 '선생님'이라고 불러요 */
   function isSchool(o) { return /^(유치부|어린이부|청소년부)$/.test(o.name); }
   function isYouth(o) { return /청소년부/.test(o.name); }
   function boardPart(id, few) {
@@ -1105,7 +1105,7 @@
       return /^\d+\.\s/.test(l) ? '<h3>' + t + '</h3>' : '<p>' + t + '</p>';
     }).join('');
     return '<p class="meta">' + esc(day(n.date, true)) + '</p>' + pics(n.pics, n.title) + '<div class="note" data-note="' + esc(n.id) + '">' + h + '</div><p class="meta" id="nsaved" role="status">쓰는 동안에는 이 휴대폰에만 저장됩니다.</p>' +
-      '<form class="nsend" data-id="' + esc(n.id) + '" novalidate><h3>다 적었으면 제출해 주세요</h3><div class="nline"><label class="sr" for="nname">이름</label><input id="nname" name="name" maxlength="20" autocomplete="name" placeholder="이름" value="' + esc(noteName()) + '"><button class="btn" type="submit">제출하기</button></div><input class="trap" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="nsay" role="status">' + (noteSent(n.id) ? esc(noteSent(n.id)) : '') + '</p><p class="meta">제출하면 이 부서 선생님과 목회자, 교회 앱 관리자만 볼 수 있습니다. 다시 제출하면 고친 내용으로 바뀝니다.</p></form>';
+      '<form class="nsend" data-id="' + esc(n.id) + '" novalidate><h3>다 적었으면 제출해 주세요</h3><div class="nline"><label class="sr" for="nname">이름</label><input id="nname" name="name" maxlength="20" autocomplete="name" placeholder="이름" value="' + esc(noteName()) + '"><button class="btn" type="submit">제출하기</button></div><input class="trap" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="nsay" role="status">' + (noteSent(n.id) ? esc(noteSent(n.id)) : '') + '</p><p class="meta">제출하면 이 부서 선생님과 목사님, 교회 앱 관리자만 볼 수 있습니다. 다시 제출하면 고친 내용으로 바뀝니다.</p></form>';
   }
   app.addEventListener('input', function (e) {
     var box = e.target.closest && e.target.closest('[data-note]'); if (!box) return;
@@ -1345,7 +1345,7 @@
     if (!r.row) return waitOr(r, '기관 게시판', '<a class="btn" href="#/community">커뮤니티로 가기</a>');
     skin = skinOf(r.row.org);
     var p = r.row, pics = '', toOrg = '<a class="btn line" href="' + orgHash(p.org, skin.indexOf('youth') === 0 ? 'board' : '') + '">' + esc(p.orgName) + ' 게시판으로</a>';
-    if (r.locked) return page('비밀글입니다', (p.staff ? '<p class="empty">관리자만 보는 글입니다.</p>' : '<form class="card stack" id="unlock" data-id="' + esc(id) + '" novalidate><p>쓴 분과 관리자, 목회자만 볼 수 있습니다.</p><div class="field"><label for="up">글 비밀번호</label><input id="up" name="pw" type="password" autocomplete="off" maxlength="50"></div><div class="boardErr" role="alert"></div><button class="btn" type="submit">글 열기</button></form>') + toOrg, [p.orgName, p.name, wrote(p.at)].filter(Boolean).join(', '));
+    if (r.locked) return page('비밀글입니다', (p.staff ? '<p class="empty">관리자만 보는 글입니다.</p>' : '<form class="card stack" id="unlock" data-id="' + esc(id) + '" novalidate><p>쓴 분과 관리자, 목사님만 볼 수 있습니다.</p><div class="field"><label for="up">글 비밀번호</label><input id="up" name="pw" type="password" autocomplete="off" maxlength="50"></div><div class="boardErr" role="alert"></div><button class="btn" type="submit">글 열기</button></form>') + toOrg, [p.orgName, p.name, wrote(p.at)].filter(Boolean).join(', '));
     for (var i = 0; i < p.pics; i++) pics += '<div class="shot" data-shot="' + i + '"><p class="empty">사진을 불러오고 있습니다.</p></div>';
     setTimeout(function () { loadShots(id, p.pics); }, 0);
     return page(p.title, '<article class="story">' + (p.secret ? '<span class="tag only">비밀글</span>' : '') + '<p class="body">' + esc(p.body) + '</p>' + pics + '</article>' +
@@ -1370,7 +1370,7 @@
       '<div class="field"><label for="wt">제목</label><input id="wt" name="title" maxlength="80" value="' + esc(p ? p.title : '') + '"></div>' +
       '<div class="field"><label for="wb">내용</label><textarea id="wb" name="body" maxlength="5000">' + esc(p ? p.body : '') + '</textarea></div>' +
       '<div class="field"><label for="wf">사진 (세 장까지)</label><div id="shots" class="shots"></div><input id="wf" type="file" accept="image/*" multiple aria-describedby="wfh"><small class="meta" id="wfh">일반글의 사진은 누구나 봅니다. 아이들 얼굴이 나온 사진은 부모님께 먼저 여쭤봐 주세요.</small></div>' +
-      '<fieldset class="field"><legend>글 종류</legend><div class="radios"><label><input type="radio" name="kind" value="일반글"' + (p && p.secret ? '' : ' checked') + '>일반글</label><label><input type="radio" name="kind" value="비밀글"' + (p && p.secret ? ' checked' : '') + '>비밀글</label></div><small class="meta">일반글은 인터넷에서 누구나 보고, 이름은 김○호처럼 일부만 보입니다. 비밀글은 글 비밀번호를 아는 분과 관리자, 목회자만 봅니다.</small></fieldset>' +
+      '<fieldset class="field"><legend>글 종류</legend><div class="radios"><label><input type="radio" name="kind" value="일반글"' + (p && p.secret ? '' : ' checked') + '>일반글</label><label><input type="radio" name="kind" value="비밀글"' + (p && p.secret ? ' checked' : '') + '>비밀글</label></div><small class="meta">일반글은 인터넷에서 누구나 보고, 이름은 김○호처럼 일부만 보입니다. 비밀글은 글 비밀번호를 아는 분과 관리자, 목사님만 봅니다.</small></fieldset>' +
       (id ? '<div class="field"><label for="wp">글 쓸 때 정한 비밀번호</label><input id="wp" name="pw" type="password" autocomplete="off" maxlength="50" value="' + esc(B.pw[id] || '') + '"></div>' : who()) +
       '<p class="card">다른 분의 병이나 사정, 전화번호, 헌금 이야기는 일반글에 적지 말아 주세요.</p><div class="boardErr" role="alert"></div><button class="btn" type="submit">' + (id ? '고친 글 올리기' : '올리기') + '</button>' + (id ? '<button class="btn danger" type="button" data-down="' + esc(id) + '">이 글 지우기</button>' : '') + '</form>' + back, o.name);
   }
@@ -1487,7 +1487,7 @@
     document.getElementById('nav').innerHTML = NAV.slice(0, 5).concat(WIDE, NAV.slice(5)).map(function (n) { return '<a href="' + n[1] + '"' + (WIDE.indexOf(n) < 0 ? '' : ' class="more"') + (n[0] === ({ wed: 'sermon', song: 'praise', post: 'community', bulletin: 'bulletins', share: 'all' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
     var h = app.querySelector('h1');
     var at = (/^#\/community\/([^/]+)/.exec(location.hash) || [])[1], sc = (data.orgs || []).filter(function (o) { return o.id === at && isSchool(o); })[0], fl = document.querySelectorAll('.foot .admin-link');
-    if (fl.length === 3) { (sc ? ['목사님', '선생님', '관리자'] : ['목회자', '기관관리자', '전체관리자']).forEach(function (t, i) { fl[i].textContent = t; }); fl[1].setAttribute('href', 'admin.html#/org' + (sc ? '/' + sc.id : '')); }
+    if (fl.length === 3) { (sc ? ['목사님', '선생님', '관리자'] : ['목사님', '기관관리자', '전체관리자']).forEach(function (t, i) { fl[i].textContent = t; }); fl[1].setAttribute('href', 'admin.html#/org' + (sc ? '/' + sc.id : '')); }
     document.title = (h && name !== 'home' ? h.textContent + ' - ' : '') + set('교회이름');
     document.getElementById('denom').textContent = set('교단');
     document.getElementById('churchName').textContent = set('교회이름');
