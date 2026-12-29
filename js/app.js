@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=67" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=68" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -972,7 +972,7 @@
     B.got[k] = { wait: true };
     var p = window.CHURCH_API ? send(action, o) : Promise.reject({ code: 'net' });
     p.catch(function (e) { return { fail: e }; })
-      .then(function (d) { if (my !== B.n) return; B.got[k] = d; if (here(/^#\/(community|post)/) && !boardDirty) render(); });
+      .then(function (d) { if (my !== B.n) return; B.got[k] = d; if (here(/^#\/(community|post)/) && !boardDirty && !typing()) render(); });
     return B.got[k];
   }
   function links(o) {
@@ -1034,7 +1034,8 @@
     }
     return d;
   }
-  function redraw(id) { if (location.hash.indexOf('#/community/' + encodeURIComponent(id)) === 0 && !boardDirty) render(); }
+  function redraw(id) { if (location.hash.indexOf('#/community/' + encodeURIComponent(id)) === 0 && !boardDirty && !typing()) render(); }
+  function typing() { var a = document.activeElement; return !!(a && a.closest && a.closest('.nsend,[data-note]')); }
   function orgHash(id, sub) { return '#/community/' + encodeURIComponent(id) + (sub ? '/' + encodeURIComponent(sub) : ''); }
   function newsRows(id, rows) {
     return '<ul class="list">' + rows.map(function (n) {
@@ -1096,13 +1097,39 @@
       var t = esc(l).replace(/\[\s*\]/g, function () { k++; return '<input data-n="' + k + '" maxlength="40" autocomplete="off" aria-label="빈칸" value="' + esc(had[k] || '') + '">'; });
       return /^\d+\.\s/.test(l) ? '<h3>' + t + '</h3>' : '<p>' + t + '</p>';
     }).join('');
-    return '<p class="meta">' + esc(day(n.date, true)) + '</p>' + pics(n.pics, n.title) + '<div class="note" data-note="' + esc(n.id) + '">' + h + '</div><p class="meta" id="nsaved" role="status">적은 내용은 이 휴대폰에만 저장되고, 다른 사람에게 보이지 않습니다.</p>';
+    return '<p class="meta">' + esc(day(n.date, true)) + '</p>' + pics(n.pics, n.title) + '<div class="note" data-note="' + esc(n.id) + '">' + h + '</div><p class="meta" id="nsaved" role="status">쓰는 동안에는 이 휴대폰에만 저장됩니다.</p>' +
+      '<form class="nsend" data-id="' + esc(n.id) + '" novalidate><h3>다 적었으면 제출해 주세요</h3><div class="nline"><label class="sr" for="nname">이름</label><input id="nname" name="name" maxlength="20" autocomplete="name" placeholder="이름" value="' + esc(noteName()) + '"><button class="btn" type="submit">제출하기</button></div><input class="trap" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="nsay" role="status">' + (noteSent(n.id) ? esc(noteSent(n.id)) : '') + '</p><p class="meta">제출하면 이 부서 선생님과 목회자, 교회 앱 관리자만 볼 수 있습니다. 다시 제출하면 고친 내용으로 바뀝니다.</p></form>';
   }
   app.addEventListener('input', function (e) {
     var box = e.target.closest && e.target.closest('[data-note]'); if (!box) return;
     var o = {}; box.querySelectorAll('[data-n]').forEach(function (x) { if (x.value.trim()) o[x.dataset.n] = x.value; });
     store('church_note_' + box.dataset.note, Object.keys(o).length ? JSON.stringify(o) : '');
-    document.getElementById('nsaved').textContent = '저장했습니다. 이 휴대폰에서만 보입니다.';
+    document.getElementById('nsaved').textContent = '저장했습니다. 아직 제출한 것은 아닙니다.';
+  });
+  function noteGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function noteName() { return noteGet('church_note_name'); }
+  function noteSent(id) { var t = noteGet('church_note_sent_' + id); return t ? t + '에 제출했습니다.' : ''; }
+  var noteKey = '';
+  function noteDevice() {
+    noteKey = noteKey || noteGet('church_note_key');
+    if (!/^[0-9a-f]{32}$/.test(noteKey)) { noteKey = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); store('church_note_key', noteKey); }
+    return noteKey;
+  }
+  app.addEventListener('submit', function (e) {
+    var f = e.target.closest('.nsend'); if (!f) return;
+    e.preventDefault();
+    var say = f.querySelector('.nsay'), b = f.querySelector('button'), box = app.querySelector('[data-note="' + f.dataset.id + '"]'), a = {}, name = f.elements.name.value.trim();
+    box.querySelectorAll('[data-n]').forEach(function (x) { if (x.value.trim()) a[x.dataset.n] = x.value; });
+    var no = function (t) { say.className = 'nsay bad'; say.textContent = t; };
+    if (!Object.keys(a).length) return no('빈칸이나 생각을 하나라도 적어 주세요.');
+    if (!name) { no('이름을 적어 주세요.'); return f.elements.name.focus(); }
+    store('church_note_name', name); b.disabled = true; b.textContent = '보내는 중'; say.className = 'nsay'; say.textContent = '';
+    send('noteSend', { id: f.dataset.id, name: name, a: a, key: noteDevice(), site: f.elements.site.value }).then(function (d) {
+      var t = new Date(Date.now() + 9 * 36e5), h = t.getUTCHours();
+      store('church_note_sent_' + f.dataset.id, (t.getUTCMonth() + 1) + '월 ' + t.getUTCDate() + '일 ' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + ('0' + t.getUTCMinutes()).slice(-2));
+      say.className = 'nsay good'; say.textContent = name + ' 님, ' + (d.again ? '고친 내용으로 다시 제출했습니다.' : '잘 제출했습니다. 수고했어요!');
+      document.getElementById('nsaved').textContent = '';
+    }).catch(function (x) { no(x.code === 'many' ? '한꺼번에 많이 제출하고 있습니다. 잠시 뒤 다시 눌러 주세요.' : boardSay(x)); }).then(function () { b.disabled = false; b.textContent = '다시 제출하기'; });
   });
   function newsBody(n) { if (n.type === '묵상 노트') return noteBody(n); if (n.type === '예배위원') return dutyTable(n); return '<p class="meta">' + esc(day(n.date, true)) + '</p>' + pics(n.pics, n.title) + (n.body ? '<p class="card body">' + esc(n.body) + '</p>' : ''); }
   function newsOne(o, sub, d) {
@@ -1122,7 +1149,7 @@
     else if (/^D/.test(sub)) h = '<p class="empty">' + (d.news ? '글이 내려갔거나 볼 수 없는 글입니다.' : none) + '</p>';
     else if (at === 'notice') h = news.length ? newsRows(id, news) : '<p class="empty">' + none + '</p>';
     else if (at === 'paper') h = papers.length ? covers(id, papers) : '<p class="empty">' + none + '</p>';
-    else if (at === 'note') h = '<h2 class="ytitle">오늘의 묵상 노트</h2>' + (notes.length ? noteRows(id, notes) : '<p class="empty">' + none + '</p>');
+    else if (at === 'note') h = '<button type="button" class="tkey" data-tadmin="' + esc(id) + '" data-what="notes">제출 확인</button><h2 class="ytitle">오늘의 묵상 노트</h2>' + (notes.length ? noteRows(id, notes) : '<p class="empty">' + none + '</p>');
     else if (at === 'talent') h = o.talent ? talentHtml(o, d) : '<p class="empty">지금은 점수판을 쓰지 않습니다.</p>';
     else if (at === 'board') h = o.board === false ? '<p class="empty">지금은 게시판을 쓰지 않습니다.</p>' : boardPart(id);
     else {
@@ -1231,9 +1258,10 @@
   /* 달란트 관리: 현황판 위에 관리 화면을 바로 띄워요. 로그인은 관리자 화면(admin.html)이 그대로 맡아요 */
   var keeper = document.createElement('dialog');
   keeper.className = 'keep1'; keeper.setAttribute('aria-label', '달란트 관리'); document.body.appendChild(keeper);
-  function openKeeper(id) {
+  function openKeeper(id, what) {
     if (keeper.open) return;
-    keeper.innerHTML = '<div class="ktop"><strong>달란트 관리</strong><button type="button" data-kshut>현황판으로</button></div><iframe title="달란트 관리" src="admin.html?in=' + encodeURIComponent(id) + '#/score/' + encodeURIComponent(id) + '/give"></iframe>';
+    var t = what === 'notes' ? '묵상 노트 제출 확인' : '달란트 관리';
+    keeper.innerHTML = '<div class="ktop"><strong>' + t + '</strong><button type="button" data-kshut>' + (what === 'notes' ? '닫기' : '현황판으로') + '</button></div><iframe title="' + t + '" src="admin.html?in=' + encodeURIComponent(id) + '#/' + (what === 'notes' ? 'notes/' + encodeURIComponent(id) : 'score/' + encodeURIComponent(id) + '/give') + '"></iframe>';
     if (keeper.showModal) keeper.showModal(); else keeper.setAttribute('open', '');
     document.documentElement.classList.add('kopen');
     try { history.pushState({ keeper: 1 }, ''); } catch (e) { /* 뒤로 가기로 닫기만 안 돼요 */ }
@@ -1293,7 +1321,7 @@
     }
     var w = e.target.closest('#talrows [data-s]'), at = w && document.getElementById('tal'); // 이름만이 아니라 그 아이의 칸 어디를 눌러도 열려요
     if (at) return openWho(DEPT[at.dataset.org], w.dataset.s);
-    var ad = e.target.closest('[data-tadmin]'); if (ad) return openKeeper(ad.dataset.tadmin);
+    var ad = e.target.closest('[data-tadmin]'); if (ad) return openKeeper(ad.dataset.tadmin, ad.dataset.what);
     if (!e.target.closest('[data-tv]')) return;
     var b = document.getElementById('tal'); (b.requestFullscreen || b.webkitRequestFullscreen).call(b);
   });
@@ -1478,7 +1506,7 @@
         if (!again) call('action=sync').then(function (s) { if (s.ok && s.changed) { if (!here(/^#\/video/)) V.cats = null; refresh(true); } }).catch(function () {});
       })
       .catch(function () { state = 'offline'; })
-      .then(function () { clearTimeout(timer); keepBell(); if (!here(/^#\/((video|sermon|wed|song)\/.|word)/) && !(askDirty && here(/^#\/ask/)) && !(boardDirty && here(/^#\/(community|post)/))) render(); });
+      .then(function () { clearTimeout(timer); keepBell(); if (!here(/^#\/((video|sermon|wed|song)\/.|word)/) && !(askDirty && here(/^#\/ask/)) && !((boardDirty || typing()) && here(/^#\/(community|post)/))) render(); });
   }
   var lastHash = location.hash;
   window.addEventListener('hashchange', function () {

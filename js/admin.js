@@ -48,8 +48,9 @@
   function out() { S.token = ''; S.me = null; rows = {}; dirty = false; put('church_admin', ''); }
   /* 현황판 안에 띄운 달란트 관리(?in=기관ID). 달란트 말고는 열지 않고, 뒤로 가기 기록도 남기지 않아요 */
   var IN = (/^\?in=([\w-]+)/.exec(location.search) || [])[1] || '';
+  var INP = /^#\/notes/.test(location.hash) ? 'notes' : 'score', INH = INP === 'notes' ? '#/notes/' + IN : '#/score/' + IN + '/give';
   if (IN) document.documentElement.classList.add('inbox');
-  function go(h) { dirty = false; if (IN && h === '#/') h = '#/score/' + IN + '/give'; if (location.hash === h) render(); else if (IN) location.replace(h); else location.hash = h; }
+  function go(h) { dirty = false; if (IN && h === '#/') h = INH; if (location.hash === h) render(); else if (IN) location.replace(h); else location.hash = h; }
   if (IN) app.addEventListener('click', function (e) { var a = e.target.closest('a[href^="#/"]'); if (a) { e.preventDefault(); go(a.getAttribute('href')); } });
 
   function page(title, html, back) {
@@ -72,7 +73,7 @@
   /* ---------- 로그인 ---------- */
   function login() {
     if (IN) {
-      show('기관관리자로 로그인해 주세요', '<p>달란트는 이 기관의 관리자와 전체관리자, 목회자가 관리합니다.</p><form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') + input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form><a class="btn line" href="#/join">초대 코드로 시작하기</a>');
+      show('기관관리자로 로그인해 주세요', '<p>' + (INP === 'notes' ? '제출한 묵상 노트는' : '달란트는') + ' 이 기관의 관리자와 전체관리자, 목회자가 ' + (INP === 'notes' ? '봅니다' : '관리합니다') + '.</p><form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') + input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form><a class="btn line" href="#/join">초대 코드로 시작하기</a>');
       return submit(function (v) { return api('login', { id: v.id, pw: v.pw }).then(function (d) { enter(d); go('#/'); }); });
     }
     var at = location.hash === '#/pastor' ? 'pastor' : location.hash === '#/org' ? 'org' : '';
@@ -166,6 +167,7 @@
     var o = S.orgs[0] || { name: '기관' }, a = function (h, t, cls) { return '<a class="btn ' + (cls || '') + '" href="' + h + '">' + t + '</a>'; }, L = function (t, k) { return '#/' + (k || 'list') + '/' + encodeURIComponent(t); };
     show(o.name + ' 관리', '<p>' + esc(S.me.name) + '님, ' + esc(o.name) + ' 관리자로 로그인하셨습니다.</p>' +
       (o.score ? '<section><h2>달란트 점수판</h2>' + a('#/score/' + encodeURIComponent(o.id), '달란트 주기') + a('#/score/' + encodeURIComponent(o.id) + '/log', '부여 일지', 'line') + a('#/score/' + encodeURIComponent(o.id) + '/sum', '집계 보기', 'line') + a('./#/community/' + encodeURIComponent(o.id) + '/talent', '누구나 보는 현황판', 'line') + '</section>' : '') +
+      (o.note ? '<section><h2>묵상 노트</h2>' + a('#/notes/' + encodeURIComponent(o.id), '제출한 노트 보기') + '</section>' : '') +
       '<section><h2>공지사항과 온라인 주보</h2>' + a(L('기관소식', 'edit'), '새로 올리기') + a(L('기관소식'), '올린 글 보기·고치기', 'line') + '</section>' +
       '<section><h2>게시판</h2>' + a(L('게시글'), '게시판 글 관리', 'line') + a(L('댓글'), '댓글 관리', 'line') + '</section>' +
       '<section><h2>기관 화면</h2>' + (o.id ? a(L('기관', 'edit') + '/' + encodeURIComponent(o.id), '소개, 연결 사이트, 점수판 그림 고치기', 'line') + a('./#/community/' + encodeURIComponent(o.id), '앱에서 보기', 'line') : '') + '</section>' +
@@ -173,6 +175,66 @@
     $('#bye').onclick = bye;
   }
   function bye() { var t = S.token; api('logout', { token: t }).catch(function () {}); out(); flash = '로그아웃했습니다.'; go('#/'); }
+
+  /* 묵상 노트 제출: 날짜별, 학생별로 봐요 */
+  function notes(org, tab) {
+    var my = ++seq, o = S.orgs.filter(function (x) { return x.id === org; })[0], D = null, pick = '', who = '';
+    if (!o && IN) return show('묵상 노트', '<p class="card">' + esc(S.me.name) + '님은 이 기관의 묵상 노트를 볼 수 없습니다. 이 기관의 관리자 아이디로 다시 로그인해 주세요.</p>');
+    if (!o) return go('#/');
+    tab = tab === 'who' ? 'who' : 'day';
+    var url = '#/notes/' + encodeURIComponent(org) + '/';
+    show(o.name + ' 묵상 노트', '<nav class="tgtabs two2" aria-label="보는 방법"><a href="' + url + 'day"' + (tab === 'day' ? ' aria-current="page"' : '') + '>날짜별로 보기</a><a href="' + url + 'who"' + (tab === 'who' ? ' aria-current="page"' : '') + '>학생별로 보기</a></nav><div id="nt" class="tg"><p class="empty">불러오고 있습니다.</p></div>', ['#/', '관리자 처음으로']);
+    var bad = function (e) { if (my !== seq) return; if (!S.token) login(); err(e); };
+    function md(d) { d = d.split('-'); return +d[1] + '월 ' + +d[2] + '일'; }
+    function at(t) { var c = t.slice(11).split(':'), h = +c[0]; return md(t.slice(0, 10)) + ' ' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + c[1]; }
+    /** 묵상 노트 글에 학생이 적은 답을 끼워 보여 줘요 */
+    function filled(n, a) {
+      var k = 0, no = '<span class="none">안 적음</span>';
+      return '<div class="nview">' + n.body.split('\n').map(function (l) {
+        if (!l.trim()) return '';
+        if (/^\[\s*적기\s*\]$/.test(l.trim())) { k++; return '<blockquote>' + (a[k] ? esc(a[k]) : no) + '</blockquote>'; }
+        var t = esc(l).replace(/\[\s*\]/g, function () { k++; return a[k] ? '<mark>' + esc(a[k]) + '</mark>' : no; });
+        return /^\d+\.\s/.test(l) ? '<h4>' + t + '</h4>' : '<p>' + t + '</p>';
+      }).join('') + '</div>';
+    }
+    function item(r, n, label) {
+      return '<details class="nsub" data-q="' + esc(r.id) + '"><summary><span><strong>' + esc(label) + '</strong><small>' + esc(at(r.at)) + ' 제출</small></span><span class="tag' + (r.seen ? '' : ' new') + '">' + (r.seen ? '확인함' : '새 제출') + '</span></summary>' + filled(n, r.a) +
+        '<div class="two"><button type="button" class="btn ' + (r.seen ? 'line' : '') + '" data-seen>' + (r.seen ? '미확인으로' : '확인함으로') + '</button><button type="button" class="btn danger" data-drop>지우기</button></div></details>';
+    }
+    function draw(open) {
+      var box = document.getElementById('nt'), h = '';
+      if (!D.notes.length) { box.innerHTML = '<p class="empty">올린 묵상 노트가 없습니다.</p>'; return; }
+      if (tab === 'day') {
+        var n = D.notes.filter(function (x) { return x.id === pick; })[0] || D.notes[0], L = D.rows.filter(function (r) { return r.note === n.id; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); }), got = {};
+        pick = n.id; L.forEach(function (r) { got[r.name] = 1; });
+        var miss = D.names.filter(function (x) { return !got[x] && !L.some(function (r) { return r.name.length > x.length && r.name.slice(-x.length) === x; }); });
+        h = '<div class="field"><label for="nd">날짜</label><select id="nd">' + D.notes.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === pick ? ' selected' : '') + '>' + md(x.date) + ' ' + esc(x.title) + ' (' + D.rows.filter(function (r) { return r.note === x.id; }).length + '명)</option>'; }).join('') + '</select></div>' +
+          '<p class="meta">' + L.length + '명이 제출했습니다. 이름을 누르면 답이 펼쳐집니다.</p>' + (L.length ? '<div class="nlist">' + L.map(function (r) { return item(r, n, r.name); }).join('') + '</div>' : '<p class="empty">아직 제출한 사람이 없습니다.</p>') +
+          (miss.length && D.names.length ? '<section><h2>아직 안 낸 친구</h2><p class="card">' + esc(miss.join(', ')) + '</p><p class="meta">달란트 명단과 견주어 본 것입니다.</p></section>' : '');
+      } else {
+        var names = {}; D.rows.forEach(function (r) { names[r.name] = (names[r.name] || 0) + 1; });
+        var K = Object.keys(names).sort(function (a, b) { return a.localeCompare(b, 'ko'); }); if (K.indexOf(who) < 0) who = K[0] || '';
+        h = K.length ? '<div class="tgchips" role="group" aria-label="학생">' + K.map(function (x) { return '<button type="button" data-who="' + esc(x) + '" aria-pressed="' + (x === who) + '">' + esc(x) + ' ' + names[x] + '</button>'; }).join('') + '</div><div class="nlist">' + D.notes.map(function (n) { return D.rows.filter(function (r) { return r.note === n.id && r.name === who; }).map(function (r) { return item(r, n, md(n.date) + ' ' + n.title); }).join(''); }).join('') + '</div>' : '<p class="empty">아직 제출한 사람이 없습니다.</p>';
+      }
+      box.innerHTML = h;
+      if (open) { var d = box.querySelector('[data-q="' + open + '"]'); if (d) d.open = true; }
+      if ($('#nd')) $('#nd').onchange = function () { pick = this.value; draw(); };
+    }
+    app.onclick = function (e) {
+      if (my !== seq) return;
+      var b = e.target.closest('#nt button'); if (!b) return;
+      if (b.dataset.who) { who = b.dataset.who; return draw(); }
+      var id = b.closest('[data-q]').dataset.q, r = D.rows.filter(function (x) { return x.id === id; })[0], y = window.scrollY;
+      if ('drop' in b.dataset && !window.confirm(r.name + '님이 낸 노트를 지울까요? 지우면 되돌릴 수 없습니다.')) return;
+      b.disabled = true;
+      api('noteMark', 'drop' in b.dataset ? { org: org, id: id, drop: true } : { org: org, id: id, on: !r.seen }).then(function () {
+        if (my !== seq) return;
+        if ('drop' in b.dataset) D.rows = D.rows.filter(function (x) { return x !== r; }); else r.seen = !r.seen;
+        draw(id); window.scrollTo(0, y);
+      }).catch(function (x) { b.disabled = false; bad(x); });
+    };
+    api('noteList', { org: org }).then(function (d) { if (my !== seq) return; D = d; draw(); }).catch(bad);
+  }
 
   /* 달란트: 주기, 부여 일지, 집계, 명단. 준 것은 모두 서버의 '달란트기록'에 남아요 */
   function score(org, tab) {
@@ -343,7 +405,7 @@
   function home(more) {
     if (S.me.role === '기관') return orgHome();
     if (S.me.role === '목양' && more !== true) return pastorHome();
-    var boards = S.orgs.filter(function (o) { return o.score; }).map(function (o) { return '<a class="btn" href="#/score/' + encodeURIComponent(o.id) + '">' + esc(o.name) + ' 달란트 주기·일지</a>'; }).join('');
+    var boards = S.orgs.filter(function (o) { return o.score; }).map(function (o) { return '<a class="btn" href="#/score/' + encodeURIComponent(o.id) + '">' + esc(o.name) + ' 달란트 주기·일지</a>'; }).join('') + S.orgs.filter(function (o) { return o.note; }).map(function (o) { return '<a class="btn" href="#/notes/' + encodeURIComponent(o.id) + '">' + esc(o.name) + ' 묵상 노트 제출 확인</a>'; }).join('');
     show('무엇을 하시겠어요?', '<p>' + esc(S.me.name) + '님, ' + ROLE[S.me.role] + '입니다.</p>' + (S.waiting ? '<p class="card"><strong>기도·심방 부탁이 ' + S.waiting + '건 와 있습니다.</strong><br>목회자가 아직 등록되지 않아 아무도 읽지 못했습니다. 관리자 리스트·권한 관리에서 목회자를 초대해 주세요.</p>' : '') + '<div class="stack">' +
       (S.me.role !== '기관' ? '<a class="btn danger" href="#/quick/urgent">긴급 공지 올리기</a><a class="btn" href="#/quick/plan">목사님 일정 올리기</a>' : '') + Object.keys(S.forms).map(function (t) { return '<a class="btn" href="#/list/' + encodeURIComponent(t) + '">' + esc(NAMES[t]) + (t === '부탁' && S.fresh ? ' (새 부탁 ' + S.fresh + ')' : '') + '</a>'; }).join('') + boards + '</div><div class="stack">' +
       (S.me.role === '전체' ? '<a class="btn line" href="#/admins">관리자 리스트·권한 관리</a>' : '') +
@@ -592,8 +654,8 @@
       show('관리자', '<p class="empty">확인하고 있습니다.</p>');
       return api('me').then(function (d) { enter(d); render(); }).catch(function (e) { if (!S.token) login(); err(e); });
     }
-    if (IN && p[0] !== 'score') return score(IN);
-    if (IN && p[1] !== IN) return score(IN, p[2]);
+    if (IN) return INP === 'notes' ? notes(IN, p[0] === 'notes' ? p[2] : '') : score(IN, p[0] === 'score' ? p[2] : '');
+    if (p[0] === 'notes') return notes(p[1], p[2]);
     if (p[0] === 'more') return home(true);
     if (p[0] === 'secret' && S.me.role === '목양') return list('게시글', true);
     if (p[0] === 'list') return list(p[1]);

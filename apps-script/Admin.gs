@@ -132,9 +132,9 @@ function allowAll() {
 function doPost(e) {
   try {
     var q = JSON.parse(e.postData.contents);
-    var open = { login: login_, join: join_, ask: ask_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_, pushOn: pushOn_, pushOff: pushOff_, ring: ringText_ };
+    var open = { login: login_, join: join_, ask: ask_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_, pushOn: pushOn_, pushOff: pushOff_, ring: ringText_, noteSend: noteSend_ };
     var priv = { me: me_, careMark: careMark_, adminRole: adminRole_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, password: password_,
-      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_, careBell: careBell_, score: score_ };
+      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_, careBell: careBell_, score: score_, noteList: noteList_, noteMark: noteMark_ };
     if (has_(open, q.action)) return json_(open[q.action](q));
     if (!has_(priv, q.action)) fail_('bad_request');
     return json_(priv[q.action](q, auth_(q.token)));
@@ -222,7 +222,8 @@ function boss_(me) { if (me.role !== ALL) fail_('boss_only'); } // 관리자 계
 function unread_(r) { return secret_(r) && r['상태'] === '게시' && !r['작성자ID'] && r['목회자확인'] !== '예'; }
 
 function me_(q, me) {
-  var forms = {};
+  var forms = {}, noted = {};
+  read_('기관소식').forEach(function (r) { if (r['구분'] === '묵상 노트') noted[r['기관ID']] = true; });
   Object.keys(FORMS).forEach(function (t) {
     if (!may_(t, me)) return;
     var f = JSON.parse(JSON.stringify(FORMS[t]));
@@ -237,7 +238,7 @@ function me_(q, me) {
     ok: true, me: me, forms: forms, fresh: me.role === CARE ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0,
     worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
     videos: all_(me) ? read_('영상').slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
-    orgs: read_('기관').filter(function (r) { return r['기관ID'] && (all_(me) || r['기관ID'] === me.org); }).map(function (r) { return { id: r['기관ID'], name: r['기관명'], score: r['점수판'] === '사용', rules: rules_(r['점수규칙']) }; })
+    orgs: read_('기관').filter(function (r) { return r['기관ID'] && (all_(me) || r['기관ID'] === me.org); }).map(function (r) { return { id: r['기관ID'], name: r['기관명'], score: r['점수판'] === '사용', rules: rules_(r['점수규칙']), note: !!noted[r['기관ID']] }; })
   };
 }
 
