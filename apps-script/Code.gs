@@ -5,7 +5,7 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 15개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-30.8';
+var SERVER_VER = '2026-12-30.9';
 var DB_KEY = 'DB_ID';
 var CACHE_KEY = 'home_v12';
 var CACHE_SEC = 60;
