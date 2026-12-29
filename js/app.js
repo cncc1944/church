@@ -25,7 +25,7 @@
     news: [],
     orgs: [['교육부서', '유치부,어린이부,청소년부,청년부'], ['여신도회', '마리아회,마르다회,한나회'],
       ['남신도회', '바울회,여호수아회,아브라함회'], ['찬양 기관', '셀라찬양단,할렐루야 성가대'],
-      ['특별부서', '예배부,관리부,재정부']].reduce(function (all, g) {
+      ['특별부서', '예배부,관리부,재정부,봉사부,오병이어전도대']].reduce(function (all, g) {
       return all.concat(g[1].split(',').map(function (n) { return { id: n, group: g[0], name: n, intro: '', url: '' }; }));
     }, [])
   };
@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=48" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=49" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
