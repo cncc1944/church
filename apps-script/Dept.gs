@@ -34,7 +34,20 @@ function scoreRows_(org) {
   return read_('달란트').filter(function (r) { return r['점수ID'] && r['기관ID'] === org && r['상태'] === '게시'; })
     .map(function (r) { return { id: r['점수ID'], name: r['이름'], n: Number(r['점수']) || 0 }; });
 }
-function scoreKeep_(org, rows) { CacheService.getScriptCache().put('SCORE_' + org, JSON.stringify({ ok: true, rows: rows }), SCORE_SEC); return rows; }
+function talentLog_(org) { return read_('달란트기록').filter(function (r) { return r['기록ID'] && r['기관ID'] === org; }); }
+
+/** 누구나 보는 현황: 점수, 이번 달에 모은 달란트(m), 방금 준 달란트(feed). 누가 주었는지는 내보내지 않아요. */
+function scoreKeep_(org, rows) {
+  var month = now_().slice(0, 7), log = talentLog_(org).filter(function (r) { return r['취소'] !== '예'; }), sum = {}, name = {};
+  log.forEach(function (r) { if (r['준날'].slice(0, 7) === month && MOVES.indexOf(r['항목']) < 0) sum[r['점수ID']] = (sum[r['점수ID']] || 0) + Number(r['점수']); });
+  rows.forEach(function (r) { r.m = Math.max(0, sum[r.id] || 0); name[r.id] = r.name; });
+  var feed = log.filter(function (r) { return name[r['점수ID']] && Number(r['점수']) > 0 && MOVES.indexOf(r['항목']) < 0; }).slice(-8).reverse()
+    .map(function (r) { return { id: r['기록ID'], name: name[r['점수ID']], item: r['항목'], n: Number(r['점수']), at: r['적은시각'] }; });
+  var out = { ok: true, rows: rows, feed: feed };
+  CacheService.getScriptCache().put('SCORE_' + org, JSON.stringify(out), SCORE_SEC);
+  return out;
+}
+var MOVES = ['점수 바로잡기', '새로 시작']; // 상으로 준 것이 아니라 숫자를 맞춘 기록
 
 function scores_(org) {
   org = str_(org, 60);
@@ -42,31 +55,92 @@ function scores_(org) {
   if (hit) return JSON.parse(hit);
   var o = deptOrg_(org);
   if (!o || o['점수판'] !== '사용') return { ok: false, error: 'not_found' };
-  return { ok: true, rows: scoreKeep_(org, scoreRows_(org)) };
+  return scoreKeep_(org, scoreRows_(org));
 }
 
-/** 점수 고치기. op: list, new(이름들), add(더하기·빼기), set(점수 정하기), name(이름 고치기), off(빼기), zero(모두 0점) */
+/** 한 번에 여러 줄 적기 */
+function appendAll_(tab, rows) {
+  if (!rows.length) return;
+  var sh = sheet_(tab), head = head_(sh, tab), row = sh.getLastRow() + 1, over = row + rows.length - 1 - sh.getMaxRows();
+  if (over > 0) sh.insertRowsAfter(sh.getMaxRows(), over + 50);
+  sh.getRange(row, 1, rows.length, head.length).setNumberFormat('@').setValues(rows.map(function (o) { return head.map(function (h) { return cell_(o[h]); }); }));
+}
+
+/** 부여 일지 한 달 치와, 처음부터 모두 더한 집계 */
+function journal_(org, month) {
+  var now = now_().slice(0, 7), log = talentLog_(org), months = {}, all = {};
+  if (!/^\d{4}-\d{2}$/.test(month || '')) month = now;
+  months[now] = months[month] = true;
+  log.forEach(function (r) {
+    months[r['준날'].slice(0, 7)] = true;
+    if (r['취소'] === '예' || MOVES.indexOf(r['항목']) >= 0) return;
+    var k = r['점수ID'] + '\n' + r['항목'], a = all[k] = all[k] || { who: r['점수ID'], item: r['항목'], c: 0, n: 0 };
+    a.c++; a.n += Number(r['점수']);
+  });
+  return { today: now_().slice(0, 10), month: month, months: Object.keys(months).sort().reverse(), all: Object.keys(all).map(function (k) { return all[k]; }),
+    log: log.filter(function (r) { return r['준날'].slice(0, 7) === month; }).reverse().map(function (r) {
+      return { id: r['기록ID'], who: r['점수ID'], name: r['이름'], item: r['항목'], n: Number(r['점수']), day: r['준날'], by: r['부여자'], at: r['적은시각'], off: r['취소'] === '예' ? r['취소한사람'] || '관리자' : '' };
+    }) };
+}
+
+/**
+ * 달란트 주기와 명단. 전체 관리자, 목회자, 그 기관의 관리자만 써요. 점수가 바뀌면 모두 '달란트기록'에 남아요.
+ * op: list, log(일지·집계), give(여러 명에게 주기), undo(준 것 취소), new(이름들), add, set(점수 정하기), name(이름 고치기), off(빼기), zero(모두 0점)
+ */
 function score_(q, me) {
   var org = str_(q.org, 60);
   if (!all_(me) && (!me.org || me.org !== org)) fail_('denied');
-  if (!deptOrg_(org)) fail_('not_found');
-  if (q.op === 'list') return { ok: true, rows: scoreRows_(org) };
+  var o = deptOrg_(org);
+  if (!o) fail_('not_found');
+  if (q.op === 'list') return { ok: true, rows: scoreRows_(org), rules: rules_(o['점수규칙']) };
+  if (q.op === 'log') return Object.assign({ ok: true, rows: scoreRows_(org), rules: rules_(o['점수규칙']) }, journal_(org, q.month));
   return locked_(function () {
-    var all = read_('달란트').filter(function (r) { return r['점수ID'] && r['기관ID'] === org && r['상태'] === '게시'; }), at = now_(), what = '';
-    var one = function () { var r = all.filter(function (x) { return x['점수ID'] === q.id; })[0]; if (!r) fail_('not_found'); return r; };
+    var all = read_('달란트').filter(function (r) { return r['점수ID'] && r['기관ID'] === org && r['상태'] === '게시'; }), at = now_(), what = '', ids = [];
+    var one = function (id) { var r = all.filter(function (x) { return x['점수ID'] === (id || q.id); })[0]; if (!r) fail_('not_found'); return r; };
     var num = function (v, min) { v = Number(v); if (!isFinite(v) || Math.floor(v) !== v || v < min || v > SCORE_MAX) fail_('bad_value', '점수'); return v; };
+    /** 점수를 옮기고 일지에 적어요. list: [{ r: 명단 줄, to: 새 점수 }] */
+    var move = function (list, item, day) {
+      var sh = sheet_('달란트'), head = head_(sh, '달란트'), a = head.indexOf('점수') + 1, b = head.indexOf('수정시각') + 1, logs = [];
+      list.forEach(function (x) {
+        var was = Number(x.r['점수']) || 0, to = Math.min(SCORE_MAX, Math.max(0, x.to));
+        if (to === was) return;
+        sh.getRange(x.r._row, a).setNumberFormat('@').setValue(String(to));
+        sh.getRange(x.r._row, b).setNumberFormat('@').setValue(at);
+        var id = 'L' + Utilities.getUuid().replace(/-/g, '').slice(0, 10); ids.push(id);
+        logs.push({ '기록ID': id, '기관ID': org, '점수ID': x.r['점수ID'], '이름': x.r['이름'], '항목': item, '점수': String(to - was), '준날': day || at.slice(0, 10), '부여자': me.name, '부여자ID': me.id, '적은시각': at });
+      });
+      appendAll_('달란트기록', logs);
+    };
     if (q.op === 'new') {
       var names = (Array.isArray(q.names) ? q.names : []).map(function (n) { return clean_({ k: '이름', type: 'text', max: 20 }, n); }).filter(Boolean);
       if (!names.length) fail_('need', '이름');
       if (all.length + names.length > SCORE_ROWS) fail_('too_long', '이름 (모두 ' + SCORE_ROWS + '명까지)');
-      names.forEach(function (n) { append_('달란트', { '점수ID': 'T' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), '기관ID': org, '이름': n, '점수': '0', '상태': '게시', '수정시각': at }); });
+      appendAll_('달란트', names.map(function (n) { return { '점수ID': 'T' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), '기관ID': org, '이름': n, '점수': '0', '상태': '게시', '수정시각': at }; }));
       what = '점수판 이름 ' + names.length + '명 넣기';
-    } else if (q.op === 'add') {
-      var r = one(), by = num(q.n, -SCORE_MAX), to = Math.min(SCORE_MAX, Math.max(0, (Number(r['점수']) || 0) + by));
-      writeCells_('달란트', r._row, { '점수': String(to), '수정시각': at });
-      what = '점수 ' + (by > 0 ? '+' : '') + by;
+    } else if (q.op === 'give') {
+      var who = (Array.isArray(q.ids) ? q.ids : []).filter(function (v, i, l) { return l.indexOf(v) === i; }).slice(0, SCORE_ROWS), by = num(q.n, -999), day = q.day ? ymd_(q.day) : at.slice(0, 10);
+      var item = clean_({ k: '항목', label: '무엇으로', type: 'text', max: 30, req: true }, q.item);
+      if (!who.length) fail_('need', '받을 사람');
+      if (!by || by > 999 || MOVES.indexOf(item) >= 0) fail_('bad_value', '점수');
+      if (!day || day > at.slice(0, 10)) fail_('bad_value', '준 날');
+      move(who.map(function (id) { var r = one(id); return { r: r, to: (Number(r['점수']) || 0) + by }; }), item, day);
+      what = '달란트 주기 ' + who.length + '명';
+    } else if (q.op === 'undo') {
+      var want = Array.isArray(q.ids) ? q.ids : [], hits = talentLog_(org).filter(function (r) { return want.indexOf(r['기록ID']) >= 0 && r['취소'] !== '예'; });
+      if (!hits.length) fail_('not_found');
+      hits.forEach(function (h) {
+        var r = all.filter(function (x) { return x['점수ID'] === h['점수ID']; })[0];
+        writeCells_('달란트기록', h._row, { '취소': '예', '취소한사람': me.name, '취소시각': at });
+        if (!r) return; // 명단에서 뺀 사람은 기록만 취소해요
+        r['점수'] = String(Math.min(SCORE_MAX, Math.max(0, (Number(r['점수']) || 0) - Number(h['점수']))));
+        writeCells_('달란트', r._row, { '점수': r['점수'], '수정시각': at });
+      });
+      what = '달란트 취소 ' + hits.length + '건';
+    } else if (q.op === 'add') { // 예전 화면이 열려 있는 휴대폰
+      var one1 = one(); move([{ r: one1, to: (Number(one1['점수']) || 0) + num(q.n, -SCORE_MAX) }], '직접 주기');
+      what = '점수 더하기·빼기';
     } else if (q.op === 'set') {
-      writeCells_('달란트', one()._row, { '점수': String(num(q.n, 0)), '수정시각': at });
+      move([{ r: one(), to: num(q.n, 0) }], MOVES[0]);
       what = '점수 정하기 ' + q.n;
     } else if (q.op === 'name') {
       writeCells_('달란트', one()._row, { '이름': clean_({ k: '이름', type: 'text', max: 20, req: true }, q.name), '수정시각': at });
@@ -75,10 +149,10 @@ function score_(q, me) {
       writeCells_('달란트', one()._row, { '상태': '숨김', '수정시각': at });
       what = '점수판에서 빼기';
     } else if (q.op === 'zero') {
-      all.forEach(function (x) { writeCells_('달란트', x._row, { '점수': '0', '수정시각': at }); });
+      move(all.map(function (x) { return { r: x, to: 0 }; }), MOVES[1]);
       what = '점수 모두 0으로';
     } else fail_('bad_request');
     log_(me.id, what, '달란트', q.id || org, null);
-    return { ok: true, rows: scoreKeep_(org, scoreRows_(org)) };
+    return { ok: true, rows: scoreKeep_(org, scoreRows_(org)).rows, ids: ids };
   });
 }

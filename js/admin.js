@@ -157,7 +157,7 @@
   function orgHome() {
     var o = S.orgs[0] || { name: '기관' }, a = function (h, t, cls) { return '<a class="btn ' + (cls || '') + '" href="' + h + '">' + t + '</a>'; }, L = function (t, k) { return '#/' + (k || 'list') + '/' + encodeURIComponent(t); };
     show(o.name + ' 관리', '<p>' + esc(S.me.name) + '님, ' + esc(o.name) + ' 관리자로 로그인하셨습니다.</p>' +
-      (o.score ? '<section><h2>달란트 점수판</h2>' + a('#/score/' + encodeURIComponent(o.id), '점수 올리기') + '</section>' : '') +
+      (o.score ? '<section><h2>달란트 점수판</h2>' + a('#/score/' + encodeURIComponent(o.id), '달란트 주기') + a('#/score/' + encodeURIComponent(o.id) + '/log', '부여 일지', 'line') + a('#/score/' + encodeURIComponent(o.id) + '/sum', '집계 보기', 'line') + a('./#/community/' + encodeURIComponent(o.id) + '/talent', '누구나 보는 현황판', 'line') + '</section>' : '') +
       '<section><h2>공지사항과 온라인 주보</h2>' + a(L('기관소식', 'edit'), '새로 올리기') + a(L('기관소식'), '올린 글 보기·고치기', 'line') + '</section>' +
       '<section><h2>게시판</h2>' + a(L('게시글'), '게시판 글 관리', 'line') + a(L('댓글'), '댓글 관리', 'line') + '</section>' +
       '<section><h2>기관 화면</h2>' + (o.id ? a(L('기관', 'edit') + '/' + encodeURIComponent(o.id), '소개, 연결 사이트, 점수판 그림 고치기', 'line') + a('./#/community/' + encodeURIComponent(o.id), '앱에서 보기', 'line') : '') + '</section>' +
@@ -166,49 +166,175 @@
   }
   function bye() { var t = S.token; api('logout', { token: t }).catch(function () {}); out(); flash = '로그아웃했습니다.'; go('#/'); }
 
-  /* 달란트 점수판: 여러 번 눌러도 차례대로 보내고, 화면에는 바로 보여 줘요 */
-  function score(org) {
-    var my = ++seq, o = S.orgs.filter(function (x) { return x.id === org; })[0], wait = Promise.resolve(), left = 0, list = [], tool = '';
+  /* 달란트: 주기, 부여 일지, 집계, 명단. 준 것은 모두 서버의 '달란트기록'에 남아요 */
+  function score(org, tab) {
+    var my = ++seq, o = S.orgs.filter(function (x) { return x.id === org; })[0];
     if (!o) return go('#/');
-    var keys = (o.rules || []).filter(function (x) { return x.n; }).map(function (x) { return { n: x.n, t: x.name.replace(/\s*\(.*?\)/g, '').replace(/^오늘의 |^빈칸 /, '') }; });
-    keys = keys.length ? keys.concat([{ n: 1 }, { n: -1 }]) : [-1, 1, 5, 10, 50].map(function (n) { return { n: n }; });
-    show(o.name + ' 달란트 점수판', '<p class="empty">불러오고 있습니다.</p>', ['#/', '관리자 처음으로']);
-    var ask = function (b) { return api('score', Object.assign({ org: org }, b)); };
+    var TABS = [['give', '달란트 주기'], ['log', '부여 일지'], ['sum', '집계'], ['names', '명단']], D = null, busyNow = false, tool = '';
+    tab = TABS.some(function (t) { return t[0] === tab; }) ? tab : 'give';
+    var pick = 0, own = { item: '', n: '' }, on = {}, day = '', last = null, F = { by: '', who: '', item: '' }, month = '', span = 'month';
+    var url = function (t) { return '#/score/' + encodeURIComponent(org) + '/' + t; };
+    show(o.name + ' 달란트', '<nav class="tgtabs" aria-label="달란트 메뉴">' + TABS.map(function (t) { return '<a href="' + url(t[0]) + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('') + '</nav><div id="tg" class="tg"><p class="empty">불러오고 있습니다.</p></div>', ['#/', '관리자 처음으로']);
+    var ask = function (b) { return api('score', Object.assign({ org: org }, b)); }, box = function () { return document.getElementById('tg'); };
     var bad = function (e) { if (my !== seq) return; if (!S.token) login(); err(e); };
-    function send(b, id, ok) {
-      left++; mark();
-      wait = wait.then(function () { return ask(b); }).then(function (d) { left--; if (my !== seq) return; if (!left) { list = d.rows; if (b.op !== 'add') draw(ok); else sync(); } mark(); })
-        .catch(function (e) { left--; if (my !== seq) return; return ask({ op: 'list' }).then(function (d) { list = d.rows; draw(); bad(e); }).catch(function () { bad(e); }); });
+    function today() { return D.today; } // 휴대폰 시계가 틀려도 되게 서버의 날짜를 써요
+    function md(d) { d = d.split('-'); return +d[1] + '월 ' + +d[2] + '일'; }
+    function wk(d) { return '일월화수목금토'[new Date(d + 'T00:00:00Z').getUTCDay()]; }
+    function hm(at) { var t = at.slice(11).split(':'), h = +t[0]; return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + t[1]; }
+    function sign(n) { return (n > 0 ? '+' : '') + n; }
+    function icon(n) { return 'img/talent/rule' + (/출석|주보/.test(n) ? 1 : /퀴즈/.test(n) ? 2 : /M\.?O\.?M|오늘의/i.test(n) ? 3 : /새 ?친구|전도/.test(n) ? 4 : 5) + '.webp'; }
+    function still() { return window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches; }
+    function load(m) { return ask({ op: 'log', month: m || '' }).then(function (d) { if (my !== seq) return; D = d; month = d.month; day = day || d.today; }); }
+    function items() { return (D.rules || []).filter(function (r) { return r.n; }); }
+    function chosen() { var r = items()[pick]; return r ? { item: r.name, n: r.n } : { item: own.item.trim(), n: Math.round(+own.n) || 0 }; }
+    function picked() { return D.rows.filter(function (r) { return on[r.id]; }); }
+    function fix(d) { D.rows = d.rows; }
+
+    /* ---- 주기 ---- */
+    function lineOf(x, undo) {
+      return '<li' + (x.off ? ' class="off"' : '') + ' data-l="' + esc(x.id) + '"><img alt="" src="' + icon(x.item) + '"><span class="t"><strong>' + esc(x.name) + '</strong> <span>' + esc(x.item) + '</span><small>' + esc(x.by) + ', ' + (x.at.slice(0, 10) === x.day ? '' : md(x.at.slice(0, 10)) + ' ') + hm(x.at) + (x.at.slice(0, 10) === x.day ? '' : '에 적음') + (x.off ? ' · ' + esc(x.off) + ' 님이 취소함' : '') + '</small></span><b class="' + (x.n < 0 ? 'minus' : '') + '">' + sign(x.n) + '</b>' +
+        (undo && !x.off ? '<button type="button" class="undo" data-undo="' + esc(x.id) + '" aria-label="' + esc(x.name + ' ' + x.item + ' 취소') + '">취소</button>' : '') + '</li>';
     }
-    function mark() { var m = $('#sending'); if (m) m.textContent = left ? '저장하고 있습니다.' : '모두 저장했습니다. 앱 점수판에는 몇 초 안에 나타납니다.'; }
-    function sync() { list.forEach(function (r) { var e = app.querySelector('[data-r="' + r.id + '"] output'); if (e) e.textContent = r.n; }); }
-    function draw(say) {
-      flash = say || '';
-      show(o.name + ' 달란트 점수판', '<p class="meta" id="sending" role="status"></p>' + (list.length ? '<ul class="list">' + list.map(function (r) {
-        return '<li class="sc" data-r="' + esc(r.id) + '"><div class="who"><strong>' + esc(r.name) + '</strong><output>' + r.n + '</output></div><div class="keys" style="grid-template-columns:repeat(' + (keys.length > 5 ? 3 : 5) + ',minmax(0,1fr))">' + keys.map(function (k) { return '<button type="button" class="btn ' + (k.n < 0 ? 'line' : '') + '" data-add="' + k.n + '" aria-label="' + esc(r.name + ' ' + (k.t || '') + ' ' + Math.abs(k.n) + (k.n < 0 ? '점 빼기' : '점 더하기')) + '">' + (k.t ? '<small>' + esc(k.t) + '</small>' : '') + (k.n > 0 ? '+' : '') + k.n + '</button>'; }).join('') +
-          '</div>' + (tool === r.id ? '<div class="more"><button type="button" class="btn line" data-set>점수 직접 적기</button><button type="button" class="btn line" data-name>이름 고치기</button><button type="button" class="btn danger" data-off>빼기</button></div>' : '<button type="button" class="btn line" data-tool style="min-height:48px;font-size:.95rem">점수·이름 고치기</button>') + '</li>';
+    function give() {
+      var R = items(), c = chosen();
+      box().innerHTML = '<div class="tghead"><span class="tgby">부여자 <strong>' + esc(S.me.name) + '</strong></span><label class="tgday"><span>준 날</span><input type="date" id="day" value="' + day + '" max="' + today() + '"></label></div>' +
+        '<section><h2><i>1</i>무엇으로 줄까요?</h2><div class="tgitems">' + R.map(function (r, k) { return '<button type="button" data-item="' + k + '" aria-pressed="' + (pick === k) + '"><img alt="" src="' + icon(r.name) + '"><strong>' + esc(r.name) + '</strong><em>★ ' + r.n + '</em></button>'; }).join('') +
+        '<button type="button" data-item="' + R.length + '" aria-pressed="' + (pick >= R.length) + '"><img alt="" src="img/talent/rule5.webp"><strong>직접 적기</strong><em>★ ?</em></button></div>' +
+        (pick >= R.length ? '<div class="tgown"><div class="field"><label for="oi">이름</label><input id="oi" maxlength="30" placeholder="예: 성경 암송" value="' + esc(own.item) + '"></div><div class="field"><label for="on">달란트</label><input id="on" type="number" inputmode="numeric" min="-999" max="999" value="' + esc(own.n) + '"></div></div><p class="meta">숫자 앞에 -를 붙이면 뺍니다.</p>' : '') + '</section>' +
+        '<section><h2><i>2</i>누구에게 줄까요?</h2>' + (D.rows.length ? '<div class="tgall"><button type="button" class="btn line" data-every="1">모두 고르기</button><button type="button" class="btn line" data-every="">다시 고르기</button></div><div class="tgkids">' + D.rows.map(function (r) {
+          return '<button type="button" data-kid="' + esc(r.id) + '" aria-pressed="' + !!on[r.id] + '"><span class="ck" aria-hidden="true"></span><strong>' + esc(r.name) + '</strong><b>★ <output>' + r.n + '</output></b></button>';
+        }).join('') + '</div>' : '<p class="empty">아직 이름이 없습니다.</p><a class="btn" href="' + url('names') + '">이름 넣기</a>') + '</section>' +
+        '<section><h2>방금 준 달란트</h2><div id="recent"></div><a class="btn line" href="' + url('log') + '">부여 일지 모두 보기</a></section>' +
+        (D.rows.length ? '<div class="tgbar"><p id="done" role="status"></p><button type="button" class="btn" id="go"></button></div>' : '');
+      recent(); bar();
+      box().querySelector('#day').onchange = function () { if (this.value && this.value <= today()) day = this.value; else this.value = day; bar(); };
+      ['oi', 'on'].forEach(function (k) { var e = document.getElementById(k); if (e) e.oninput = function () { own[k === 'oi' ? 'item' : 'n'] = e.value; bar(); }; });
+      if ($('#go')) $('#go').onclick = send;
+    }
+    function recent() { var e = document.getElementById('recent'), L = D.log.filter(function (x) { return !x.off; }).slice(0, 5); if (e) e.innerHTML = L.length ? '<ul class="tglog">' + L.map(function (x) { return lineOf(x); }).join('') + '</ul>' : '<p class="empty">이번 달에 준 달란트가 아직 없습니다.</p>'; }
+    function bar() {
+      var g = $('#go'), c = chosen(), n = picked().length; if (!g) return;
+      g.disabled = busyNow || !n || !c.item || !c.n;
+      g.textContent = busyNow ? '주고 있습니다.' : !c.item || !c.n ? '무엇으로 줄지 적어 주세요' : !n ? '받을 사람을 골라 주세요' : (n === 1 ? picked()[0].name : n + '명') + '에게 ' + c.item + ' ' + sign(c.n) + (day === today() ? '' : ' (' + md(day) + ')') + (c.n > 0 ? ' 주기' : ' 하기');
+    }
+    /** 별이 단추에서 아이들 이름표로 날아가요 */
+    function fly(ids, n) {
+      var from = $('#go').getBoundingClientRect();
+      ids.forEach(function (id, k) {
+        var kid = box().querySelector('[data-kid="' + id + '"]'); if (!kid) return;
+        var land = function () {
+          if (!kid.isConnected) return;
+          var out = kid.querySelector('output'), r = D.rows.filter(function (x) { return x.id === id; })[0], tip = document.createElement('span');
+          if (r) out.textContent = r.n; tip.className = 'pop'; tip.textContent = sign(n); kid.appendChild(tip); kid.classList.add('got');
+          setTimeout(function () { tip.remove(); kid.classList.remove('got'); }, 1700);
+        };
+        var to = kid.getBoundingClientRect();
+        if (still() || !kid.animate || to.bottom < 0 || to.top > innerHeight) return setTimeout(land, k * 60);
+        var s = document.createElement('img'); s.src = 'img/talent/star.webp'; s.alt = ''; s.className = 'flystar'; document.body.appendChild(s);
+        var x0 = from.left + from.width / 2 - 24, y0 = from.top, x1 = to.left + to.width / 2 - 24, y1 = to.top + to.height / 2 - 24;
+        s.animate([{ transform: 'translate(' + x0 + 'px,' + y0 + 'px) scale(.4) rotate(0)', opacity: 0 }, { transform: 'translate(' + (x0 + x1) / 2 + 'px,' + (Math.min(y0, y1) - 60) + 'px) scale(1.5) rotate(200deg)', opacity: 1, offset: .55 }, { transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(.8) rotate(360deg)', opacity: 1 }], { duration: 750, delay: k * 90, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' }).onfinish = function () { s.remove(); land(); };
+      });
+    }
+    function send() {
+      var c = chosen(), who = picked().map(function (r) { return r.id; }), names = picked().map(function (r) { return r.name; });
+      if (busyNow || !who.length || !c.item || !c.n) return;
+      busyNow = true; bar(); $('#err').innerHTML = '';
+      ask({ op: 'give', ids: who, item: c.item, n: c.n, day: day === today() ? '' : day }).then(function (d) {
+        busyNow = false; if (my !== seq) return;
+        fix(d); on = {}; last = d.ids;
+        box().querySelectorAll('[data-kid]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+        bar(); fly(who, c.n);
+        $('#done').innerHTML = '<span>' + esc((names.length > 3 ? names.slice(0, 2).join(', ') + ' 등 ' + names.length + '명' : names.join(', ')) + '에게 ' + c.item + ' ' + sign(c.n)) + '</span>' + (last.length ? '<button type="button" class="undo" data-back>되돌리기</button>' : '');
+        return load().then(recent);
+      }).catch(function (e) { busyNow = false; if (my !== seq) return; bar(); bad(e); });
+    }
+    function undo(ids, b) {
+      if (b) { b.disabled = true; b.textContent = '취소 중'; }
+      return ask({ op: 'undo', ids: ids }).then(function (d) { if (my !== seq) return; fix(d); return load(month); }).then(function () { if (my === seq) draw(); }).catch(function (e) { if (b) { b.disabled = false; b.textContent = '취소'; } bad(e); });
+    }
+
+    /* ---- 부여 일지 ---- */
+    function monthPick() { return '<div class="field"><label for="mon">달</label><select id="mon">' + D.months.map(function (m) { return '<option value="' + m + '"' + (m === month ? ' selected' : '') + '>' + m.slice(0, 4) + '년 ' + +m.slice(5) + '월</option>'; }).join('') + '</select></div>'; }
+    function uniq(k) { var h = {}; return D.log.map(function (x) { return x[k]; }).filter(function (v) { return v && !h[v] && (h[v] = 1); }); }
+    function log() {
+      var givers = uniq('by'); if (F.by && givers.indexOf(F.by) < 0) F.by = '';
+      var L = D.log.filter(function (x) { return (!F.by || x.by === F.by) && (!F.who || x.who === F.who) && (!F.item || x.item === F.item); }).sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; });
+      var names = {}; D.log.forEach(function (x) { names[x.who] = x.name; }); D.rows.forEach(function (r) { names[r.id] = r.name; });
+      var sel = function (id, label, list, now) { return '<div class="field"><label for="' + id + '">' + label + '</label><select id="' + id + '"><option value="">전체</option>' + list.map(function (v) { return '<option value="' + esc(v[0]) + '"' + (v[0] === now ? ' selected' : '') + '>' + esc(v[1]) + '</option>'; }).join('') + '</select></div>'; };
+      var h = '', at = '', sum = L.reduce(function (a, x) { return a + (x.off ? 0 : x.n); }, 0);
+      L.slice(0, 400).forEach(function (x) { if (x.day !== at) { h += (at ? '</ul>' : '') + '<h3 class="tgd">' + md(x.day) + ' (' + wk(x.day) + ')</h3><ul class="tglog">'; at = x.day; } h += lineOf(x, true); });
+      box().innerHTML = '<div class="tgchips" role="group" aria-label="부여자">' + [''].concat(givers).map(function (g) { return '<button type="button" data-by="' + esc(g) + '" aria-pressed="' + (F.by === g) + '">' + (g ? esc(g) : '부여자 모두') + '</button>'; }).join('') + '</div>' +
+        '<div class="tgsel">' + monthPick() + sel('fw', '받은 사람', Object.keys(names).map(function (k) { return [k, names[k]]; }), F.who) + sel('fi', '항목', uniq('item').map(function (v) { return [v, v]; }), F.item) + '</div>' +
+        '<p class="meta">' + L.length + '건, 모두 ' + sum + '달란트</p>' + (h ? h + '</ul>' : '<p class="empty">해당하는 기록이 없습니다.</p>') + '<p class="meta">잘못 준 것은 취소를 누르면 점수가 되돌아가고, 취소한 기록도 남습니다.</p>';
+      $('#mon').onchange = function () { reload(this.value); };
+      $('#fw').onchange = function () { F.who = this.value; log(); }; $('#fi').onchange = function () { F.item = this.value; log(); };
+    }
+    function reload(m) { box().style.opacity = '.5'; load(m).then(function () { if (my !== seq) return; box().style.opacity = ''; draw(); }).catch(function (e) { box().style.opacity = ''; bad(e); }); }
+
+    /* ---- 집계 ---- */
+    function sumUp() {
+      var who = {}, by = {}, src = [];
+      if (span === 'all') src = D.all; else D.log.forEach(function (x) { if (!x.off && x.item !== '점수 바로잡기' && x.item !== '새로 시작') src.push({ who: x.who, item: x.item, c: 1, n: x.n }); });
+      src.forEach(function (x) { var a = who[x.who] = who[x.who] || { n: 0, i: {} }, b = by[x.item] = by[x.item] || { n: 0, c: 0 }; a.n += x.n; a.i[x.item] = (a.i[x.item] || 0) + x.c; b.n += x.n; b.c += x.c; });
+      var rows = D.rows.map(function (r) { var a = who[r.id] || { n: 0, i: {} }; return { name: r.name, now: r.n, n: a.n, i: a.i }; }).sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name, 'ko'); }), max = Math.max.apply(null, [1].concat(rows.map(function (r) { return r.n; })));
+      var its = Object.keys(by).sort(function (a, b) { return by[b].n - by[a].n; }), tot = its.reduce(function (a, k) { return a + by[k].n; }, 0);
+      box().innerHTML = '<div class="tgchips" role="group" aria-label="기간"><button type="button" data-span="month" aria-pressed="' + (span === 'month') + '">한 달</button><button type="button" data-span="all" aria-pressed="' + (span === 'all') + '">처음부터 모두</button></div>' + (span === 'month' ? monthPick() : '') +
+        '<div class="tgtotal"><span>' + (span === 'all' ? '지금까지' : month.slice(0, 4) + '년 ' + +month.slice(5) + '월') + ' 준 달란트</span><strong>★ ' + tot + '</strong></div>' +
+        '<section><h2>무엇으로 주었나</h2>' + (its.length ? '<ul class="tgsum">' + its.map(function (k) { return '<li><img alt="" src="' + icon(k) + '"><span>' + esc(k) + '<small>' + by[k].c + '번</small></span><b>★ ' + by[k].n + '</b></li>'; }).join('') + '</ul>' : '<p class="empty">아직 준 달란트가 없습니다.</p>') + '</section>' +
+        '<section><h2>누가 얼마나 모았나</h2>' + (rows.length ? '<ol class="tgrank">' + rows.map(function (r) { return '<li><div><strong>' + esc(r.name) + '</strong><b>★ ' + r.n + '</b></div><i style="--w:' + Math.max(0, r.n) / max * 100 + '%"></i><small>' + (Object.keys(r.i).map(function (k) { return esc(k) + ' ' + r.i[k] + '번'; }).join(', ') || '받은 기록 없음') + '</small><small class="now">지금 점수 ' + r.now + '</small></li>'; }).join('') + '</ol>' : '<p class="empty">아직 이름이 없습니다.</p>') + '</section>';
+      if ($('#mon')) $('#mon').onchange = function () { reload(this.value); };
+    }
+
+    /* ---- 명단 ---- */
+    function names() {
+      box().innerHTML = '<p class="meta">' + D.rows.length + '명</p>' + (D.rows.length ? '<ul class="list">' + D.rows.map(function (r) {
+        return '<li class="sc" data-r="' + esc(r.id) + '"><div class="who"><strong>' + esc(r.name) + '</strong><output>' + r.n + '</output></div>' + (tool === r.id ? '<div class="more"><button type="button" class="btn line" data-set>점수 바로잡기</button><button type="button" class="btn line" data-name>이름 고치기</button><button type="button" class="btn danger" data-off>빼기</button></div>' : '<button type="button" class="btn line" data-tool style="min-height:48px;font-size:.95rem">고치기</button>') + '</li>';
       }).join('') + '</ul>' : '<p class="empty">아직 이름이 없습니다. 아래에 이름을 넣어 주세요.</p>') +
-        '<section><h2>이름 넣기</h2><form class="stack" id="f"><div class="field"><label for="names">한 줄에 한 명씩</label><textarea id="names" name="names" maxlength="2400" aria-describedby="nh"></textarea><small class="meta" id="nh">점수판은 인터넷에서 누구나 봅니다. 이름 전체보다 이름만(예: 하은)이나 별명, 조 이름을 권합니다.</small></div><button class="btn" type="submit">점수판에 넣기</button></form></section>' +
-        (list.length ? '<button class="btn danger" type="button" id="zero">새로 시작하기 (모두 0점)</button>' : '') + '<a class="btn line" href="./#/community/' + encodeURIComponent(org) + '/talent">앱에서 점수판 보기</a>', ['#/', '관리자 처음으로']);
-      mark();
-      submit(function (v) { var n = v.names.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (!n.length) return Promise.reject({ code: 'need', detail: '이름' }); return wait.then(function () { return ask({ op: 'new', names: n }); }).then(function (d) { list = d.rows; draw(n.length + '명을 넣었습니다.'); window.scrollTo(0, 0); }); });
-      if ($('#zero')) $('#zero').onclick = function () { if (window.confirm('모든 점수를 0으로 바꿀까요? 되돌릴 수 없습니다.')) send({ op: 'zero' }, '', '모두 0점으로 바꾸었습니다.'); };
+        '<section><h2>이름 넣기</h2><form class="stack" id="f"><div class="field"><label for="names">한 줄에 한 명씩</label><textarea id="names" name="names" maxlength="2400" aria-describedby="nh"></textarea><small class="meta" id="nh">현황판은 인터넷에서 누구나 봅니다. 성을 뺀 이름만(예: 하은)이나 별명을 권합니다.</small></div><button class="btn" type="submit">명단에 넣기</button></form></section>' +
+        (D.rows.length ? '<button class="btn danger" type="button" id="zero">새로 시작하기 (모두 0점)</button>' : '');
+      submit(function (v) { var n = v.names.split(/[\n,]/).map(function (x) { return x.trim(); }).filter(Boolean); if (!n.length) return Promise.reject({ code: 'need', detail: '이름' }); return ask({ op: 'new', names: n }).then(function (d) { if (my !== seq) return; fix(d); names(); say2(n.length + '명을 넣었습니다.'); }); });
+      if ($('#zero')) $('#zero').onclick = function () { if (window.confirm('모든 점수를 0으로 바꿀까요? 부여 일지는 그대로 남습니다.')) edit1({ op: 'zero' }, '모두 0점으로 바꾸었습니다.'); };
     }
+    function say2(t) { $('#err').innerHTML = '<p class="done" role="status">' + esc(t) + '</p>'; window.scrollTo(0, 0); }
+    function edit1(b, ok) { $('#err').innerHTML = ''; ask(b).then(function (d) { if (my !== seq) return; fix(d); tool = ''; names(); say2(ok); }).catch(bad); }
+
+    function draw() { ({ give: give, log: log, sum: sumUp, names: names })[tab](); }
     app.onclick = function (e) {
-      var li = my === seq && e.target.closest('[data-r]'), b = e.target.closest('button'); if (!li || !b) return;
-      var id = li.dataset.r, r = list.filter(function (x) { return x.id === id; })[0], y = window.scrollY, v;
-      if (b.dataset.add) { r.n = Math.max(0, r.n + +b.dataset.add); li.querySelector('output').textContent = r.n; return send({ op: 'add', id: id, n: +b.dataset.add }); }
-      if ('tool' in b.dataset) { tool = id; draw(); return window.scrollTo(0, y); }
-      if ('set' in b.dataset) { v = window.prompt(r.name + '의 점수를 적어 주세요.', r.n); if (v === null) return; if (!/^\d{1,5}$/.test(v.trim())) return err({ code: 'bad_value', detail: '점수' }); tool = ''; send({ op: 'set', id: id, n: +v }, id, '점수를 바꾸었습니다.'); }
-      if ('name' in b.dataset) { v = window.prompt('이름을 고쳐 주세요.', r.name); if (!v || !v.trim()) return; tool = ''; send({ op: 'name', id: id, name: v }, id, '이름을 고쳤습니다.'); }
-      if ('off' in b.dataset && window.confirm(r.name + '을(를) 점수판에서 뺄까요?')) { tool = ''; send({ op: 'off', id: id }, id, '점수판에서 뺐습니다.'); }
+      if (my !== seq) return;
+      var b = e.target.closest('#tg button'); if (!b) return; var d = b.dataset, y = window.scrollY;
+      if (d.item) { pick = +d.item; give(); window.scrollTo(0, y); if (pick >= items().length) $('#oi').focus({ preventScroll: true }); return; }
+      if (d.kid) { if (on[d.kid]) delete on[d.kid]; else on[d.kid] = 1; b.setAttribute('aria-pressed', String(!!on[d.kid])); return bar(); }
+      if ('every' in d) { on = {}; if (d.every) D.rows.forEach(function (r) { on[r.id] = 1; }); box().querySelectorAll('[data-kid]').forEach(function (k) { k.setAttribute('aria-pressed', String(!!d.every)); }); return bar(); }
+      if ('back' in d && last) { undo(last, b); last = null; return; }
+      if (d.undo) { var x = D.log.filter(function (z) { return z.id === d.undo; })[0]; if (x && window.confirm(x.name + '의 ' + x.item + ' ' + sign(x.n) + '을(를) 취소할까요?')) undo([d.undo], b); return; }
+      if ('by' in d) { F.by = d.by; return log(); }
+      if (d.span) { span = d.span; return sumUp(); }
+      var li = b.closest('[data-r]'); if (!li) return;
+      var id = li.dataset.r, r = D.rows.filter(function (z) { return z.id === id; })[0], v;
+      if ('tool' in d) { tool = id; names(); return window.scrollTo(0, y); }
+      if ('set' in d) { v = window.prompt(r.name + '의 점수를 적어 주세요.', r.n); if (v === null) return; if (!/^\d{1,5}$/.test(v.trim())) return err({ code: 'bad_value', detail: '점수' }); edit1({ op: 'set', id: id, n: +v }, '점수를 바로잡았습니다. 일지에도 남았습니다.'); }
+      if ('name' in d) { v = window.prompt('이름을 고쳐 주세요.', r.name); if (!v || !v.trim()) return; edit1({ op: 'name', id: id, name: v }, '이름을 고쳤습니다.'); }
+      if ('off' in d && window.confirm(r.name + '을(를) 명단에서 뺄까요?')) edit1({ op: 'off', id: id }, '명단에서 뺐습니다.');
     };
-    ask({ op: 'list' }).then(function (d) { if (my !== seq) return; list = d.rows; draw(); }).catch(bad);
+    load().then(function () { if (my === seq) draw(); }).catch(bad);
+    /* 다른 선생님이 준 것도 보이게, 켜 두면 가끔 새로 받아요 */
+    (function tick() {
+      setTimeout(function () {
+        if (my !== seq) return;
+        if (document.hidden || busyNow || !D || tab === 'names' || tab === 'sum') return tick();
+        var was = D.log[0] && D.log[0].id, m = month;
+        ask({ op: 'log', month: tab === 'log' ? m : '' }).then(function (d) {
+          if (my !== seq || busyNow || m !== month || (d.log[0] && d.log[0].id) === was) return;
+          D = d; if (tab === 'log') { if (!/^(SELECT)$/.test((document.activeElement || {}).tagName)) log(); return; }
+          d.rows.forEach(function (r) { var k = box().querySelector('[data-kid="' + r.id + '"] output'); if (k) k.textContent = r.n; }); recent();
+        }).catch(function () {}).then(tick);
+      }, 12000);
+    })();
   }
   function home(more) {
     if (S.me.role === '기관') return orgHome();
     if (S.me.role === '목양' && more !== true) return pastorHome();
-    var boards = S.orgs.filter(function (o) { return o.score; }).map(function (o) { return '<a class="btn" href="#/score/' + encodeURIComponent(o.id) + '">' + esc(o.name) + ' 달란트 점수판</a>'; }).join('');
+    var boards = S.orgs.filter(function (o) { return o.score; }).map(function (o) { return '<a class="btn" href="#/score/' + encodeURIComponent(o.id) + '">' + esc(o.name) + ' 달란트 주기·일지</a>'; }).join('');
     show('무엇을 하시겠어요?', '<p>' + esc(S.me.name) + '님, ' + ROLE[S.me.role] + '입니다.</p>' + (S.waiting ? '<p class="card"><strong>기도·심방 부탁이 ' + S.waiting + '건 와 있습니다.</strong><br>목회자가 아직 등록되지 않아 아무도 읽지 못했습니다. 관리자 리스트·권한 관리에서 목회자를 초대해 주세요.</p>' : '') + '<div class="stack">' +
       (S.me.role !== '기관' ? '<a class="btn danger" href="#/quick/urgent">긴급 공지 올리기</a><a class="btn" href="#/quick/plan">목사님 일정 올리기</a>' : '') + Object.keys(S.forms).map(function (t) { return '<a class="btn" href="#/list/' + encodeURIComponent(t) + '">' + esc(NAMES[t]) + (t === '부탁' && S.fresh ? ' (새 부탁 ' + S.fresh + ')' : '') + '</a>'; }).join('') + boards + '</div><div class="stack">' +
       (S.me.role === '전체' ? '<a class="btn line" href="#/admins">관리자 리스트·권한 관리</a>' : '') +
@@ -463,7 +589,7 @@
     if (p[0] === 'edit') return edit(p[1], p[2]);
     if (p[0] === 'quick' && Object.prototype.hasOwnProperty.call(QUICK, p[1])) return edit(QUICK[p[1]].tab, '', QUICK[p[1]]);
     if (p[0] === 'pastor' || p[0] === 'org') return go('#/');
-    if (p[0] === 'score') return score(p[1]);
+    if (p[0] === 'score') return score(p[1], p[2]);
     if (p[0] === 'admins') return admins();
     if (p[0] === 'password') return password();
     if (p[0] === 'view') return view(p[1]);
