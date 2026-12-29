@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=52" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=53" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -992,14 +992,26 @@
   }
   /* 기관마다 불 켜진 집 한 채. 지붕 색은 묶음마다, 모양은 집마다 조금씩 달라요 */
   var skin = '';
+  /* 비스듬히 본 작은 집. 지붕색은 묶음마다, 모양은 네 가지로 바뀌어요 */
   function house(n, k) {
-    var c = [['#D9694A', '#FFF3E0'], ['#C25B78', '#FFF0EC'], ['#4F8A83', '#FFF6E6'], ['#C98A2E', '#FFF4DF'], ['#6D6BAA', '#FFF1E6']][k % 5], a = n % 3;
-    var win = function (x, y) { return '<rect x="' + x + '" y="' + y + '" width="17" height="17" rx="4" fill="#FFC65C"/><path d="M' + (x + 8.5) + ' ' + y + 'v17M' + x + ' ' + (y + 8.5) + 'h17" stroke="#fff" stroke-opacity=".75" stroke-width="2"/>'; };
-    return '<svg class="house" viewBox="0 0 140 104" aria-hidden="true"><ellipse cx="70" cy="97" rx="64" ry="7" fill="#EBC79C" opacity=".6"/>' +
-      (a === 1 ? '<rect x="93" y="14" width="11" height="24" rx="2" fill="' + c[0] + '"/><path class="smoke" d="M98 9c-5-4 5-6 0-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>' : '') +
-      (a !== 1 ? '<path d="M' + (a ? 122 : 17) + ' 96V74" stroke="#9A6B45" stroke-width="4" stroke-linecap="round"/><circle cx="' + (a ? 122 : 17) + '" cy="65" r="13" fill="#8DB27B"/><circle cx="' + (a ? 117 : 22) + '" cy="59" r="7" fill="#A4C592"/>' : '') +
-      '<rect x="36" y="44" width="68" height="52" rx="6" fill="' + c[1] + '"/><path d="M27 50 66 16a6 6 0 0 1 8 0l39 34a4 4 0 0 1-3 7H30a4 4 0 0 1-3-7z" fill="' + c[0] + '"/>' +
-      (a === 2 ? '<circle cx="70" cy="40" r="7" fill="#FFC65C"/>' : '') + win(42, 64) + win(81, 64) + '<path d="M62 96V74a8 8 0 0 1 16 0v22z" fill="' + c[0] + '"/><circle cx="74" cy="86" r="1.600" fill="#fff"/></svg>';
+    var c = [['#3E7BC4', '#5C97DB'], ['#D97B8B', '#EA9AA6'], ['#3C948C', '#5BB1A7'], ['#DB9A3C', '#EDB65F'], ['#6C74BE', '#8B93D6']][k % 5], a = n % 4;
+    function box(x, y, w, h, f, r) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r || 0) + '" fill="' + f + '"/>'; }
+    function win(x, y, w) { return box(x - 1.5, y - 1.5, w + 3, 17, '#fff', 2) + box(x, y, w, 14, '#FFD98A', 1) + '<path d="M' + x + ' ' + (y + 14) + 'v-5l' + w + '-9v5z" fill="#fff" opacity=".45"/><path d="M' + (x + w / 2) + ' ' + y + 'v14" stroke="#fff" stroke-width="1.4"/>'; }
+    function tree(x, y, r) { return '<path d="M' + x + ' ' + y + 'v-' + r * 1.6 + '" stroke="#8C7460" stroke-width="2.2" stroke-linecap="round"/><circle cx="' + x + '" cy="' + (y - r * 1.9) + '" r="' + r + '" fill="#7FBBA2"/><path d="M' + x + ' ' + (y - r * 2.9) + 'a' + r + ' ' + r + ' 0 0 1 0 ' + r * 2 + 'z" fill="#69A98F"/>'; }
+    function fir(x, y, h) { return '<path d="M' + x + ' ' + (y - h) + 'c5 ' + h * .4 + ' 7 ' + h * .6 + ' 7 ' + h * .8 + 'a7 5 0 0 1-14 0c0-' + h * .2 + ' 2-' + h * .4 + ' 7-' + h * .8 + 'z" fill="#7FBBA2"/><path d="M' + x + ' ' + (y - h) + 'c5 ' + h * .4 + ' 7 ' + h * .6 + ' 7 ' + h * .8 + 'a7 5 0 0 1-7 5z" fill="#69A98F"/>'; }
+    return '<svg class="house" viewBox="0 0 160 112" aria-hidden="true">' + box(0, 0, 160, 112, '#DCEBFA') + '<circle cx="' + (a % 2 ? 132 : 28) + '" cy="24" r="9" fill="#FFF3D6"/>' +
+      '<path d="M0 84c34-14 66-10 92-3s48-6 68-2v33H0z" fill="#CDE6DC"/><path d="M0 97c44-9 92-3 160-7v22H0z" fill="#B7DACB"/>' +
+      '<g' + (a % 2 ? ' transform="matrix(-1 0 0 1 160 0)"' : '') + '>' +
+      (a === 0 ? tree(134, 98, 9) : a === 1 ? fir(134, 99, 34) + fir(145, 101, 24) : a === 2 ? tree(20, 99, 8) + tree(139, 97, 6) : fir(17, 100, 30)) +
+      (a === 0 || a === 3 ? box(94, 22, 9, 22, '#F3EEE6', 1) + box(99, 22, 4, 22, '#DCD5CA') + box(92.500, 20, 12, 4, c[0], 1) : '') +
+      '<path d="M78 58h44v40H78z" fill="#E9E4DC"/><path d="M34 98V58l22-24 22 24v40z" fill="#FFFDF8"/>' +
+      '<path d="M56 31h50l22 27a2 2 0 0 1-1.600 3.200H81z" fill="' + c[1] + '"/><path d="M80 58h47.500l1 1.200a1.500 1.500 0 0 1-1 2.500H82z" fill="' + c[0] + '"/>' +
+      '<path d="M31 61 56 33l25 28" fill="none" stroke="' + c[0] + '" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/>' +
+      (a === 2 ? '<path d="M92 52V43l8-7 8 7v9z" fill="#FFFDF8"/><path d="m90 44 10-9 10 9" fill="none" stroke="' + c[0] + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' + box(97, 43, 6, 7, '#FFD98A', 1) : '') +
+      '<circle cx="56" cy="55" r="5.500" fill="#fff"/><circle cx="56" cy="55" r="4" fill="#FFD98A"/>' +
+      win(87, 70, 12) + win(105, 70, 12) +
+      '<path d="M48 98V78a8 8 0 0 1 16 0v20z" fill="' + c[0] + '"/><path d="M56 70a8 8 0 0 1 8 8v20h-8z" fill="' + c[1] + '"/><circle cx="60.500" cy="86" r="1.300" fill="#fff"/>' +
+      '<path d="M46 98h20l7 14H36z" fill="#F4EFE4"/><g fill="#8CC7AE"><circle cx="86" cy="97" r="5"/><circle cx="94" cy="98" r="4"/><circle cx="116" cy="97" r="5"/></g><g fill="' + c[1] + '"><circle cx="85" cy="95" r="1.300"/><circle cx="93" cy="97" r="1.300"/><circle cx="117" cy="95" r="1.300"/></g></g></svg>';
   }
 
   /* 기관 공지, 온라인 주보, 점수판. 받아 둔 것을 먼저 보여 주고 뒤에서 새로 받아요 */

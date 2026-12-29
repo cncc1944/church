@@ -68,7 +68,7 @@
   /* ---------- 로그인 ---------- */
   function login() {
     var at = location.hash === '#/pastor' ? 'pastor' : location.hash === '#/org' ? 'org' : '';
-    show({ pastor: '목회자 로그인', org: '기관별 관리자 로그인', '': '전체관리자 로그인' }[at], '<nav class="doors" aria-label="로그인 고르기">' + [['', '전체관리자'], ['org', '기관별 관리자'], ['pastor', '목회자']].map(function (d) { return '<a class="btn ' + (d[0] === at ? '' : 'line') + '" href="#/' + d[0] + '"' + (d[0] === at ? ' aria-current="page"' : '') + '>' + d[1] + '</a>'; }).join('') + '</nav>' +
+    show({ pastor: '목회자 로그인', org: '기관관리자 로그인', '': '전체관리자 로그인' }[at], '<nav class="doors" aria-label="로그인 고르기">' + [['', '전체관리자'], ['org', '기관관리자'], ['pastor', '목회자']].map(function (d) { return '<a class="btn ' + (d[0] === at ? '' : 'line') + '" href="#/' + d[0] + '"' + (d[0] === at ? ' aria-current="page"' : '') + '>' + d[1] + '</a>'; }).join('') + '</nav>' +
       '<p>' + { pastor: '기도·심방 부탁을 읽고, 목사님 일정과 교회 소식을 올리실 수 있습니다.', org: '맡은 기관의 공지, 온라인 주보, 게시판과 달란트 점수판을 관리합니다.', '': '교회 앱의 모든 내용과 관리자를 관리합니다.' }[at] + '</p>' + '<form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') +
       input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form>' +
       '<a class="btn line" href="#/join">초대 코드로 시작하기</a><p class="meta">처음이시거나 비밀번호를 잊으셨으면 전체관리자에게 초대 코드를 받아 주세요.</p>');
