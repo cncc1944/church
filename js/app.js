@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=73" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=74" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -1068,7 +1068,7 @@
     skin = 'warm';
     if (!o) return page('기관별 커뮤니티', '<p class="empty">' + (state === 'loading' ? '불러오고 있습니다.' : '없는 기관입니다.') + '</p>' + back);
     var d = loadDept(id), news = (d.news || []).filter(function (n) { return n.type === '공지'; }), papers = (d.news || []).filter(function (n) { return n.type === '온라인 주보'; }), notes = notesOf(d);
-    var door = '<p class="keeper"><a href="admin.html#/org' + (isSchool(o) ? '/' + esc(id) : '') + '">' + esc(o.name) + (isSchool(o) ? ' 선생님' : ' 관리자') + ' 로그인</a></p>';
+    var door = '<p class="keeper"><a href="admin.html#/org/' + esc(id) + '">' + esc(o.name) + (isSchool(o) ? ' 선생님' : ' 관리자') + ' 로그인</a></p>';
     if (isYouth(o)) return youth(o, sub, d, news, papers, door);
     if (/^D/.test(sub)) return newsOne(o, sub, d);
     var top = (o.intro ? '<p class="card body">' + esc(o.intro) + '</p>' : '') + (links(o).length ? '<div class="stack">' + links(o).map(function (l) { return out(l.url, l.name, 'line'); }).join('') + '</div>' : '') +
@@ -1487,11 +1487,40 @@
     document.getElementById('nav').innerHTML = NAV.slice(0, 5).concat(WIDE, NAV.slice(5)).map(function (n) { return '<a href="' + n[1] + '"' + (WIDE.indexOf(n) < 0 ? '' : ' class="more"') + (n[0] === ({ wed: 'sermon', song: 'praise', post: 'community', bulletin: 'bulletins', share: 'all' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
     var h = app.querySelector('h1');
     var at = (/^#\/community\/([^/]+)/.exec(location.hash) || [])[1], sc = (data.orgs || []).filter(function (o) { return o.id === at && isSchool(o); })[0], fl = document.querySelectorAll('.foot .admin-link');
-    if (fl.length === 3) { (sc ? ['목사님', '선생님', '관리자'] : ['목사님', '기관관리자', '전체관리자']).forEach(function (t, i) { fl[i].textContent = t; }); fl[1].setAttribute('href', 'admin.html#/org' + (sc ? '/' + sc.id : '')); }
+    if (fl.length === 3) { (sc ? ['목사님', '선생님', '관리자'] : ['목사님', '기관관리자', '전체관리자']).forEach(function (t, i) { fl[i].textContent = t; }); fl[1].setAttribute('href', 'admin.html#/org' + (at ? '/' + at : '')); }
+    hop();
     document.title = (h && name !== 'home' ? h.textContent + ' - ' : '') + set('교회이름');
     document.getElementById('denom').textContent = set('교단');
     document.getElementById('churchName').textContent = set('교회이름');
     if (moved) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
+  }
+
+  /* ---------- 관리 화면과 바로 오가기 ----------
+     로그인한 창에서는 '선생님 화면' 같은 단추를 띄워요. 관리 화면에는 '이전 화면'이 있어요. 권한은 서버가 확인해요 */
+  function mem(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } }
+  function hop() {
+    var b = document.getElementById('hop'), on = ''; try { on = sessionStorage.getItem('church_admin') || ''; } catch (e) { /* 저장을 막은 브라우저 */ }
+    var a = mem('church_admin_at'); if (!on || !a.who) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('a'); b.id = 'hop'; document.body.appendChild(b); }
+    var at = hopOrg().org; b.textContent = a.who + ' 화면';
+    b.href = 'admin.html' + (at && at !== a.org && a.all ? '#/org/' + at : a.h || (a.org ? '#/org/' + a.org : '#/'));
+  }
+  function hopOrg() {
+    var m = /^#\/(community|post)\/([^/]+)/.exec(location.hash), id = m && m[1] === 'community' ? decodeURIComponent(m[2]) : '', o = (data.orgs || []).filter(function (x) { return x.id === id; })[0];
+    return { org: o ? o.id : '', name: o ? o.name : '' };
+  }
+  window.addEventListener('pagehide', function () { var o = hopOrg(); try { sessionStorage.setItem('church_from', JSON.stringify({ h: location.hash || '#/', y: Math.round(window.scrollY), org: o.org, name: o.name })); } catch (e) { /* 괜찮아요 */ } });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { hop(); refresh(); } });
+  /** '이전 화면'으로 돌아왔으면 보던 높이까지 내려 줘요. 글이 늦게 오니 잠깐 기다리고, 손을 대면 그만둬요 */
+  function backTo() {
+    var f = mem('church_from'), end = Date.now() + 6000, stop = false; try { if (!sessionStorage.getItem('church_back')) return; sessionStorage.removeItem('church_back'); } catch (e) { return; }
+    if (f.h !== location.hash || !(f.y > 60)) return;
+    ['touchstart', 'wheel', 'keydown', 'mousedown'].forEach(function (k) { window.addEventListener(k, function () { stop = true; }, { once: true, passive: true }); });
+    (function go() {
+      if (stop || location.hash !== f.h || Date.now() > end) return;
+      if (document.documentElement.scrollHeight >= f.y + window.innerHeight - 4 && Math.abs(window.scrollY - f.y) > 2) window.scrollTo(0, f.y);
+      setTimeout(go, 200);
+    })();
   }
 
   /* ---------- 글씨 크기 ---------- */
@@ -1533,6 +1562,7 @@
   paintSize();
   render();
   refresh();
+  backTo();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   /* 새 버전이 올라오면 스스로 다시 열어요. 글을 쓰는 중이거나 창이 떠 있으면 다음에 해요 */
   var VER = (/[?&]v=(\d+)/.exec(((document.querySelector('script[src*="js/app.js"]') || {}).src) || '') || [])[1], asked = Date.now();

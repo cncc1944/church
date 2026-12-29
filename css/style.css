@@ -146,7 +146,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .fs svg{width:1.3rem;height:1.3rem}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=73) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=74) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
@@ -936,3 +936,12 @@ html.bookfull{overflow:hidden}html.bookfull .tabs{display:none}
 .ghost p{position:relative;z-index:1;margin:0 14% 0 0;text-align:center;line-height:1.2;transform:rotate(-3deg);font-weight:900;color:#fff}
 .ghost span,.ghost strong{display:block;-webkit-text-stroke:7px #0b0b24;paint-order:stroke fill;stroke-linejoin:round}.ghost span{font-size:1.2rem;color:#7CF2DC}.ghost strong{font-size:clamp(1.45rem,2.9vw,2.15rem);font-weight:900;color:#FFE45C;letter-spacing:-.03em;white-space:nowrap}
 .ghost img{position:absolute}.c-church{right:2%;bottom:-6%;height:92%}.c-note{left:3%;top:10%;height:30%}.c-star{left:7%;bottom:8%;height:26%}.c-spark{right:27%;top:6%;height:22%}
+
+/* 관리 화면과 보던 화면 오가기 */
+body:not(.app)>.top{position:sticky;top:0;z-index:8}
+.hop{display:flex;gap:.4rem;min-width:0}.hop .size-btn{min-height:50px;padding:0 .8rem}.hop .prev{background:#FFE45C;color:#14122e;border-color:#FFE45C;font-weight:700}.hop .prev[hidden]{display:none}
+html.big .hop .size-btn{padding:0 .55rem;font-size:.86rem}
+#hop{position:fixed;right:max(.8rem,env(safe-area-inset-right));bottom:calc(5.1rem + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;min-height:48px;padding:0 1.1rem;border-radius:999px;background:#FFE45C;color:#14122e;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(10,15,45,.35)}
+html.bookfull #hop{display:none}
+@media (min-width:940px) and (min-height:501px){#hop{bottom:1.2rem}}
+body:has(>#hop) .foot{padding-bottom:4.4rem}
