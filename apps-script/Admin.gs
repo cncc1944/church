@@ -538,12 +538,11 @@ function perm_(id, open) {
 /* ---------- 관리자 관리 ---------- */
 
 function admins_(q, me) {
-  var boss = me.role === ALL, orgs = {};
+  boss_(me);
+  var orgs = {};
   read_('기관').forEach(function (o) { orgs[o['기관ID']] = o['기관명']; });
-  return { ok: true, rows: adminRows_().filter(function (r) { return boss || r['사용여부'] === '예'; }).map(function (r) {
-    var o = { name: r['이름'], role: r['권한'], org: r['기관ID'], orgName: orgs[r['기관ID']] || '', on: r['사용여부'] === '예' };
-    if (boss) { o.id = r['관리자ID']; o.last = r['마지막로그인']; } // 아이디와 로그인 시각은 전체관리자에게만
-    return o;
+  return { ok: true, rows: adminRows_().map(function (r) {
+    return { id: r['관리자ID'], last: r['마지막로그인'], name: r['이름'], role: r['권한'], org: r['기관ID'], orgName: orgs[r['기관ID']] || '', on: r['사용여부'] === '예' };
   }) };
 }
 
