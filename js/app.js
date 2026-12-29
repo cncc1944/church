@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=53" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=54" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -797,7 +797,7 @@
   function loadKakao() {
     return loadKakao.p = loadKakao.p || new Promise(function (ok, no) {
       var t = document.createElement('script'); t.src = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.2/kakao.min.js'; t.onload = ok; t.onerror = function () { loadKakao.p = null; no(new Error('kakao')); }; document.head.appendChild(t);
-    }).then(function () { if (!window.Kakao.isInitialized()) window.Kakao.init(set('카카오키') || '37d57d7fb451ec90795cb91bde1c710a'); });
+    }).then(function () { if (!window.Kakao.isInitialized()) window.Kakao.init(set('카카오키') || '030604c8d2cf972727be08e514e93ba0'); });
   }
   function sayShare(t) { shareSay = ''; var b = document.getElementById('sharesay'); if (b) b.textContent = t; }
   function sendFile() {
