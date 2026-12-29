@@ -37,16 +37,17 @@ var POST = {
 };
 
 /** 아직 옮기지 않은 주보가 있으면 시트에 적어요. 같은 ID가 이미 있으면 건드리지 않아요. */
-function applyPost_() {
+function applyPost_() { applySet_(POST, 'POST_DONE'); applySet_(YOUTH_POST, 'YOUTH_DONE'); }
+function applySet_(set, mark) {
   var props = PropertiesService.getScriptProperties();
-  if (props.getProperty('POST_DONE') === POST.key) return;
+  if (!set || props.getProperty(mark) === set.key) return;
   try {
     locked_(function () {
-      if (props.getProperty('POST_DONE') === POST.key) return;
-      Object.keys(POST.rows).forEach(function (tab) {
+      if (props.getProperty(mark) === set.key) return;
+      Object.keys((set.rows || {})).forEach(function (tab) {
         var id = FORMS[tab].id, have = {};
         read_(tab).forEach(function (r) { have[r[id]] = true; });
-        POST.rows[tab].forEach(function (r) {
+        (set.rows || {})[tab].forEach(function (r) {
           if (have[r[id]]) return;
           var row = Object.assign({ '상태': '게시', '작성시각': now_(), '수정시각': now_(), '작성자ID': '주보' }, r);
           append_(tab, row);
@@ -54,17 +55,17 @@ function applyPost_() {
           if (r['기관ID']) deptClear_(r['기관ID']);
         });
       });
-      Object.keys(POST.fill || {}).forEach(function (tab) {
+      Object.keys(set.fill || {}).forEach(function (tab) {
         read_(tab).forEach(function (r) {
-          var want = POST.fill[tab][r[FORMS[tab].id]], ch = {};
+          var want = set.fill[tab][r[FORMS[tab].id]], ch = {};
           if (!want) return;
           Object.keys(want).forEach(function (k) { if (!r[k]) ch[k] = want[k]; });
           if (Object.keys(ch).length) { writeCells_(tab, r._row, ch); log_('주보', '수정', tab, r[FORMS[tab].id], null); }
         });
       });
-      Object.keys(POST.swap || {}).forEach(function (tab) {
+      Object.keys(set.swap || {}).forEach(function (tab) {
         read_(tab).forEach(function (r) {
-          var want = POST.swap[tab][r[FORMS[tab].id]], ch = {};
+          var want = set.swap[tab][r[FORMS[tab].id]], ch = {};
           if (!want) return;
           Object.keys(want).forEach(function (k) { if (r[k] === want[k][0]) ch[k] = want[k][1]; });
           if (!Object.keys(ch).length) return;
@@ -72,7 +73,7 @@ function applyPost_() {
           if (r['기관ID']) deptClear_(r['기관ID']);
         });
       });
-      props.setProperty('POST_DONE', POST.key);
+      props.setProperty(mark, set.key);
     });
   } catch (e) { console.error(e && e.stack || e); } // 못 적어도 앱은 그대로 보여요. 다음에 다시 해요.
 }

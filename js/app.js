@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=68" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=69" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -748,6 +748,11 @@
     if (!ids.length) return '';
     return '<div class="photos">' + deck(ids.map(function (x, i) { return '<div class="slide pic"><img src="' + picUrl(x, 1600) + '"' + (i ? ' loading="lazy"' : '') + ' alt="' + esc(title) + ' 자료 ' + (i + 1) + '번째 장"></div>'; })) +
       (document.fullscreenEnabled || document.webkitFullscreenEnabled ? '<button type="button" class="btn line" data-big>가로로 크게 보기</button>' : '') + '</div>';
+  }
+  /** 온라인 주보는 책장을 넘겨 봐요 (js/book.js) */
+  function book(ids, title) {
+    ids = ids.filter(function (x) { return /^[\w-]{10,80}$/.test(x); });
+    return ids.length ? '<div class="book" data-title="' + esc(title) + '" data-pages="' + ids.map(function (x) { return esc(picUrl(x, 1600)); }).join('&#10;') + '"></div>' : '';
   }
   app.addEventListener('click', function (e) {
     var b = e.target.closest('[data-big]'); if (!b) return;
@@ -1131,7 +1136,7 @@
       document.getElementById('nsaved').textContent = '';
     }).catch(function (x) { no(x.code === 'many' ? '한꺼번에 많이 제출하고 있습니다. 잠시 뒤 다시 눌러 주세요.' : boardSay(x)); }).then(function () { b.disabled = false; b.textContent = '다시 제출하기'; });
   });
-  function newsBody(n) { if (n.type === '묵상 노트') return noteBody(n); if (n.type === '예배위원') return dutyTable(n); return '<p class="meta">' + esc(day(n.date, true)) + '</p>' + pics(n.pics, n.title) + (n.body ? '<p class="card body">' + esc(n.body) + '</p>' : ''); }
+  function newsBody(n) { if (n.type === '묵상 노트') return noteBody(n); if (n.type === '예배위원') return dutyTable(n); return '<p class="meta">' + esc(day(n.date, true)) + '</p>' + (n.type === '온라인 주보' ? book : pics)(n.pics, n.title) + (n.body ? '<p class="card body">' + esc(n.body) + '</p>' : ''); }
   function newsOne(o, sub, d) {
     var n = (d.news || []).filter(function (x) { return x.id === sub; })[0], back = '<a class="btn line" href="' + orgHash(o.id) + '">' + esc(o.name) + '로 가기</a>';
     return page(n ? n.title : o.name, (n ? newsBody(n) : '<p class="empty">' + (d.news || d.fail ? '글이 내려갔거나 볼 수 없는 글입니다.' : '불러오고 있습니다.') + '</p>') + back, o.name);
@@ -1190,11 +1195,17 @@
     }
     return '<span class="dots" aria-hidden="true">' + h + '</span>';
   }
+  var CHEER = [['Jesus Loves You!', '예수님은 너를 사랑해'], ['Use Your Talent!', '받은 달란트를 써 보자'], ['God Is Good!', '하나님은 좋으신 분'], ['Shine for Jesus!', '예수님의 빛이 되자'], ['Grow in Faith!', '믿음이 쑥쑥'], ['God Bless You!', '하나님의 복이 가득'], ['You Are Loved!', '너는 사랑받는 사람']];
+  /** 두 줄로 볼 때 사람 수가 홀수이면 남는 칸을 응원 그림으로 채워요 */
+  function cheer() {
+    var t = CHEER[Math.floor((Date.now() + 9 * 36e5) / 864e5) % CHEER.length], im = function (n) { return '<img alt="" class="c-' + n + '" src="img/talent/' + n + '.webp">'; };
+    return '<li class="ghost">' + im('church') + im('note') + im('star') + im('spark') + '<p><strong lang="en">' + esc(t[0]) + '</strong><span>' + esc(t[1]) + '</span></p></li>';
+  }
   function boardHtml(rows) {
     return '<ol class="stick">' + rows.map(function (r, i) {
       var lap = r.n ? Math.floor((r.n - 1) / LAP) : 0;
       return '<li data-s="' + esc(r.id) + '"><span class="no">' + (i + 1) + '</span><button type="button" class="nm" data-who="' + esc(r.id) + '">' + esc(r.name) + '</button>' + stickers(r) + '<b class="num">' + comma(r.n) + '</b>' + (lap ? '<span class="lap">' + (lap + 1) + '번째 판</span>' : '') + '</li>';
-    }).join('') + '</ol>';
+    }).join('') + (rows.length % 2 ? cheer() : '') + '</ol>';
   }
   function rankHtml(rows) {
     var a = ranked(rows), max = Math.max(1, a[0].n), top = a[0].n > 0 && a.length > 2 ? a.slice(0, 3) : [];
