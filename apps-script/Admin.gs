@@ -84,7 +84,7 @@ var FORMS = {
     { k: '순서', type: 'num' }] },
   '기관소식': { id: '기관소식ID', prefix: 'D', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['구분', '기관이름', '날짜'], newest: '날짜', board: true, fields: [
     { k: '기관ID', label: '기관', type: 'org', req: true },
-    { k: '구분', type: 'choice', opts: ['공지', '온라인 주보'], req: true },
+    { k: '구분', type: 'choice', opts: ['공지', '온라인 주보', '묵상 노트'], req: true, help: "묵상 노트는 내용에 [ ] 를 적으면 빈칸이, 한 줄에 [적기] 라고 적으면 글 쓰는 칸이 생깁니다. '1. 제목'처럼 번호로 시작하는 줄은 굵게 나옵니다." },
     { k: '제목', type: 'text', max: 80, req: true, help: '온라인 주보라면 예: 1월 3일 청소년부 주보' },
     { k: '날짜', type: 'date', req: true, today: true },
     { k: '본문', label: '내용', type: 'long', max: 5000, help: '누구나 보는 글입니다. 학생 전화번호나 집안 사정은 적지 말아 주세요.' },
@@ -524,6 +524,7 @@ function share_(f, before, after) {
 }
 
 function perm_(id, open) {
+  if (/^repo-/.test(id)) return ''; // 앱에 함께 올려 둔 그림
   try {
     if (open) drive_().Permissions.create({ role: 'reader', type: 'anyone' }, id);
     else drive_().Permissions.remove(id, 'anyoneWithLink');
