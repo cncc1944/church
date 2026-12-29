@@ -146,7 +146,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .fs svg{width:1.3rem;height:1.3rem}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=65) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=66) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
@@ -541,7 +541,7 @@ html.big .p-video .tabs .btn{padding-inline:.3rem;font-size:.78rem}
 .dots{grid-area:2/1/3/4;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.3rem;padding:.5rem .35rem .15rem .1rem}
 .dots i{position:relative;display:grid;place-items:center;aspect-ratio:1;border:2px solid #44425c;border-radius:50%;font-style:normal}
 .dots .on{border-color:#0a0a14;box-shadow:inset 0 .16em 0 rgba(255,255,255,.6),0 2px 0 rgba(10,10,20,.35)}
-.k1{--k:#FF5F5F}.k2{--k:#26E4C6}.k3{--k:#D158FF}.k4{--k:#FFD838}.k5{--k:#B48AFF}
+.k1{--k:#FF5F5F}.k2{--k:#26E4C6}.k3{--k:#D158FF}.k4{--k:#FFD838}.k5{--k:#3D91FF}
 .dots .on{background:var(--k)}
 .kd{display:inline-flex;gap:.2rem;margin-left:.25rem;vertical-align:-.08em}.kd i{width:.95rem;height:.95rem;border:2px solid #0a0a14;border-radius:50%;background:var(--k)}
 .dots .st{border:0;box-shadow:none;border-radius:0}.dots .st.on{background:none;box-shadow:none}
@@ -875,3 +875,7 @@ button.nm,button.pname{border:0;color:inherit;font-family:inherit;line-height:in
 .note textarea{display:block;margin:.5rem 0 .2rem;min-height:6.5rem;border:2px solid #C9C2F2;background:#fff;color:#231F3A}
 .ytile.ynote{min-height:8.4rem;background:linear-gradient(130deg,#2A2470,#7A4FC9 60%,#E88AB2)}.ytile.ynote strong{font-size:1.15rem}
 .ytabs a{padding:0 .3rem}
+#talrows [data-s]{cursor:pointer;-webkit-tap-highlight-color:rgba(61,145,255,.25)}
+#talrows .stick [data-s]:active,#talrows .ranks [data-s]:active{filter:brightness(.95)}
+.ranks .r1,.ranks .r2,.ranks .r3{justify-self:center;display:grid;place-items:center;width:1.9rem;height:1.9rem;border:2px solid #0a0a14;border-radius:50%;background:#FFCB1F}.ranks .r2{background:#22E6EE}.ranks .r3{background:#FF7FE2}
+.ranks button.nm{position:relative}

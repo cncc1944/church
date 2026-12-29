@@ -182,7 +182,7 @@
     function wk(d) { return '일월화수목금토'[new Date(d + 'T00:00:00Z').getUTCDay()]; }
     function hm(at) { var t = at.slice(11).split(':'), h = +t[0]; return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + t[1]; }
     function sign(n) { return (n > 0 ? '+' : '') + n; }
-    function icon(n) { return 'img/talent/rule' + (/출석|주보/.test(n) ? 1 : /퀴즈/.test(n) ? 2 : /M\.?O\.?M|오늘의/i.test(n) ? 3 : /새 ?친구|전도/.test(n) ? 4 : 5) + '.webp'; }
+    function icon(n) { return 'img/talent/rule' + (/출석|주보/.test(n) ? 1 : /퀴즈/.test(n) ? 2 : /M\.?O\.?M|오늘의/i.test(n) ? 3 : /새 ?친구|전도/.test(n) ? 4 : 5) + '.webp?v=2'; }
     function still() { return window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches; }
     function load(m) { return ask({ op: 'log', month: m || '' }).then(function (d) { if (my !== seq) return; D = d; month = d.month; day = day || d.today; }); }
     function items() { return (D.rules || []).filter(function (r) { return r.n; }); }
@@ -199,7 +199,7 @@
       var R = items(), c = chosen();
       box().innerHTML = '<div class="tghead"><span class="tgby">부여자 <strong>' + esc(S.me.name) + '</strong></span><label class="tgday"><span>준 날</span><input type="date" id="day" value="' + day + '" max="' + today() + '"></label></div>' +
         '<section><h2><i>1</i>무엇으로 줄까요?</h2><div class="tgitems">' + R.map(function (r, k) { return '<button type="button" data-item="' + k + '" aria-pressed="' + (pick === k) + '"><img alt="" src="' + icon(r.name) + '"><strong>' + esc(r.name) + '</strong><em>★ ' + r.n + '</em></button>'; }).join('') +
-        '<button type="button" data-item="' + R.length + '" aria-pressed="' + (pick >= R.length) + '"><img alt="" src="img/talent/rule5.webp"><strong>직접 적기</strong><em>★ ?</em></button></div>' +
+        '<button type="button" data-item="' + R.length + '" aria-pressed="' + (pick >= R.length) + '"><img alt="" src="img/talent/rule5.webp?v=2"><strong>직접 적기</strong><em>★ ?</em></button></div>' +
         (pick >= R.length ? '<div class="tgown"><div class="field"><label for="oi">이름</label><input id="oi" maxlength="30" placeholder="예: 성경 암송" value="' + esc(own.item) + '"></div><div class="field"><label for="on">달란트</label><input id="on" type="number" inputmode="numeric" min="-999" max="999" value="' + esc(own.n) + '"></div></div><p class="meta">숫자 앞에 -를 붙이면 뺍니다.</p>' : '') + '</section>' +
         '<section><h2><i>2</i>누구에게 줄까요?</h2>' + (D.rows.length ? '<div class="tgall"><button type="button" class="btn line" data-every="1">모두 고르기</button><button type="button" class="btn line" data-every="">다시 고르기</button></div><div class="tgkids">' + D.rows.map(function (r) {
           return '<button type="button" data-kid="' + esc(r.id) + '" aria-pressed="' + !!on[r.id] + '"><span class="ck" aria-hidden="true"></span><strong>' + esc(r.name) + '</strong><b>★ <output>' + r.n + '</output></b></button>';
