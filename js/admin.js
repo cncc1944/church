@@ -63,7 +63,7 @@
       '<div id="err" role="alert"></div>' + html + (back && !(IN && S.me) ? '<a class="btn line" href="' + back[0] + '">' + esc(back[1]) + '</a>' : '') + (IN && S.me ? '<button type="button" class="btn line" id="swap">로그아웃 (' + esc(S.me.name) + ')</button>' : '') + '</div>';
   }
   function show(title, html, back) {
-    var who = document.querySelector('.top .brand strong'), t = teacher() || (!S.me && /^#\/org\/O0[123]$/.test(location.hash)); if (who) who.textContent = t ? '교사' : '관리자';
+    var who = document.querySelector('.top .brand strong'), t = teacher() || (!S.me && /^#\/org\/O0[123]$/.test(location.hash)); if (who) who.textContent = t ? '선생님' : '관리자';
     if (t && back && back[1] === '관리자 처음으로') back = [back[0], '처음으로'];
     app.innerHTML = page(title, html, back); if ($('#swap')) $('#swap').onclick = bye; document.title = title + ' - 창녕중앙교회 관리자'; }
   function err(e) { var b = $('#err'); if (b) { b.innerHTML = '<p class="error">' + esc(say(e)) + '</p>'; b.scrollIntoView({ block: 'center' }); } }
@@ -84,7 +84,7 @@
       return submit(function (v) { return api('login', { id: v.id, pw: v.pw }).then(function (d) { enter(d); go('#/'); }); });
     }
     var at = location.hash === '#/pastor' ? 'pastor' : /^#\/org(\/|$)/.test(location.hash) ? 'org' : '', part = at === 'org' ? SCHOOL[location.hash.split('/')[2]] : '';
-    show({ pastor: '목회자 로그인', org: part ? part + ' 교사 로그인' : '기관관리자 로그인', '': '전체관리자 로그인' }[at], '<nav class="doors" aria-label="로그인 고르기">' + [['', '전체관리자'], ['org', part ? '교사' : '기관관리자'], ['pastor', '목회자']].map(function (d) { return '<a class="btn ' + (d[0] === at ? '' : 'line') + '" href="#/' + d[0] + '"' + (d[0] === at ? ' aria-current="page"' : '') + '>' + d[1] + '</a>'; }).join('') + '</nav>' +
+    show({ pastor: '목회자 로그인', org: part ? part + ' 선생님 로그인' : '기관관리자 로그인', '': '전체관리자 로그인' }[at], '<nav class="doors" aria-label="로그인 고르기">' + [['', part ? '관리자' : '전체관리자'], ['org', part ? '선생님' : '기관관리자'], ['pastor', part ? '목사님' : '목회자']].map(function (d) { return '<a class="btn ' + (d[0] === at ? '' : 'line') + '" href="#/' + d[0] + '"' + (d[0] === at ? ' aria-current="page"' : '') + '>' + d[1] + '</a>'; }).join('') + '</nav>' +
       '<p>' + { pastor: '기도·심방 부탁과 비밀글을 읽고, 교회 소식과 일정, 게시판을 관리하실 수 있습니다.', org: part ? part + ' 선생님이 공지, 온라인 주보, 게시판과 달란트를 관리하는 곳입니다.' : '맡은 기관의 공지, 온라인 주보, 게시판과 달란트 점수판을 관리합니다. 유치부, 어린이부, 청소년부 교사도 여기에서 로그인합니다.', '': '교회 앱의 모든 내용과 관리자를 관리합니다.' }[at] + '</p>' + '<form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') +
       input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form>' +
       '<a class="btn line" href="#/join">초대 코드로 시작하기</a><p class="meta">처음이시거나 비밀번호를 잊으셨으면 전체관리자에게 초대 코드를 받아 주세요.</p>');
