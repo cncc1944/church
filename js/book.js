@@ -15,26 +15,22 @@
   function wake() {
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch (e) { ac = null; }
   }
+  /** 스르륵, 쓱: 딱딱 끊기는 소리 없이 한 번 부드럽게 스치는 소리예요 */
   function rustle(sr, back) {
-    var len = Math.floor(sr * 0.98), d = new Float32Array(len), low = 0, low2 = 0, hp = 0, grain = 0, aim = 0, i, t, s, k;
-    // 스륵, 스륵, 스륵 (때, 길이, 세기)
-    var W = back ? [[0.1, 0.05, 0.75], [0.27, 0.07, 1], [0.47, 0.08, 0.7]] : [[0.12, 0.055, 0.6], [0.31, 0.075, 0.85], [0.52, 0.085, 1]];
+    var len = Math.floor(sr * 0.8), d = new Float32Array(len), a = 0, b = 0, c = 0, hp = 0, sway = 0, aim = 0, i, t, top = 0;
+    function hill(t, at, up, down) { var q = (t - at) / (t < at ? up : down); return Math.exp(-q * q); }
     for (i = 0; i < len; i++) {
-      t = i / sr; s = 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.75));
-      for (k = 0; k < 3; k++) { var q = (t - W[k][0]) / W[k][1]; s += W[k][2] * Math.exp(-q * q); }
-      if (i % 90 === 0) aim = Math.pow(Math.random(), 1.7) * 1.6; // 종이가 바스락거리는 결
-      grain += (aim - grain) * 0.03;
-      var pos = clamp(t / 0.7, 0, 1), cut = back ? 0.62 - 0.32 * pos : 0.3 + 0.32 * pos;
-      low += ((Math.random() * 2 - 1) - low) * cut; low2 += (low - low2) * cut; hp += (low2 - hp) * 0.11;
-      d[i] = (low2 - hp) * s * (0.25 + grain);
+      t = i / sr;
+      // 스르륵(길고 여리게) 뒤에 쓱(조금 짧게). 되돌릴 때는 순서가 반대예요
+      var s = back ? hill(t, 0.2, 0.09, 0.14) + 0.6 * hill(t, 0.46, 0.13, 0.13) : 0.6 * hill(t, 0.24, 0.12, 0.13) + hill(t, 0.48, 0.12, 0.11);
+      if (i % Math.floor(sr / 45) === 0) aim = Math.random();
+      sway += (aim - sway) * 60 / sr; // 종이결: 천천히 일렁이기만 해요
+      var hz = back ? 2300 - 900 * t : 1500 + 1100 * t, k = 1 - Math.exp(-6.283 * hz / sr);
+      a += (Math.random() * 2 - 1 - a) * k; b += (a - b) * k; c += (b - c) * k; hp += (c - hp) * (1 - Math.exp(-6.283 * 320 / sr));
+      d[i] = (c - hp) * s * (0.75 + 0.5 * sway) * Math.min(1, t / 0.03, (len - i) / (sr * 0.08));
     }
-    function tick(at, amp, tone) { // 찰칵: 종이 끝이 떨어지고 닿는 소리
-      for (var j = 0; j < sr * 0.06; j++) { var n = Math.floor(at * sr) + j, x = j / sr; if (n < len) d[n] += amp * ((Math.random() * 2 - 1) * Math.exp(-x / 0.0035) + 0.7 * Math.sin(6.283 * tone * x) * Math.exp(-x / 0.013)); }
-    }
-    tick(0.012, 0.22, 900); tick(0.032, 0.13, 1500); tick(0.8, 0.34, 170); tick(0.822, 0.12, 700);
-    for (i = 0; i < len; i++) d[i] = Math.tanh(d[i] * 5); // 작은 휴대폰 스피커에서도 스륵 소리가 들리게
-    var top = 0; for (i = 0; i < len; i++) top = Math.max(top, Math.abs(d[i]));
-    for (i = 0; i < len; i++) d[i] *= 0.6 / top * Math.min(1, (len - i) / (sr * 0.03));
+    for (i = 0; i < len; i++) top = Math.max(top, Math.abs(d[i]));
+    for (i = 0; i < len; i++) d[i] *= 0.24 / top;
     return d;
   }
   function play(back) {
