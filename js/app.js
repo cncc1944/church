@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=62" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=63" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -1114,12 +1114,12 @@
     return a.length ? a.map(function (r) { return '<span><b>' + r.rank + '위</b> ' + esc(r.name) + ' <em>' + comma(r.n) + '</em></span>'; }).join('') : '<small>곧 점수가 올라옵니다.</small>';
   }
   var talMode = 'board', LAP = 30;
-  /** 스티커판: 한 판에 서른 칸, 다 채우면 다음 판으로 넘어가요 */
+  /** 스티커판: 한 판에 서른 칸, 다 채우면 다음 판으로 넘어가요. 색은 무엇으로 받았는지(규칙 그림의 바탕색)예요 */
   function stickers(r) {
     var lap = r.n ? Math.floor((r.n - 1) / LAP) : 0, on = r.n - lap * LAP, h = '';
     for (var i = 1; i <= LAP; i++) {
       var star = i % 10 === 0;
-      h += '<i class="' + (star ? 'st' : 'c' + (i + lap) % 5) + (i <= on ? ' on' : '') + '" data-i="' + (lap * LAP + i) + '">' + (star ? '<svg viewBox="0 0 40 40"><path d="M20 3l5 10.500 11.500 1.500-8.500 8 2.200 11.500L20 29l-10.200 5.500L12 23 3.500 15 15 13.500z"/></svg><b>' + (lap * LAP + i) + '</b>' : '') + '</i>';
+      h += '<i class="' + (star ? 'st' : '') + (i <= on ? ' on k' + ((r.c || '')[i - 1] || 5) : '') + '" data-i="' + (lap * LAP + i) + '">' + (star ? '<svg viewBox="0 0 40 40"><path d="M20 3l5 10.500 11.500 1.500-8.500 8 2.200 11.500L20 29l-10.200 5.500L12 23 3.500 15 15 13.500z"/></svg><b>' + (lap * LAP + i) + '</b>' : '') + '</i>';
     }
     return '<span class="dots" aria-hidden="true">' + h + '</span>';
   }
@@ -1159,7 +1159,7 @@
       '<h3>' + (isYouth(o) ? '<img src="img/talent/title.webp" width="1200" height="274" alt="창녕중앙교회 청소년부 달란트 점수판, 달란트를 모아라!">' : esc(name)) + '</h3>' +
       '<p class="tbar">' + (sub ? '<strong>' + esc(sub) + '</strong>' : '') + '<strong class="tday">' + kst().m + '월 ' + kst().d + '일 달란트 현황</strong><span class="tlive"><i aria-hidden="true"></i>실시간</span></p>' + (ok ? '<img class="tpic" alt="" src="https://drive.google.com/thumbnail?id=' + t.pic + '&sz=w1200">' : '') +
       '<div class="tfeed" id="talfeed" aria-live="off">' + feedHtml(d) + '</div><div class="tcols"><div class="tmain"><div class="tmode" role="group" aria-label="보는 방법">' + [['board', '스티커판'], ['rank', '전체 순위'], ['month', kst().m + '월 순위']].map(function (m) { return '<button type="button" data-mode="' + m[0] + '" aria-pressed="' + (talMode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div><div id="talrows">' + scoreHtml(d.rows) + '</div></div>' +
-      ((t.rules || []).length ? '<div class="trule"><h4>달란트 획득 규칙</h4><ul>' + t.rules.map(function (r, i) { return '<li><img alt="" src="img/talent/rule' + ruleIcon(r.name, i) + '.webp"><span><strong>' + esc(r.name) + '</strong>' + (r.n ? '<em>★ ' + r.n + '달란트</em>' : '') + (r.note ? '<small>' + esc(r.note) + '</small>' : '') + '</span></li>'; }).join('') + '</ul></div>' : '') +
+      ((t.rules || []).length ? '<div class="trule"><h4>달란트 획득 규칙</h4><ul>' + t.rules.map(function (r, i) { return '<li><img alt="" src="img/talent/rule' + ruleIcon(r.name, i) + '.webp"><span><strong>' + esc(r.name) + '</strong>' + (r.n ? '<em>' + r.n + '달란트 <span class="kd" aria-hidden="true">' + new Array(Math.min(r.n, 10) + 1).join('<i class="k' + ruleIcon(r.name) + '"></i>') + '</span></em>' : '') + (r.note ? '<small>' + esc(r.note) + '</small>' : '') + '</span></li>'; }).join('') + '</ul></div>' : '') +
       '</div><img class="jesus" alt="" src="img/talent/jesus.webp"></div>' +
       (document.fullscreenEnabled || document.webkitFullscreenEnabled ? '<button type="button" class="btn line" data-tv>점수판을 큰 화면으로 보기</button>' : '');
   }
@@ -1192,7 +1192,7 @@
     asking = true;
     call('action=scores&org=' + encodeURIComponent(id)).then(function (a) { 
       if (!a.ok) return;
-      var top = function (f) { return f && f[0] ? f[0].id : ''; }, news = top(a.feed) !== top(d.feed), sig = function (l) { return JSON.stringify(l.map(function (r) { return [r.id, r.name, r.n, r.m]; })); };
+      var top = function (f) { return f && f[0] ? f[0].id : ''; }, news = top(a.feed) !== top(d.feed), sig = function (l) { return JSON.stringify(l.map(function (r) { return [r.id, r.name, r.n, r.m, r.c]; })); };
       d.feed = a.feed || []; feedAt = news ? 0 : feedAt + 1;
       var f = document.getElementById('talfeed');
       if (f && (news || d.feed.length > 1)) { f.innerHTML = feedHtml(d); f.classList.toggle('new', news); }

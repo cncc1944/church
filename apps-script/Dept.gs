@@ -40,11 +40,27 @@ function talentLog_(org) { return read_('달란트기록').filter(function (r) {
 function scoreKeep_(org, rows) {
   var month = now_().slice(0, 7), log = talentLog_(org).filter(function (r) { return r['취소'] !== '예'; }), sum = {}, name = {};
   log.forEach(function (r) { if (r['준날'].slice(0, 7) === month && MOVES.indexOf(r['항목']) < 0) sum[r['점수ID']] = (sum[r['점수ID']] || 0) + Number(r['점수']); });
-  rows.forEach(function (r) { r.m = Math.max(0, sum[r.id] || 0); name[r.id] = r.name; });
+  var got = {};
+  log.forEach(function (r) { (got[r['점수ID']] = got[r['점수ID']] || []).push(r); });
+  rows.forEach(function (r) { r.m = Math.max(0, sum[r.id] || 0); r.c = colors_(got[r.id] || [], r.n); name[r.id] = r.name; });
   var feed = log.filter(function (r) { return name[r['점수ID']] && Number(r['점수']) > 0 && MOVES.indexOf(r['항목']) < 0; }).slice(-8).reverse()
     .map(function (r) { return { id: r['기록ID'], name: name[r['점수ID']], item: r['항목'], n: Number(r['점수']), at: r['적은시각'] }; });
   var out = { ok: true, rows: rows, feed: feed };
   CacheService.getScriptCache().put('SCORE_' + org, JSON.stringify(out), SCORE_SEC);
+  return out;
+}
+/** 지금 채우는 판(서른 칸)의 스티커 색. 무엇으로 받았는지 규칙 그림 번호(1~5)로, 받은 차례대로 적어요. */
+var LAP = 30;
+function talentColor_(t) { return /출석|주보/.test(t) ? '1' : /퀴즈/.test(t) ? '2' : /M\.?O\.?M|오늘의/i.test(t) ? '3' : /새 ?친구|전도/.test(t) ? '4' : '5'; }
+function colors_(log, n) {
+  if (!n) return '';
+  var runs = [], len = 0; // [색, 개수]
+  var pop = function (k) { while (k > 0 && runs.length) { var a = runs[runs.length - 1], d = Math.min(k, a[1]); a[1] -= d; len -= d; k -= d; if (!a[1]) runs.pop(); } };
+  log.forEach(function (r) { var v = Number(r['점수']) || 0; if (v > 0) { runs.push([talentColor_(r['항목']), v]); len += v; } else pop(-v); });
+  if (len > n) pop(len - n);
+  if (len < n) runs.unshift(['5', n - len]); // 기록이 생기기 전에 받은 것
+  var from = Math.floor((n - 1) / LAP) * LAP, at = 0, out = '';
+  runs.forEach(function (a) { var s = Math.max(0, from - at); if (s < a[1]) out += new Array(a[1] - s + 1).join(a[0]); at += a[1]; });
   return out;
 }
 var MOVES = ['점수 바로잡기', '새로 시작']; // 상으로 준 것이 아니라 숫자를 맞춘 기록

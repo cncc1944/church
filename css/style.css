@@ -146,7 +146,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .fs svg{width:1.3rem;height:1.3rem}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=62) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=63) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
@@ -541,11 +541,13 @@ html.big .p-video .tabs .btn{padding-inline:.3rem;font-size:.78rem}
 .dots{grid-area:2/1/3/4;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.3rem;padding:.5rem .35rem .15rem .1rem}
 .dots i{position:relative;display:grid;place-items:center;aspect-ratio:1;border:2px solid #44425c;border-radius:50%;font-style:normal}
 .dots .on{border-color:#0a0a14;box-shadow:inset 0 .16em 0 rgba(255,255,255,.6),0 2px 0 rgba(10,10,20,.35)}
-.dots .c0.on{background:#FF4FD8}.dots .c1.on{background:#22E6EE}.dots .c2.on{background:#8CF03A}.dots .c3.on{background:#FFC928}.dots .c4.on{background:#9A6BFF}
-.dots .st{border:0;box-shadow:none;border-radius:0}
+.k1{--k:#FF5F5F}.k2{--k:#26E4C6}.k3{--k:#D158FF}.k4{--k:#FFD838}.k5{--k:#B48AFF}
+.dots .on{background:var(--k)}
+.kd{display:inline-flex;gap:.2rem;margin-left:.25rem;vertical-align:-.08em}.kd i{width:.95rem;height:.95rem;border:2px solid #0a0a14;border-radius:50%;background:var(--k)}
+.dots .st{border:0;box-shadow:none;border-radius:0}.dots .st.on{background:none;box-shadow:none}
 .dots .st svg{position:absolute;inset:-34%;width:168%;height:168%;fill:#EDEBF5;stroke:#77748f;stroke-width:2.4;stroke-linejoin:round}
 .dots .st b{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;letter-spacing:-.04em;font-size:.6rem;font-weight:900;color:#55526b}
-.dots .st.on svg{fill:#FFCB1F;stroke:#0a0a14}.dots .st.on b{color:#111022}
+.dots .st.on svg{fill:var(--k);stroke:#0a0a14}.dots .st.on b{color:#111022}
 .dots .new{animation:stickon .55s cubic-bezier(.3,1.7,.5,1) both}
 @keyframes stickon{0%{transform:scale(2.6) rotate(-35deg);opacity:0}60%{opacity:1}100%{transform:none}}
 .lap{position:absolute;right:.6rem;bottom:-.1rem;display:none}
