@@ -6,7 +6,9 @@
  * 새 주보는 POST를 통째로 바꾸고 key를 새 날짜로 적습니다. 같은 주보를 고칠 때는 관리자 화면을 씁니다.
  */
 var POST = {
-  key: '2026-12-29b',
+  key: '2026-12-29c',
+  // 비어 있는 칸만 채워요. 관리자가 이미 적은 것은 그대로 둬요.
+  fill: { '기관': { 'O03': { '점수판': '사용', '점수판제목': '달란트 점수판 2027 상반기' } } },
   // 12월 27일까지의 주보는 이미 시트에 옮겨 적었어요. (옮긴 내용은 저장소 기록에 있어요)
   rows: {
     '기관': [
@@ -31,6 +33,14 @@ function applyPost_() {
           var row = Object.assign({ '상태': '게시', '작성시각': now_(), '수정시각': now_(), '작성자ID': '주보' }, r);
           append_(tab, row);
           log_('주보', '등록', tab, r[id], '');
+        });
+      });
+      Object.keys(POST.fill || {}).forEach(function (tab) {
+        read_(tab).forEach(function (r) {
+          var want = POST.fill[tab][r[FORMS[tab].id]], ch = {};
+          if (!want) return;
+          Object.keys(want).forEach(function (k) { if (!r[k]) ch[k] = want[k]; });
+          if (Object.keys(ch).length) { writeCells_(tab, r._row, ch); log_('주보', '수정', tab, r[FORMS[tab].id], null); }
         });
       });
       props.setProperty('POST_DONE', POST.key);

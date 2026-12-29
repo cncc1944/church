@@ -77,7 +77,18 @@ var FORMS = {
     { k: '웹앱주소', label: '기관 앱·누리집 주소', type: 'url', org: true, help: '기관 화면 맨 위에 큰 버튼으로 나옵니다. 없으면 비워 두세요.' },
     { k: '연결주소', label: '함께 연결할 사이트', type: 'links', max: 6, org: true, help: '밴드, 단톡방, 사진첩, 설문 같은 주소를 한 줄에 하나씩 적습니다. 이름과 주소를 | 로 나눕니다. 예: 바울회 밴드 | https://band.us/...' },
     { k: '게시판', type: 'choice', opts: ['사용', '사용 안 함'], req: true, org: true, help: '사용하지 않으면 소개와 연결 버튼만 보입니다. 쓴 글은 지워지지 않습니다.' },
+    { k: '점수판', label: '달란트 점수판', type: 'choice', opts: ['사용 안 함', '사용'], org: true, help: '사용하면 기관 화면에 실시간 점수판이 나옵니다. 점수는 관리자 첫 화면의 달란트 점수판에서 고칩니다.' },
+    { k: '점수판제목', label: '점수판 이름', type: 'text', max: 40, org: true, help: '예: 달란트 점수판 2027 상반기' },
+    { k: '점수판그림', label: '점수판 그림', type: 'photo', org: true },
     { k: '순서', type: 'num' }] },
+  '기관소식': { id: '기관소식ID', prefix: 'D', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['구분', '기관이름', '날짜'], newest: '날짜', board: true, fields: [
+    { k: '기관ID', label: '기관', type: 'org', req: true },
+    { k: '구분', type: 'choice', opts: ['공지', '온라인 주보'], req: true },
+    { k: '제목', type: 'text', max: 80, req: true, help: '온라인 주보라면 예: 1월 3일 청소년부 주보' },
+    { k: '날짜', type: 'date', req: true, today: true },
+    { k: '본문', label: '내용', type: 'long', max: 5000, help: '누구나 보는 글입니다. 학생 전화번호나 집안 사정은 적지 말아 주세요.' },
+    { k: '자료사진', label: '사진이나 주보 그림 (JPG)', type: 'photos', max: 12, help: '여러 장을 한꺼번에 고르면 파일 이름 순서대로 올라가고, 앱에서 한 장씩 넘겨 봅니다. 학생 얼굴이 나온 사진은 부모님께 먼저 여쭤봐 주세요.' },
+    { k: '상단고정', label: '맨 위에 고정', type: 'choice', opts: ['아니오', '예'], req: true }] },
   '돕는곳': { id: '곳ID', prefix: 'H', state: '표시', on: '예', off: '아니오', title: '이름', sub: ['구분', '담당'], fields: [
     { k: '구분', type: 'choice', opts: ['교회', '기관', '선교사'], req: true },
     { k: '이름', type: 'text', max: 40, req: true },
@@ -122,7 +133,7 @@ function doPost(e) {
     var q = JSON.parse(e.postData.contents);
     var open = { login: login_, join: join_, ask: ask_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_, pushOn: pushOn_, pushOff: pushOff_, ring: ringText_ };
     var priv = { me: me_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, password: password_,
-      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_, careBell: careBell_ };
+      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_, careBell: careBell_, score: score_ };
     if (has_(open, q.action)) return json_(open[q.action](q));
     if (!has_(priv, q.action)) fail_('bad_request');
     return json_(priv[q.action](q, auth_(q.token)));
@@ -223,7 +234,7 @@ function me_(q, me) {
     ok: true, me: me, forms: forms, fresh: me.role === CARE ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0,
     worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
     videos: all_(me) ? read_('영상').slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
-    orgs: read_('기관').filter(function (r) { return r['기관ID'] && (all_(me) || r['기관ID'] === me.org); }).map(function (r) { return { id: r['기관ID'], name: r['기관명'] }; })
+    orgs: read_('기관').filter(function (r) { return r['기관ID'] && (all_(me) || r['기관ID'] === me.org); }).map(function (r) { return { id: r['기관ID'], name: r['기관명'], score: r['점수판'] === '사용' }; })
   };
 }
 
@@ -254,7 +265,7 @@ function form_(tab, me) {
 
 /** 이 줄이 어느 기관 것인지. 기관 관리자는 자기 기관 것만 다뤄요. */
 function orgOf_(tab, r) {
-  if (tab === '기관' || tab === '게시글') return r['기관ID'];
+  if (tab === '기관' || tab === '게시글' || tab === '기관소식') return r['기관ID'];
   var p = tab === '댓글' && read_('게시글').filter(function (x) { return x['글ID'] === r['글ID']; })[0];
   return p ? p['기관ID'] : '';
 }
@@ -316,6 +327,7 @@ function save_(q, me) {
       id = row[f.id] = f.prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
       row[f.state] = f.on;
     }
+    if (!all_(me)) ownFiles_(f, old, row, me);
     var head = TABS[q.tab];
     if (head.indexOf('수정시각') >= 0) row['수정시각'] = now_();
     if (!old && head.indexOf('작성시각') >= 0) row['작성시각'] = now_();
@@ -324,6 +336,8 @@ function save_(q, me) {
     log_(me.id, old ? '수정' : '등록', q.tab, id, q.tab === '부탁' || f.board ? null : old); // 부탁 내용은 기록에 남기지 않아요
     CacheService.getScriptCache().remove(CACHE_KEY);
     var after = Object.assign({}, old || {}, row);
+    deptClear_(orgOf_(q.tab, after)); if (old) deptClear_(orgOf_(q.tab, old));
+    if (q.tab === '기관') CacheService.getScriptCache().remove('SCORE_' + id);
     if (q.tab === '소식' && !old) fresh = after;
     return { ok: true, id: id, warn: share_(f, old, after) };
   });
@@ -343,6 +357,8 @@ function state_(q, me) {
     var ch = {};
     ch[f.state] = q.on ? f.on : f.off;
     writeCells_(q.tab, old._row, ch);
+    deptClear_(orgOf_(q.tab, old));
+    if (q.tab === '기관') CacheService.getScriptCache().remove('SCORE_' + q.id);
     log_(me.id, q.on ? '다시 보이기' : '숨기기', q.tab, q.id, f.board ? null : old);
     CacheService.getScriptCache().remove(CACHE_KEY);
     return { ok: true, warn: share_(f, old, Object.assign({}, old, ch)) };
@@ -445,8 +461,23 @@ function oldAsks_() {
 
 function drive_() { return Drive; }
 
+/** 기관 관리자는 방금 자기가 올린 사진만 새로 붙일 수 있어요. 드라이브의 다른 파일이 공개되지 않게 해요. */
+function ownFiles_(f, old, row, me) {
+  var cache = CacheService.getScriptCache();
+  f.fields.forEach(function (x) {
+    if (x.type !== 'photo' && x.type !== 'photos' && x.type !== 'pdf' || !row[x.k]) return;
+    var had = String(old && old[x.k] || '').split(',');
+    row[x.k].split(',').forEach(function (id) { if (had.indexOf(id) < 0 && cache.get('UP_' + id) !== me.id) fail_('bad_file'); });
+  });
+}
+
 function upload_(q, me) {
-  if (!all_(me)) fail_('denied');
+  if (!all_(me)) {
+    if (!me.org || q.kind !== 'photo' && q.kind !== 'photos') fail_('denied');
+    var c = CacheService.getScriptCache(), n = Number(c.get('UPN_' + me.id) || 0);
+    if (n >= 60) fail_('many');
+    c.put('UPN_' + me.id, String(n + 1), 600);
+  }
   var bytes;
   try { bytes = Utilities.base64Decode(String(q.data || '')); } catch (e) { fail_('bad_file'); }
   if (!bytes.length || bytes.length > MAX_FILE) fail_('big_file');
@@ -456,6 +487,7 @@ function upload_(q, me) {
   var name = str_(q.name, 80).replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[\\\/:*?"<>|\n]/g, ' ').trim() || '파일';
   var file = drive_().Files.create({ name: name + kind[1], parents: [folder_()] }, Utilities.newBlob(bytes, kind[0], name + kind[1]), { fields: 'id' });
   log_(me.id, '파일 올리기', '드라이브', file.id, '');
+  if (!all_(me)) CacheService.getScriptCache().put('UP_' + file.id, me.id, SESSION_SEC);
   return { ok: true, id: file.id, name: name + kind[1] };
 }
 

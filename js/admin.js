@@ -3,7 +3,7 @@
   'use strict';
 
   var app = document.getElementById('app');
-  var NAMES = { '소식': '소식·광고', '주보': '주보', '일정': '일정', '묵상': '한 줄 묵상', '부탁': '기도·심방 부탁', '설교칼럼': '설교·칼럼', '영상': '예배 영상', '소개': '교회 소개', '예배': '예배 시간', '기관': '기관 소개·연결 사이트', '돕는곳': '돕는 교회·기관', '게시글': '기관 게시판 글', '댓글': '게시판 댓글', '설정': '기본 정보' };
+  var NAMES = { '소식': '소식·광고', '주보': '주보', '일정': '일정', '묵상': '한 줄 묵상', '부탁': '기도·심방 부탁', '설교칼럼': '설교·칼럼', '영상': '예배 영상', '소개': '교회 소개', '예배': '예배 시간', '기관': '기관 소개·연결 사이트', '돕는곳': '돕는 교회·기관', '기관소식': '기관 공지·온라인 주보', '게시글': '기관 게시판 글', '댓글': '게시판 댓글', '설정': '기본 정보' };
   var SAY = {
     bad_login: '아이디나 비밀번호가 맞지 않습니다.', locked: '여러 번 틀려 잠시 잠겼습니다. 10분 뒤에 다시 해 주세요.',
     bad_code: '초대 코드가 맞지 않거나 기한이 지났습니다. 여러 번 틀리면 코드가 취소되니, 그때는 새 코드를 받아 주세요.', bad_id: '아이디는 영문 소문자와 숫자로 4~20자여야 합니다.', taken: '이미 있는 아이디입니다.',
@@ -13,11 +13,12 @@
     bad_file: '올릴 수 없는 파일입니다. 사진이나 PDF를 골라 주세요.', big_file: '파일이 너무 큽니다. 15MB보다 작아야 합니다.', self: '자기 계정은 중지할 수 없습니다.',
     youtube: '유튜브에서 가져오지 못했습니다. 유튜브 권한이 허용되어 있는지 확인해 주세요.', not_ready: '구글 시트가 아직 준비되지 않았습니다.', net: '서버에 연결하지 못했습니다. 인터넷을 확인하고 다시 해 주세요.',
     bad_link: "한 줄에 '이름 | https://주소'처럼 적어 주세요",
+    many: '사진을 너무 많이 올렸습니다. 10분 뒤에 다시 해 주세요.',
     care_only: '목회자만 할 수 있습니다.',
     share_failed: '저장은 되었지만 파일을 공개하지 못했습니다. 다시 저장해 주세요.', unshare_failed: '저장은 되었지만 예전 파일을 비공개로 바꾸지 못했습니다. 구글 드라이브에서 확인해 주세요.'
   };
   var S = { token: get('church_admin'), me: null, forms: {}, worship: [], orgs: [], videos: [] };
-  var ROLE = { '전체': '전체 관리자', '기관': '기관 관리자', '목양': '목회자' };
+  var ROLE = { '전체': '전체관리자', '기관': '기관 관리자', '목양': '목회자' };
   var rows = {}, flash = '', dirty = false, seq = 0, hidden = false, limit = 40;
 
   /* ---------- 도우미 ---------- */
@@ -66,11 +67,11 @@
 
   /* ---------- 로그인 ---------- */
   function login() {
-    var pastor = location.hash === '#/pastor';
-    show(pastor ? '목회자 로그인' : '관리자 로그인', '<nav class="two" aria-label="로그인 고르기"><a class="btn ' + (pastor ? 'line' : '') + '" href="#/"' + (pastor ? '' : ' aria-current="page"') + '>관리자</a><a class="btn ' + (pastor ? '' : 'line') + '" href="#/pastor"' + (pastor ? ' aria-current="page"' : '') + '>목회자</a></nav>' +
-      (pastor ? '<p>기도·심방 부탁을 읽고, 목사님 일정과 교회 소식을 올리실 수 있습니다.</p>' : '') + '<form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') +
+    var at = location.hash === '#/pastor' ? 'pastor' : location.hash === '#/org' ? 'org' : '';
+    show({ pastor: '목회자 로그인', org: '기관별 관리자 로그인', '': '전체관리자 로그인' }[at], '<nav class="doors" aria-label="로그인 고르기">' + [['', '전체관리자'], ['org', '기관별 관리자'], ['pastor', '목회자']].map(function (d) { return '<a class="btn ' + (d[0] === at ? '' : 'line') + '" href="#/' + d[0] + '"' + (d[0] === at ? ' aria-current="page"' : '') + '>' + d[1] + '</a>'; }).join('') + '</nav>' +
+      '<p>' + { pastor: '기도·심방 부탁을 읽고, 목사님 일정과 교회 소식을 올리실 수 있습니다.', org: '맡은 기관의 공지, 온라인 주보, 게시판과 달란트 점수판을 관리합니다.', '': '교회 앱의 모든 내용과 관리자를 관리합니다.' }[at] + '</p>' + '<form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') +
       input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form>' +
-      '<a class="btn line" href="#/join">초대 코드로 시작하기</a><p class="meta">처음이시거나 비밀번호를 잊으셨으면 전체 관리자에게 초대 코드를 받아 주세요.</p>');
+      '<a class="btn line" href="#/join">초대 코드로 시작하기</a><p class="meta">처음이시거나 비밀번호를 잊으셨으면 전체관리자에게 초대 코드를 받아 주세요.</p>');
     submit(function (v) { return api('login', { id: v.id, pw: v.pw }).then(function (d) { enter(d); go('#/'); }); });
   }
   function join() {
@@ -151,13 +152,64 @@
     drawBell('');
     if (belled() && !bellOk) { bellOk = true; careBell(true).catch(function () {}); } // 서버 목록에서 빠졌으면 다시 넣어요
   }
+  function orgHome() {
+    var o = S.orgs[0] || { name: '기관' }, a = function (h, t, cls) { return '<a class="btn ' + (cls || '') + '" href="' + h + '">' + t + '</a>'; }, L = function (t, k) { return '#/' + (k || 'list') + '/' + encodeURIComponent(t); };
+    show(o.name + ' 관리', '<p>' + esc(S.me.name) + '님, ' + esc(o.name) + ' 관리자로 로그인하셨습니다.</p>' +
+      (o.score ? '<section><h2>달란트 점수판</h2>' + a('#/score/' + encodeURIComponent(o.id), '점수 올리기') + '</section>' : '') +
+      '<section><h2>공지사항과 온라인 주보</h2>' + a(L('기관소식', 'edit'), '새로 올리기') + a(L('기관소식'), '올린 글 보기·고치기', 'line') + '</section>' +
+      '<section><h2>게시판</h2>' + a(L('게시글'), '게시판 글 관리', 'line') + a(L('댓글'), '댓글 관리', 'line') + '</section>' +
+      '<section><h2>기관 화면</h2>' + (o.id ? a(L('기관', 'edit') + '/' + encodeURIComponent(o.id), '소개, 연결 사이트, 점수판 그림 고치기', 'line') + a('./#/community/' + encodeURIComponent(o.id), '앱에서 보기', 'line') : '') + '</section>' +
+      '<div class="stack"><a class="btn line" href="#/password">비밀번호 바꾸기</a><button class="btn line" type="button" id="bye">로그아웃</button></div>');
+    $('#bye').onclick = bye;
+  }
+  function bye() { var t = S.token; api('logout', { token: t }).catch(function () {}); out(); flash = '로그아웃했습니다.'; go('#/'); }
+
+  /* 달란트 점수판: 여러 번 눌러도 차례대로 보내고, 화면에는 바로 보여 줘요 */
+  function score(org) {
+    var my = ++seq, o = S.orgs.filter(function (x) { return x.id === org; })[0], wait = Promise.resolve(), left = 0, list = [], tool = '';
+    if (!o) return go('#/');
+    show(o.name + ' 달란트 점수판', '<p class="empty">불러오고 있습니다.</p>', ['#/', '관리자 처음으로']);
+    var ask = function (b) { return api('score', Object.assign({ org: org }, b)); };
+    var bad = function (e) { if (my !== seq) return; if (!S.token) login(); err(e); };
+    function send(b, id, ok) {
+      left++; mark();
+      wait = wait.then(function () { return ask(b); }).then(function (d) { left--; if (my !== seq) return; if (!left) { list = d.rows; if (b.op !== 'add') draw(ok); else sync(); } mark(); })
+        .catch(function (e) { left--; if (my !== seq) return; return ask({ op: 'list' }).then(function (d) { list = d.rows; draw(); bad(e); }).catch(function () { bad(e); }); });
+    }
+    function mark() { var m = $('#sending'); if (m) m.textContent = left ? '저장하고 있습니다.' : '모두 저장했습니다. 앱 점수판에는 몇 초 안에 나타납니다.'; }
+    function sync() { list.forEach(function (r) { var e = app.querySelector('[data-r="' + r.id + '"] output'); if (e) e.textContent = r.n; }); }
+    function draw(say) {
+      flash = say || '';
+      show(o.name + ' 달란트 점수판', '<p class="meta" id="sending" role="status"></p>' + (list.length ? '<ul class="list">' + list.map(function (r) {
+        return '<li class="sc" data-r="' + esc(r.id) + '"><div class="who"><strong>' + esc(r.name) + '</strong><output>' + r.n + '</output></div><div class="keys">' + [-1, 1, 5, 10, 50].map(function (n) { return '<button type="button" class="btn ' + (n < 0 ? 'line' : '') + '" data-add="' + n + '" aria-label="' + esc(r.name) + ' ' + Math.abs(n) + (n < 0 ? '점 빼기' : '점 더하기') + '">' + (n > 0 ? '+' : '') + n + '</button>'; }).join('') +
+          '</div>' + (tool === r.id ? '<div class="more"><button type="button" class="btn line" data-set>점수 직접 적기</button><button type="button" class="btn line" data-name>이름 고치기</button><button type="button" class="btn danger" data-off>빼기</button></div>' : '<button type="button" class="btn line" data-tool style="min-height:48px;font-size:.95rem">점수·이름 고치기</button>') + '</li>';
+      }).join('') + '</ul>' : '<p class="empty">아직 이름이 없습니다. 아래에 이름을 넣어 주세요.</p>') +
+        '<section><h2>이름 넣기</h2><form class="stack" id="f"><div class="field"><label for="names">한 줄에 한 명씩</label><textarea id="names" name="names" maxlength="2400" aria-describedby="nh"></textarea><small class="meta" id="nh">점수판은 인터넷에서 누구나 봅니다. 이름 전체보다 이름만(예: 하은)이나 별명, 조 이름을 권합니다.</small></div><button class="btn" type="submit">점수판에 넣기</button></form></section>' +
+        (list.length ? '<button class="btn danger" type="button" id="zero">새로 시작하기 (모두 0점)</button>' : '') + '<a class="btn line" href="./#/community/' + encodeURIComponent(org) + '/talent">앱에서 점수판 보기</a>', ['#/', '관리자 처음으로']);
+      mark();
+      submit(function (v) { var n = v.names.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (!n.length) return Promise.reject({ code: 'need', detail: '이름' }); return wait.then(function () { return ask({ op: 'new', names: n }); }).then(function (d) { list = d.rows; draw(n.length + '명을 넣었습니다.'); window.scrollTo(0, 0); }); });
+      if ($('#zero')) $('#zero').onclick = function () { if (window.confirm('모든 점수를 0으로 바꿀까요? 되돌릴 수 없습니다.')) send({ op: 'zero' }, '', '모두 0점으로 바꾸었습니다.'); };
+    }
+    app.onclick = function (e) {
+      var li = my === seq && e.target.closest('[data-r]'), b = e.target.closest('button'); if (!li || !b) return;
+      var id = li.dataset.r, r = list.filter(function (x) { return x.id === id; })[0], y = window.scrollY, v;
+      if (b.dataset.add) { r.n = Math.max(0, r.n + +b.dataset.add); li.querySelector('output').textContent = r.n; return send({ op: 'add', id: id, n: +b.dataset.add }); }
+      if ('tool' in b.dataset) { tool = id; draw(); return window.scrollTo(0, y); }
+      if ('set' in b.dataset) { v = window.prompt(r.name + '의 점수를 적어 주세요.', r.n); if (v === null) return; if (!/^\d{1,5}$/.test(v.trim())) return err({ code: 'bad_value', detail: '점수' }); tool = ''; send({ op: 'set', id: id, n: +v }, id, '점수를 바꾸었습니다.'); }
+      if ('name' in b.dataset) { v = window.prompt('이름을 고쳐 주세요.', r.name); if (!v || !v.trim()) return; tool = ''; send({ op: 'name', id: id, name: v }, id, '이름을 고쳤습니다.'); }
+      if ('off' in b.dataset && window.confirm(r.name + '을(를) 점수판에서 뺄까요?')) { tool = ''; send({ op: 'off', id: id }, id, '점수판에서 뺐습니다.'); }
+    };
+    ask({ op: 'list' }).then(function (d) { if (my !== seq) return; list = d.rows; draw(); }).catch(bad);
+  }
   function home(more) {
+    if (S.me.role === '기관') return orgHome();
     if (S.me.role === '목양' && more !== true) return pastorHome();
+    var boards = S.orgs.filter(function (o) { return o.score; }).map(function (o) { return '<a class="btn" href="#/score/' + encodeURIComponent(o.id) + '">' + esc(o.name) + ' 달란트 점수판</a>'; }).join('');
     show('무엇을 하시겠어요?', '<p>' + esc(S.me.name) + '님, ' + ROLE[S.me.role] + '입니다.</p>' + (S.waiting ? '<p class="card"><strong>기도·심방 부탁이 ' + S.waiting + '건 와 있습니다.</strong><br>목회자가 아직 등록되지 않아 아무도 읽지 못했습니다. 관리자 초대·관리에서 목회자를 초대해 주세요.</p>' : '') + '<div class="stack">' +
-      (S.me.role !== '기관' ? '<a class="btn danger" href="#/quick/urgent">긴급 공지 올리기</a>' : '') + Object.keys(S.forms).map(function (t) { return '<a class="btn" href="#/list/' + encodeURIComponent(t) + '">' + esc(NAMES[t]) + (t === '부탁' && S.fresh ? ' (새 부탁 ' + S.fresh + ')' : '') + '</a>'; }).join('') + '</div><div class="stack">' +
+      (S.me.role !== '기관' ? '<a class="btn danger" href="#/quick/urgent">긴급 공지 올리기</a>' : '') + Object.keys(S.forms).map(function (t) { return '<a class="btn" href="#/list/' + encodeURIComponent(t) + '">' + esc(NAMES[t]) + (t === '부탁' && S.fresh ? ' (새 부탁 ' + S.fresh + ')' : '') + '</a>'; }).join('') + boards + '</div><div class="stack">' +
       (S.me.role !== '기관' ? '<a class="btn line" href="#/admins">관리자 초대·관리</a>' : '') +
       '<a class="btn line" href="#/password">비밀번호 바꾸기</a><button class="btn line" type="button" id="bye">로그아웃</button></div>');
-    $('#bye').onclick = function () { var t = S.token; api('logout', { token: t }).catch(function () {}); out(); flash = '로그아웃했습니다.'; go('#/'); };
+    $('#bye').onclick = bye;
   }
   function list(tab) {
     var f = S.forms[tab], my = ++seq;
@@ -316,7 +368,7 @@
       if (my !== seq) return;
       flash = note;
       var org = {}; S.orgs.forEach(function (o) { org[o.id] = o.name; });
-      show('관리자 초대·관리', '<div id="newcode"></div><section><h2>새 관리자 초대</h2><form class="stack" id="f"><fieldset class="field"><legend>권한</legend><div class="radios"><label><input type="radio" name="role" value="기관" checked>기관 관리자</label><label><input type="radio" name="role" value="전체">전체 관리자</label><label><input type="radio" name="role" value="목양">목회자</label></div></fieldset>' +
+      show('관리자 초대·관리', '<div id="newcode"></div><section><h2>새 관리자 초대</h2><form class="stack" id="f"><fieldset class="field"><legend>권한</legend><div class="radios"><label><input type="radio" name="role" value="기관" checked>기관 관리자</label><label><input type="radio" name="role" value="전체">전체관리자</label><label><input type="radio" name="role" value="목양">목회자</label></div></fieldset>' +
         '<div class="field"><label for="org">맡을 기관</label><select id="org" name="org">' + S.orgs.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name) + '</option>'; }).join('') + '</select><small class="meta">기관 관리자만 고릅니다.</small></div><p class="meta">목회자는 전체 관리자가 하는 일에 더해 기도·심방 부탁을 읽을 수 있습니다. 목회자가 등록되면 앱에서 부탁을 받기 시작합니다.</p><button class="btn" type="submit">초대 코드 만들기</button></form></section>' +
         '<section><h2>지금 관리자</h2><ul class="list">' + d.rows.map(function (a) {
           return '<li class="item"><div><strong>' + esc(a.name) + '</strong> (' + esc(a.id) + ')<br><small class="meta">' + esc([a.role === '기관' ? (org[a.org] || '기관') + ' 관리자' : ROLE[a.role], a.on ? '' : '사용 중지됨', a.last ? '마지막 로그인 ' + a.last : ''].filter(Boolean).join(', ')) + '</small></div>' +
@@ -373,7 +425,8 @@
     if (p[0] === 'edit') return edit(p[1], p[2]);
     if (p[0] === 'quick' && Object.prototype.hasOwnProperty.call(QUICK, p[1])) return edit(QUICK[p[1]].tab, '', QUICK[p[1]]);
     if (p[0] === 'more') return home(true);
-    if (p[0] === 'pastor') return go('#/');
+    if (p[0] === 'pastor' || p[0] === 'org') return go('#/');
+    if (p[0] === 'score') return score(p[1]);
     if (p[0] === 'admins') return admins();
     if (p[0] === 'password') return password();
     if (p[0] === 'view') return view(p[1]);

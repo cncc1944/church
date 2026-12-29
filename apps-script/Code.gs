@@ -5,9 +5,9 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 15개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-29.17';
+var SERVER_VER = '2026-12-29.18';
 var DB_KEY = 'DB_ID';
-var CACHE_KEY = 'home_v11';
+var CACHE_KEY = 'home_v12';
 var CACHE_SEC = 60;
 
 var TABS = {
@@ -21,7 +21,9 @@ var TABS = {
   '일정': ['일정ID', '구분', '제목', '날짜', '시간', '장소', '내용', '예배ID', '상태', '작성자ID', '수정시각'],
   '묵상': ['묵상ID', '날짜', '한줄묵상', '말씀', '출처', '상태', '작성자ID', '수정시각'],
   '부탁': ['부탁ID', '구분', '이름', '연락처', '내용', '처리', '받은시각', '마친시각', '희망일'],
-  '기관': ['기관ID', '묶음', '기관명', '소개', '웹앱주소', '담당자', '순서', '표시', '연결주소', '게시판'],
+  '기관': ['기관ID', '묶음', '기관명', '소개', '웹앱주소', '담당자', '순서', '표시', '연결주소', '게시판', '점수판', '점수판제목', '점수판그림'],
+  '기관소식': ['기관소식ID', '기관ID', '구분', '제목', '날짜', '본문', '자료사진', '상단고정', '상태', '작성자ID', '작성시각', '수정시각'],
+  '달란트': ['점수ID', '기관ID', '이름', '점수', '상태', '수정시각'],
   '돕는곳': ['곳ID', '구분', '이름', '담당', '소개', '연결주소', '순서', '표시', '수정시각'],
   '알림': ['주소', '켠시각', '목회자ID', '목회자열쇠'],
   '게시글': ['글ID', '기관ID', '제목', '본문', '작성자이름', '글비밀번호해시', '사진파일ID', '공개범위', '상단고정', '상태', '작성시각', '수정시각', '작성자ID', '비밀글'],
@@ -38,6 +40,8 @@ function doGet(e) {
     if (action === 'ping') return json_({ ok: true, ver: SERVER_VER, ready: !!dbId_(), seal: unseal_(seal_('기도 확인')) === '기도 확인' });
     if (action === 'urgent') return json_(urgent_());
     if (action === 'home') return json_(home_());
+    if (action === 'scores') return json_(scores_(e.parameter.org));
+    if (action === 'dept') return json_(dept_(e.parameter.org));
     if (action === 'bulletins') return json_(bulletins_());
     if (action === 'bulletin') return json_(bulletin_(e.parameter.id));
     if (action === 'videos') return json_(videos_(e.parameter));
@@ -96,7 +100,7 @@ function home_() {
     push: vapid_().pub,
     ask: true,
     orgs: rows_(ss, '기관').filter(shown_).sort(byOrder_).map(function (r) {
-      return { id: r['기관ID'], group: r['묶음'], name: r['기관명'], intro: r['소개'], url: r['웹앱주소'], links: String(r['연결주소'] || '').split('\n').map(function (l) { var c = l.split(/\s*[|｜]\s*/); return { name: c[0], url: c[1] || '' }; }).filter(function (l) { return l.url; }), board: r['게시판'] !== '사용 안 함' };
+      return { id: r['기관ID'], talent: r['점수판'] === '사용', group: r['묶음'], name: r['기관명'], intro: r['소개'], url: r['웹앱주소'], links: String(r['연결주소'] || '').split('\n').map(function (l) { var c = l.split(/\s*[|｜]\s*/); return { name: c[0], url: c[1] || '' }; }).filter(function (l) { return l.url; }), board: r['게시판'] !== '사용 안 함' };
     })
   };
   try { cache.put(CACHE_KEY, JSON.stringify(out), CACHE_SEC); } catch (ignore) {} // 100KB를 넘으면 저장하지 않음
@@ -247,7 +251,7 @@ function seed_() {
   orgs.forEach(function (g) {
     g[1].forEach(function (n) {
       var k = orgRows.length + 1;
-      orgRows.push(['O' + ('0' + k).slice(-2), g[0], n, '', '', '', String(k), '예', '', '사용']);
+      orgRows.push(['O' + ('0' + k).slice(-2), g[0], n, '', '', '', String(k), '예', '', '사용', n === '청소년부' ? '사용' : '', n === '청소년부' ? '달란트 점수판' : '', '']);
     });
   });
   return {

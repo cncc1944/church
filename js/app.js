@@ -392,7 +392,7 @@
   }
   var cur = 'home', SUB = {
     intro: '', wed: '수요예배 강해 자료', video: '지난 예배를 다시 드릴 수 있습니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
-    community: '함께 모이고 섬기는 기관들', help: '함께 기도하며 섬깁니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', bulletins: '날짜를 누르면 그 주의 주보가 열립니다', ask: '함께 기도하겠습니다', welcome: '사영리, 예배 시간 안내, 오시는 길', all: ''
+    community: '어느 집이든 편하게 들어오세요', help: '함께 기도하며 섬깁니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', bulletins: '날짜를 누르면 그 주의 주보가 열립니다', ask: '함께 기도하겠습니다', welcome: '사영리, 예배 시간 안내, 오시는 길', all: ''
   };
   function page(title, html, sub) {
     var text = sub === undefined ? (location.hash.split('/').length < 3 ? SUB[cur] : '') : sub;
@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=50" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=51" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -539,15 +539,17 @@
     },
     community: function (id, sub) {
       if (id && sub === 'new') return writeView(id, null);
-      if (id) return orgView(id);
+      if (id) return orgView(id, sub || '');
+      skin = 'warm';
       var names = [], groups = {}, r = loadBoard('recent', {}), n = (r && r.count) || {};
       (data.orgs || []).forEach(function (o) {
         if (!groups[o.group]) { groups[o.group] = []; names.push(o.group); }
         groups[o.group].push(o);
       });
       return page('기관별 커뮤니티', (r && r.rows && r.rows.length ? '<section><h2>새로 올라온 글</h2>' + postList(r.rows, true) + '</section>' : '') + names.map(function (g, k) {
-        return '<section><h2>' + esc(g) + '</h2><ul class="orgs c' + k % 5 + '">' + groups[g].map(function (o) {
-          return '<li><a href="#/community/' + encodeURIComponent(o.id) + '"><span class="mono" aria-hidden="true">' + esc(o.name.charAt(0)) + '</span><strong>' + esc(o.name) + '</strong><small>' + (n[o.id] ? '글 ' + n[o.id] + '개' : links(o).length ? '연결 사이트 ' + links(o).length + '곳' : '들어가기') + '</small></a></li>';
+        return '<section class="street"><h2>' + esc(g) + '</h2><ul class="homes">' + groups[g].map(function (o, i) {
+          var has = n[o.id] ? '글 ' + n[o.id] + '개' : o.talent ? '달란트 점수판' : links(o).length ? '연결 사이트 ' + links(o).length + '곳' : '';
+          return '<li><a href="#/community/' + encodeURIComponent(o.id) + '">' + house(k * 3 + i, k) + '<strong>' + esc(o.name) + '</strong>' + (has ? '<small>' + has + '</small>' : '') + '</a></li>';
         }).join('') + '</ul></section>';
       }).join('') + album());
     },
@@ -942,23 +944,182 @@
     if (r.wait) return page(title, '<p class="empty">불러오고 있습니다.</p>');
     return page(title, '<p class="empty">' + esc(boardSay(r.fail)) + '</p>' + back);
   }
-  function orgView(id) {
-    var o = (data.orgs || []).filter(function (x) { return x.id === id; })[0], back = '<a class="btn line" href="#/community">다른 기관 보기</a>';
-    if (!o) return page('기관별 커뮤니티', '<p class="empty">' + (state === 'loading' ? '불러오고 있습니다.' : '없는 기관입니다.') + '</p>' + back);
-    var top = (o.intro ? '<p class="card body">' + esc(o.intro) + '</p>' : '') + (links(o).length ? '<div class="stack">' + links(o).map(function (l) { return out(l.url, l.name, 'line'); }).join('') + '</div>' : '');
-    if (o.board === false) return page(o.name, (top || '<p class="empty">아직 올라온 내용이 없습니다.</p>') + back, o.group);
-    var r = loadBoard('board', { org: id }), more = B.rows[id] || { rows: [], more: null };
-    if (r.wait || r.fail) return page(o.name, top + '<section><h2>게시판</h2><p class="empty">' + (r.wait ? '글을 불러오고 있습니다.' : esc(boardSay(r.fail))) + '</p></section>' + back, o.group);
-    var rows = r.rows.concat(more.rows);
-    return page(o.name, top + '<section><h2>게시판</h2>' + '<a class="btn" href="#/community/' + encodeURIComponent(id) + '/new">글쓰기</a>' +
-      (rows.length ? postList(rows) : '<p class="empty">' + '아직 글이 없습니다. 첫 글을 남겨 주세요.' + '</p>') +
-      ((more.more === null ? r.more : more.more) ? '<button type="button" class="btn line" data-older="' + esc(id) + '">지난 글 더 보기</button>' : '') + '</section>' + back, o.group);
+  /* 기관마다 불 켜진 집 한 채. 지붕 색은 묶음마다, 모양은 집마다 조금씩 달라요 */
+  var skin = '';
+  function house(n, k) {
+    var c = [['#D9694A', '#FFF3E0'], ['#C25B78', '#FFF0EC'], ['#4F8A83', '#FFF6E6'], ['#C98A2E', '#FFF4DF'], ['#6D6BAA', '#FFF1E6']][k % 5], a = n % 3;
+    var win = function (x, y) { return '<rect x="' + x + '" y="' + y + '" width="17" height="17" rx="4" fill="#FFC65C"/><path d="M' + (x + 8.5) + ' ' + y + 'v17M' + x + ' ' + (y + 8.5) + 'h17" stroke="#fff" stroke-opacity=".75" stroke-width="2"/>'; };
+    return '<svg class="house" viewBox="0 0 140 104" aria-hidden="true"><ellipse cx="70" cy="97" rx="64" ry="7" fill="#EBC79C" opacity=".6"/>' +
+      (a === 1 ? '<rect x="93" y="14" width="11" height="24" rx="2" fill="' + c[0] + '"/><path class="smoke" d="M98 9c-5-4 5-6 0-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>' : '') +
+      (a !== 1 ? '<path d="M' + (a ? 122 : 17) + ' 96V74" stroke="#9A6B45" stroke-width="4" stroke-linecap="round"/><circle cx="' + (a ? 122 : 17) + '" cy="65" r="13" fill="#8DB27B"/><circle cx="' + (a ? 117 : 22) + '" cy="59" r="7" fill="#A4C592"/>' : '') +
+      '<rect x="36" y="44" width="68" height="52" rx="6" fill="' + c[1] + '"/><path d="M27 50 66 16a6 6 0 0 1 8 0l39 34a4 4 0 0 1-3 7H30a4 4 0 0 1-3-7z" fill="' + c[0] + '"/>' +
+      (a === 2 ? '<circle cx="70" cy="40" r="7" fill="#FFC65C"/>' : '') + win(42, 64) + win(81, 64) + '<path d="M62 96V74a8 8 0 0 1 16 0v22z" fill="' + c[0] + '"/><circle cx="74" cy="86" r="1.600" fill="#fff"/></svg>';
   }
+
+  /* 기관 공지, 온라인 주보, 점수판. 받아 둔 것을 먼저 보여 주고 뒤에서 새로 받아요 */
+  var DEPT = {};
+  function loadDept(id) {
+    var d = DEPT[id] = DEPT[id] || { at: 0, news: null, talent: null, rows: null };
+    if (window.CHURCH_API && !d.busy && Date.now() - d.at > 45000) {
+      d.busy = true;
+      Promise.all([call('action=dept&org=' + encodeURIComponent(id)), (data.orgs || []).some(function (o) { return o.id === id && o.talent; }) ? call('action=scores&org=' + encodeURIComponent(id)) : null]).then(function (a) {
+        var was = JSON.stringify([d.news, d.talent, !d.rows]);
+        if (a[0] && a[0].ok) { d.news = a[0].news; d.talent = a[0].talent; }
+        if (a[1] && a[1].ok) d.rows = a[1].rows;
+        d.fail = !(a[0] && a[0].ok);
+        d.at = Date.now(); d.busy = false;
+        if (was !== JSON.stringify([d.news, d.talent, !d.rows]) || d.fail) redraw(id);
+      }).catch(function () { d.busy = false; d.at = Date.now() - 30000; d.fail = !d.news; redraw(id); });
+    }
+    return d;
+  }
+  function redraw(id) { if (location.hash.indexOf('#/community/' + encodeURIComponent(id)) === 0 && !boardDirty) render(); }
+  function orgHash(id, sub) { return '#/community/' + encodeURIComponent(id) + (sub ? '/' + encodeURIComponent(sub) : ''); }
+  function newsRows(id, rows) {
+    return '<ul class="list">' + rows.map(function (n) {
+      return '<li><a class="row" href="' + orgHash(id, n.id) + '">' + (n.pin ? '<span><span class="tag ad">고정</span></span>' : '') + '<strong>' + esc(n.title) + '</strong><small>' + esc(day(n.date, true)) + '</small></a></li>';
+    }).join('') + '</ul>';
+  }
+  function covers(id, rows) {
+    return '<ul class="covers">' + rows.map(function (n) {
+      var ok = /^[\w-]{10,80}$/.test(n.pics[0] || '');
+      return '<li><a href="' + orgHash(id, n.id) + '"><span class="cover">' + (ok ? '<img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + n.pics[0] + '&sz=w600">' : icon(PAPER)) + '</span><strong>' + esc(n.title) + '</strong><small>' + esc(day(n.date, true)) + '</small></a></li>';
+    }).join('') + '</ul>';
+  }
+  function isYouth(o) { return /청소년부/.test(o.name); }
+  function boardPart(id, few) {
+    var r = loadBoard('board', { org: id }), more = B.rows[id] || { rows: [], more: null };
+    if (r.wait || r.fail) return '<p class="empty">' + (r.wait ? '글을 불러오고 있습니다.' : esc(boardSay(r.fail))) + '</p>';
+    var rows = r.rows.concat(more.rows);
+    return '<a class="btn" href="' + orgHash(id, 'new') + '">글쓰기</a>' + (rows.length ? postList(few ? rows.slice(0, few) : rows) : '<p class="empty">아직 글이 없습니다. 첫 글을 남겨 주세요.</p>') +
+      (few ? (rows.length > few ? '<a class="btn line" href="' + orgHash(id, 'board') + '">게시판 모두 보기</a>' : '') : (more.more === null ? r.more : more.more) ? '<button type="button" class="btn line" data-older="' + esc(id) + '">지난 글 더 보기</button>' : '');
+  }
+  function orgView(id, sub) {
+    var o = (data.orgs || []).filter(function (x) { return x.id === id; })[0], back = '<a class="btn line" href="#/community">다른 기관 보기</a>';
+    skin = 'warm';
+    if (!o) return page('기관별 커뮤니티', '<p class="empty">' + (state === 'loading' ? '불러오고 있습니다.' : '없는 기관입니다.') + '</p>' + back);
+    var d = loadDept(id), news = (d.news || []).filter(function (n) { return n.type === '공지'; }), papers = (d.news || []).filter(function (n) { return n.type === '온라인 주보'; });
+    var door = '<p class="keeper"><a href="admin.html#/org">' + esc(o.name) + ' 관리자 로그인</a></p>';
+    if (isYouth(o)) return youth(o, sub, d, news, papers, door);
+    if (/^D/.test(sub)) return newsOne(o, sub, d);
+    var top = (o.intro ? '<p class="card body">' + esc(o.intro) + '</p>' : '') + (links(o).length ? '<div class="stack">' + links(o).map(function (l) { return out(l.url, l.name, 'line'); }).join('') + '</div>' : '') +
+      (o.talent ? '<section><h2>' + esc((d.talent && d.talent.title) || '달란트 점수판') + '</h2>' + talentHtml(o, d) + '</section>' : '') +
+      (news.length ? '<section><h2>공지사항</h2>' + newsRows(id, news) + '</section>' : '') + (papers.length ? '<section><h2>온라인 주보</h2>' + covers(id, papers) + '</section>' : '');
+    if (o.board === false) return page(o.name, (top || '<p class="empty">아직 올라온 내용이 없습니다.</p>') + back + door, o.group);
+    return page(o.name, top + '<section><h2>게시판</h2>' + boardPart(id) + '</section>' + back + door, o.group);
+  }
+  function newsBody(n) { return '<p class="meta">' + esc(day(n.date, true)) + '</p>' + pics(n.pics, n.title) + (n.body ? '<p class="card body">' + esc(n.body) + '</p>' : ''); }
+  function newsOne(o, sub, d) {
+    var n = (d.news || []).filter(function (x) { return x.id === sub; })[0], back = '<a class="btn line" href="' + orgHash(o.id) + '">' + esc(o.name) + '로 가기</a>';
+    return page(n ? n.title : o.name, (n ? newsBody(n) : '<p class="empty">' + (d.news || d.fail ? '글이 내려갔거나 볼 수 없는 글입니다.' : '불러오고 있습니다.') + '</p>') + back, o.name);
+  }
+
+  /* ---------- 청소년부 ---------- */
+  var YT = [['', '홈'], ['notice', '공지'], ['paper', '주보'], ['talent', '달란트'], ['board', '게시판']];
+  function youth(o, sub, d, news, papers, door) {
+    skin = 'youth';
+    var id = o.id, item = /^D/.test(sub) && (d.news || []).filter(function (x) { return x.id === sub; })[0];
+    var at = item ? (item.type === '공지' ? 'notice' : 'paper') : YT.some(function (t) { return t[0] === sub; }) ? sub : '';
+    var w = (data.worship || []).filter(function (x) { return /청소년부/.test(x.name); })[0], none = d.news ? '아직 올라온 글이 없습니다.' : d.fail ? '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' : '불러오고 있습니다.', h = '';
+    var tile = function (to, name, inner, cls) { return '<a class="ytile ' + (cls || '') + '" href="' + orgHash(id, to) + '"><h2>' + name + '</h2>' + inner + '</a>'; };
+    if (item) h = '<h2 class="ytitle">' + esc(item.title) + '</h2>' + newsBody(item) + '<a class="btn line" href="' + orgHash(id, at) + '">' + (at === 'notice' ? '공지' : '주보') + ' 목록 보기</a>';
+    else if (/^D/.test(sub)) h = '<p class="empty">' + (d.news ? '글이 내려갔거나 볼 수 없는 글입니다.' : none) + '</p>';
+    else if (at === 'notice') h = news.length ? newsRows(id, news) : '<p class="empty">' + none + '</p>';
+    else if (at === 'paper') h = papers.length ? covers(id, papers) : '<p class="empty">' + none + '</p>';
+    else if (at === 'talent') h = o.talent ? talentHtml(o, d) : '<p class="empty">지금은 점수판을 쓰지 않습니다.</p>';
+    else if (at === 'board') h = o.board === false ? '<p class="empty">지금은 게시판을 쓰지 않습니다.</p>' : boardPart(id);
+    else {
+      var n = news[0], p = papers[0], ok = p && /^[\w-]{10,80}$/.test(p.pics[0] || '');
+      h = (o.intro ? '<p class="yintro body">' + esc(o.intro) + '</p>' : '') + '<div class="ygrid">' +
+        (o.talent ? tile('talent', esc((d.talent && d.talent.title) || '달란트 점수판'), floats(7) + '<span class="ytop" id="ytop">' + topThree(d.rows) + '</span>', 'wide') : '') +
+        tile('notice', '공지사항', n ? '<strong>' + esc(n.title) + '</strong><small>' + esc(day(n.date, true)) + '</small>' : '<small>' + none + '</small>') +
+        tile('paper', '온라인 주보', (ok ? '<img class="ycover" alt="" src="https://drive.google.com/thumbnail?id=' + p.pics[0] + '&sz=w600">' : '') + (p ? '<strong>' + esc(p.title) + '</strong><small>' + esc(day(p.date, true)) + '</small>' : '<small>' + none + '</small>'), ok ? 'has' : '') + '</div>' +
+        (o.board === false ? '' : '<section><h2>게시판</h2>' + boardPart(id, 3) + '</section>') +
+        (links(o).length ? '<div class="stack">' + links(o).map(function (l) { return out(l.url, l.name, 'line'); }).join('') + '</div>' : '') + '<a class="btn line" href="#/community">다른 기관 보기</a>' + door;
+    }
+    return '<div class="yt"><div class="ysky" aria-hidden="true"><i></i><i></i><i></i></div><div class="yhead"><h1>' + esc(o.name) + '</h1>' + (w ? '<p>' + esc([w.day, w.time, w.place].filter(Boolean).join(' ')) + '</p>' : '') + '</div>' +
+      '<nav class="ytabs" aria-label="청소년부 메뉴">' + YT.map(function (t) { return '<a href="' + orgHash(id, t[0]) + '"' + (t[0] === at ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('') + '</nav><div class="wrap ybody">' + offline() + h + '</div></div>';
+  }
+
+  /* ---------- 달란트 점수판 ----------
+     점수판이 보이는 동안 몇 초마다 새 점수를 물어보고, 바뀐 사람만 움직여요 */
+  var FLOAT = {
+    coin: '<circle cx="20" cy="20" r="17" fill="#FFC247"/><circle cx="20" cy="20" r="12.500" fill="none" stroke="#FFF0C2" stroke-width="2.500"/><path d="M13 15h14M20 15v13" stroke="#8A5200" stroke-width="4" stroke-linecap="round"/>',
+    star: '<path d="M20 3l5 11 12 1.500-9 8 2.500 12L20 29.500 9.500 35.500 12 23.500 3 15.500 15 14z" fill="#8EF0E4"/>',
+    cross: '<path d="M16 4h8v9h9v8h-9v16h-8V21H7v-8h9z" fill="#fff"/>',
+    heart: '<path d="M20 34C4 23 4 8 13 8c4 0 6 3 7 5 1-2 3-5 7-5 9 0 9 15-7 26z" fill="#FF8FA8"/>',
+    note: '<path d="M14 30V9l18-4v20" fill="none" stroke="#B9A7FF" stroke-width="4"/><ellipse cx="9.500" cy="30" rx="6" ry="4.500" fill="#B9A7FF"/><ellipse cx="27.500" cy="25" rx="6" ry="4.500" fill="#B9A7FF"/>',
+    book: '<path d="M20 11C15 7 9 6 4 7v24c5-1 11 0 16 4 5-4 11-5 16-4V7c-5-1-11 0-16 4z" fill="#7FB6FF"/><path d="M20 11v24" stroke="#fff" stroke-width="2.500"/>'
+  };
+  var SPOT = [[4, 10, 0], [84, 6, 1], [12, 58, 2], [88, 52, 3], [28, 2, 4], [68, 78, 5], [48, 88, 1], [2, 82, 3], [92, 84, 0], [60, 3, 0]];
+  function floats(n) {
+    var k = Object.keys(FLOAT);
+    return '<span class="floats" aria-hidden="true">' + SPOT.slice(0, n).map(function (p, i) { return '<svg viewBox="0 0 40 40" style="left:' + p[0] + '%;top:' + p[1] + '%;--d:' + (7 + i * 1.3).toFixed(1) + 's;--w:-' + (i * 1.7).toFixed(1) + 's;--z:' + (1 + (i % 3) * .28).toFixed(2) + '">' + FLOAT[k[p[2]]] + '</svg>'; }).join('') + '</span>';
+  }
+  function ranked(rows) {
+    var a = (rows || []).slice().sort(function (x, y) { return y.n - x.n || x.name.localeCompare(y.name, 'ko'); });
+    a.forEach(function (r) { r.rank = 1 + a.filter(function (x) { return x.n > r.n; }).length; });
+    return a;
+  }
+  function comma(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
+  function topThree(rows) {
+    var a = ranked(rows).filter(function (r) { return r.n > 0; }).slice(0, 3);
+    if (!rows) return '<small>점수를 불러오고 있습니다.</small>';
+    return a.length ? a.map(function (r) { return '<span><b>' + r.rank + '위</b> ' + esc(r.name) + ' <em>' + comma(r.n) + '</em></span>'; }).join('') : '<small>곧 점수가 올라옵니다.</small>';
+  }
+  function scoreHtml(rows) {
+    if (!rows) return '<p class="tnone">점수를 불러오고 있습니다.</p>';
+    if (!rows.length) return '<p class="tnone">아직 올라온 이름이 없습니다.<br>관리자가 이름을 넣으면 여기에 나타납니다.</p>';
+    var a = ranked(rows), max = Math.max(1, a[0].n), top = a[0].n > 0 && a.length > 2 ? a.slice(0, 3) : [];
+    return (top.length ? '<ol class="podium">' + [1, 0, 2].map(function (i) { var r = top[i]; return '<li class="p' + (i + 1) + '" data-s="' + esc(r.id) + '"><span class="pname">' + esc(r.name) + '</span><b class="num">' + comma(r.n) + '</b><span class="pillar">' + r.rank + '</span></li>'; }).join('') + '</ol>' : '') +
+      (a.length > top.length ? '<ol class="ranks">' + a.slice(top.length).map(function (r) { return '<li data-s="' + esc(r.id) + '"><i style="width:' + Math.round(r.n / max * 100) + '%"></i><span class="rk">' + r.rank + '</span><span class="nm">' + esc(r.name) + '</span><b class="num">' + comma(r.n) + '</b></li>'; }).join('') + '</ol>' : '');
+  }
+  function talentHtml(o, d) {
+    var t = d.talent || {}, ok = /^[\w-]{10,80}$/.test(t.pic || '');
+    return '<div class="tstage" id="tal" data-org="' + esc(o.id) + '">' + floats(10) + '<p class="tlive"><i aria-hidden="true"></i>실시간</p>' +
+      (ok ? '<img class="tpic" alt="" src="https://drive.google.com/thumbnail?id=' + t.pic + '&sz=w1200">' : '<svg class="tcoin" viewBox="0 0 40 40" aria-hidden="true">' + FLOAT.coin + '</svg>') +
+      '<h3>' + esc(t.title || '달란트 점수판') + '</h3><div id="talrows">' + scoreHtml(d.rows) + '</div></div>' +
+      (document.fullscreenEnabled || document.webkitFullscreenEnabled ? '<button type="button" class="btn line" data-tv>점수판을 큰 화면으로 보기</button>' : '');
+  }
+  function still() { return window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches; }
+  function paintScores(d, rows) {
+    var was = {}, pos = {}, box = document.getElementById('talrows'), mini = document.getElementById('ytop');
+    (d.rows || []).forEach(function (r) { was[r.id] = r.n; });
+    d.rows = rows;
+    if (mini) mini.innerHTML = topThree(rows);
+    if (!box) return;
+    box.querySelectorAll('[data-s]').forEach(function (e) { pos[e.dataset.s] = e.getBoundingClientRect(); });
+    box.innerHTML = scoreHtml(rows);
+    box.querySelectorAll('[data-s]').forEach(function (e) {
+      var id = e.dataset.s, p = pos[id], q = e.getBoundingClientRect(), r = rows.filter(function (x) { return x.id === id; })[0], up = r.n - (was[id] === undefined ? r.n : was[id]);
+      if (p && !still() && e.animate) e.animate([{ transform: 'translate(' + (p.left - q.left) + 'px,' + (p.top - q.top) + 'px)' }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,.9,.25,1)' });
+      if (!up) return;
+      var tip = document.createElement('span'); tip.className = 'tip' + (up < 0 ? ' down' : ''); tip.textContent = (up > 0 ? '+' : '') + comma(up); e.appendChild(tip); e.classList.add('hit');
+      setTimeout(function () { tip.remove(); e.classList.remove('hit'); }, 2600);
+      var num = e.querySelector('.num'), t0 = 0, from = r.n - up;
+      if (!still()) requestAnimationFrame(function step(t) { t0 = t0 || t; var k = Math.min(1, (t - t0) / 900); num.textContent = comma(Math.round(from + up * (1 - Math.pow(1 - k, 3)))); if (k < 1 && num.isConnected) requestAnimationFrame(step); });
+    });
+  }
+  var asking = false;
+  setInterval(function () {
+    var el = document.getElementById('tal') || document.getElementById('ytop'), m = /^#\/community\/([^\/]+)/.exec(location.hash);
+    if (!el || !m || document.hidden || asking || !window.CHURCH_API) return;
+    var id = decodeURIComponent(m[1]), d = DEPT[id];
+    if (!d || !d.rows) return;
+    asking = true;
+    call('action=scores&org=' + encodeURIComponent(id)).then(function (a) { if (a.ok && JSON.stringify(a.rows) !== JSON.stringify(d.rows.map(function (r) { return { id: r.id, name: r.name, n: r.n }; }))) paintScores(d, a.rows); }).catch(function () {}).then(function () { asking = false; });
+  }, 4000);
+  app.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-tv]')) return;
+    var b = document.getElementById('tal'); (b.requestFullscreen || b.webkitRequestFullscreen).call(b);
+  });
+  function skinOf(org) { return (data.orgs || []).some(function (o) { return o.id === org && isYouth(o); }) ? 'youth form' : 'warm'; }
   function postView(id) {
     var r = loadBoard('post', { id: id, pw: B.pw[id] });
     if (r.fail && B.pw[id]) delete B.pw[id];
     if (!r.row) return waitOr(r, '기관 게시판', '<a class="btn" href="#/community">커뮤니티로 가기</a>');
-    var p = r.row, pics = '', toOrg = '<a class="btn line" href="#/community/' + encodeURIComponent(p.org) + '">' + esc(p.orgName) + ' 게시판으로</a>';
+    skin = skinOf(r.row.org);
+    var p = r.row, pics = '', toOrg = '<a class="btn line" href="' + orgHash(p.org, skin.indexOf('youth') === 0 ? 'board' : '') + '">' + esc(p.orgName) + ' 게시판으로</a>';
     if (r.locked) return page('비밀글입니다', (p.staff ? '<p class="empty">관리자만 보는 글입니다.</p>' : '<form class="card stack" id="unlock" data-id="' + esc(id) + '" novalidate><p>쓴 분과 관리자, 목회자만 볼 수 있습니다.</p><div class="field"><label for="up">글 비밀번호</label><input id="up" name="pw" type="password" autocomplete="off" maxlength="50"></div><div class="boardErr" role="alert"></div><button class="btn" type="submit">글 열기</button></form>') + toOrg, [p.orgName, p.name, wrote(p.at)].filter(Boolean).join(', '));
     for (var i = 0; i < p.pics; i++) pics += '<div class="shot" data-shot="' + i + '"><p class="empty">사진을 불러오고 있습니다.</p></div>';
     setTimeout(function () { loadShots(id, p.pics); }, 0);
@@ -976,7 +1137,8 @@
     var p = null, r;
     if (id) { r = loadBoard('post', { id: id, pw: B.pw[id] }); if (r.locked) return postView(id); if (!r.row) return waitOr(r, '글 고치기', ''); p = r.row; org = p.org; }
     else { r = loadBoard('board', { org: org }); if (r.wait || r.fail) return waitOr(r, '글쓰기', '<a class="btn" href="#/community">커뮤니티로 가기</a>'); }
-    var o = (data.orgs || []).filter(function (x) { return x.id === org; })[0] || { name: '' }, back = '<a class="btn line" href="' + (id ? '#/post/' + encodeURIComponent(id) : '#/community/' + encodeURIComponent(org)) + '">' + (id ? '고치지 않고 돌아가기' : '쓰지 않고 돌아가기') + '</a>';
+    var o = (data.orgs || []).filter(function (x) { return x.id === org; })[0] || { name: '' }, back = '<a class="btn line" href="' + (id ? '#/post/' + encodeURIComponent(id) : orgHash(org, /청소년부/.test(o.name) ? 'board' : '')) + '">' + (id ? '고치지 않고 돌아가기' : '쓰지 않고 돌아가기') + '</a>';
+    skin = skinOf(org);
     if (!shots.on) { shots = []; shots.on = true; for (var i = 0; p && i < p.pics; i++) shots.push({ n: i }); }
     setTimeout(drawShots, 0);
     return page(id ? '글 고치기' : '글쓰기', '<form class="stack" id="write" data-org="' + esc(org) + '" data-id="' + esc(id || '') + '" novalidate>' +
@@ -1089,7 +1251,10 @@
     if (moved) { calM = ''; calD = ''; }
     if (name !== 'ask') { askSent = false; askDirty = false; }
     cur = name;
-    app.innerHTML = VIEWS[name](id, p[2] || '');
+    skin = '';
+    var sub = ''; try { sub = decodeURIComponent(p[2] || ''); } catch (e) { /* 잘못된 주소 */ }
+    app.innerHTML = VIEWS[name](id, sub);
+    document.body.className = ('app ' + skin).trim();
     slideNo = 0;
     loadDaily();
     if (name === 'home') flow();
