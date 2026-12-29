@@ -20,9 +20,9 @@ function noteSend_(q) {
     if (c >= 150) fail_('many'); // 10분에 150건까지
     cache.put('NOTE_N', String(c + 1), 600);
     // 같은 휴대폰에서 같은 이름으로 다시 내면 고쳐 적어요. 다른 이름이면 따로 받아요.
-    var old = read_('묵상제출').filter(function (r) { return r['기관소식ID'] === id && r['열쇠'] === key && r['상태'] === '제출' && unseal_(r['이름']) === name; })[0];
+    var old = read_('묵상제출').filter(function (r) { return r['기관소식ID'] === id && r['열쇠'] === key && r['상태'] === '게시' && unseal_(r['이름']) === name; })[0];
     if (old) writeCells_('묵상제출', old._row, { '내용': seal_(text), '제출시각': now_(), '확인': '' });
-    else append_('묵상제출', { '제출ID': 'Q' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), '기관ID': n['기관ID'], '기관소식ID': id, '이름': seal_(name), '내용': seal_(text), '제출시각': now_(), '확인': '', '상태': '제출', '열쇠': key });
+    else append_('묵상제출', { '제출ID': 'Q' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), '기관ID': n['기관ID'], '기관소식ID': id, '이름': seal_(name), '내용': seal_(text), '제출시각': now_(), '확인': '', '상태': '게시', '열쇠': key });
     return { ok: true, again: !!old };
   });
 }
@@ -38,7 +38,7 @@ function noteList_(q, me) {
   return { ok: true, names: scoreRows_(org).map(function (r) { return r.name; }),
     notes: read_('기관소식').filter(function (r) { return r['기관소식ID'] && r['기관ID'] === org && r['구분'] === '묵상 노트'; }).map(function (r) { return { id: r['기관소식ID'], title: r['제목'], date: ymd_(r['날짜']), body: r['본문'] }; })
       .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }),
-    rows: read_('묵상제출').filter(function (r) { return r['제출ID'] && r['기관ID'] === org && r['상태'] === '제출'; }).slice(-1500).reverse().map(function (r) {
+    rows: read_('묵상제출').filter(function (r) { return r['제출ID'] && r['기관ID'] === org && r['상태'] === '게시'; }).slice(-1500).reverse().map(function (r) {
       var a = {}; try { a = JSON.parse(unseal_(r['내용'])); } catch (e) { /* 읽을 수 없는 줄 */ }
       return { id: r['제출ID'], note: r['기관소식ID'], name: unseal_(r['이름']), a: a, at: r['제출시각'], seen: r['확인'] === '예' };
     }) };
