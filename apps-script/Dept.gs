@@ -10,6 +10,10 @@ function deptOrg_(org) {
   org = str_(org, 60);
   return org && read_('기관').filter(function (r) { return r['기관ID'] === org && shown_(r); })[0] || null;
 }
+/** 달란트 규칙: 한 줄에 '이름 | 점수 | 설명' */
+function rules_(t) {
+  return String(t || '').split('\n').map(function (l) { var c = l.split(/\s*[|｜]\s*/); return { name: str_(c[0], 30), n: /^\d{1,3}$/.test(str_(c[1], 5)) ? Number(c[1]) : 0, note: str_(c[2], 60) }; }).filter(function (r) { return r.name; }).slice(0, 8);
+}
 function deptClear_(org) { if (org) CacheService.getScriptCache().remove('DEPT_' + org); }
 
 /** 기관 페이지에 보일 공지와 온라인 주보, 점수판 이름과 그림 */
@@ -21,7 +25,7 @@ function dept_(org) {
   var out = { ok: true, news: read_('기관소식').filter(function (r) { return r['기관ID'] === o['기관ID'] && r['상태'] === '게시' && r['제목']; }).map(function (r) {
     return { id: r['기관소식ID'], type: r['구분'], title: r['제목'], date: ymd_(r['날짜']), body: r['본문'], pics: String(r['자료사진'] || '').split(',').filter(Boolean), pin: r['상단고정'] === '예' };
   }).sort(function (a, b) { return a.pin !== b.pin ? (a.pin ? -1 : 1) : a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }).slice(0, 80),
-    talent: o['점수판'] === '사용' ? { title: o['점수판제목'] || '달란트 점수판', pic: o['점수판그림'] } : null };
+    talent: o['점수판'] === '사용' ? { title: o['점수판제목'] || '달란트 점수판', pic: o['점수판그림'], rules: rules_(o['점수규칙']) } : null };
   try { cache.put('DEPT_' + o['기관ID'], JSON.stringify(out), DEPT_SEC); } catch (ignore) {} // 너무 길면 저장하지 않음
   return out;
 }

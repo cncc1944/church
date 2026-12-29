@@ -79,7 +79,8 @@ var FORMS = {
     { k: '게시판', type: 'choice', opts: ['사용', '사용 안 함'], req: true, org: true, help: '사용하지 않으면 소개와 연결 버튼만 보입니다. 쓴 글은 지워지지 않습니다.' },
     { k: '점수판', label: '달란트 점수판', type: 'choice', opts: ['사용 안 함', '사용'], org: true, help: '사용하면 기관 화면에 실시간 점수판이 나옵니다. 점수는 관리자 첫 화면의 달란트 점수판에서 고칩니다.' },
     { k: '점수판제목', label: '점수판 이름', type: 'text', max: 40, org: true, help: '예: 달란트 점수판 2027 상반기' },
-    { k: '점수판그림', label: '점수판 그림', type: 'photo', org: true },
+    { k: '점수규칙', label: '달란트 규칙', type: 'long', max: 600, org: true, help: '한 줄에 하나씩, 칸은 | 로 나눕니다. 예: 빈칸 퀴즈 | 2 | 설명. 점수를 적으면 점수 올리는 화면에 버튼이 생깁니다.' },
+    { k: '점수판그림', label: '점수판에 더할 그림', type: 'photo', org: true, help: '없어도 됩니다. 넣으면 점수판 제목 아래에 나옵니다.' },
     { k: '순서', type: 'num' }] },
   '기관소식': { id: '기관소식ID', prefix: 'D', state: '상태', on: '게시', off: '숨김', title: '제목', sub: ['구분', '기관이름', '날짜'], newest: '날짜', board: true, fields: [
     { k: '기관ID', label: '기관', type: 'org', req: true },
@@ -234,7 +235,7 @@ function me_(q, me) {
     ok: true, me: me, forms: forms, fresh: me.role === CARE ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0,
     worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
     videos: all_(me) ? read_('영상').slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
-    orgs: read_('기관').filter(function (r) { return r['기관ID'] && (all_(me) || r['기관ID'] === me.org); }).map(function (r) { return { id: r['기관ID'], name: r['기관명'], score: r['점수판'] === '사용' }; })
+    orgs: read_('기관').filter(function (r) { return r['기관ID'] && (all_(me) || r['기관ID'] === me.org); }).map(function (r) { return { id: r['기관ID'], name: r['기관명'], score: r['점수판'] === '사용', rules: rules_(r['점수규칙']) }; })
   };
 }
 

@@ -168,6 +168,8 @@
   function score(org) {
     var my = ++seq, o = S.orgs.filter(function (x) { return x.id === org; })[0], wait = Promise.resolve(), left = 0, list = [], tool = '';
     if (!o) return go('#/');
+    var keys = (o.rules || []).filter(function (x) { return x.n; }).map(function (x) { return { n: x.n, t: x.name.replace(/\s*\(.*?\)/g, '').replace(/^오늘의 |^빈칸 /, '') }; });
+    keys = keys.length ? keys.concat([{ n: 1 }, { n: -1 }]) : [-1, 1, 5, 10, 50].map(function (n) { return { n: n }; });
     show(o.name + ' 달란트 점수판', '<p class="empty">불러오고 있습니다.</p>', ['#/', '관리자 처음으로']);
     var ask = function (b) { return api('score', Object.assign({ org: org }, b)); };
     var bad = function (e) { if (my !== seq) return; if (!S.token) login(); err(e); };
@@ -181,7 +183,7 @@
     function draw(say) {
       flash = say || '';
       show(o.name + ' 달란트 점수판', '<p class="meta" id="sending" role="status"></p>' + (list.length ? '<ul class="list">' + list.map(function (r) {
-        return '<li class="sc" data-r="' + esc(r.id) + '"><div class="who"><strong>' + esc(r.name) + '</strong><output>' + r.n + '</output></div><div class="keys">' + [-1, 1, 5, 10, 50].map(function (n) { return '<button type="button" class="btn ' + (n < 0 ? 'line' : '') + '" data-add="' + n + '" aria-label="' + esc(r.name) + ' ' + Math.abs(n) + (n < 0 ? '점 빼기' : '점 더하기') + '">' + (n > 0 ? '+' : '') + n + '</button>'; }).join('') +
+        return '<li class="sc" data-r="' + esc(r.id) + '"><div class="who"><strong>' + esc(r.name) + '</strong><output>' + r.n + '</output></div><div class="keys" style="grid-template-columns:repeat(' + (keys.length > 5 ? 3 : 5) + ',minmax(0,1fr))">' + keys.map(function (k) { return '<button type="button" class="btn ' + (k.n < 0 ? 'line' : '') + '" data-add="' + k.n + '" aria-label="' + esc(r.name + ' ' + (k.t || '') + ' ' + Math.abs(k.n) + (k.n < 0 ? '점 빼기' : '점 더하기')) + '">' + (k.t ? '<small>' + esc(k.t) + '</small>' : '') + (k.n > 0 ? '+' : '') + k.n + '</button>'; }).join('') +
           '</div>' + (tool === r.id ? '<div class="more"><button type="button" class="btn line" data-set>점수 직접 적기</button><button type="button" class="btn line" data-name>이름 고치기</button><button type="button" class="btn danger" data-off>빼기</button></div>' : '<button type="button" class="btn line" data-tool style="min-height:48px;font-size:.95rem">점수·이름 고치기</button>') + '</li>';
       }).join('') + '</ul>' : '<p class="empty">아직 이름이 없습니다. 아래에 이름을 넣어 주세요.</p>') +
         '<section><h2>이름 넣기</h2><form class="stack" id="f"><div class="field"><label for="names">한 줄에 한 명씩</label><textarea id="names" name="names" maxlength="2400" aria-describedby="nh"></textarea><small class="meta" id="nh">점수판은 인터넷에서 누구나 봅니다. 이름 전체보다 이름만(예: 하은)이나 별명, 조 이름을 권합니다.</small></div><button class="btn" type="submit">점수판에 넣기</button></form></section>' +

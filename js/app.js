@@ -392,7 +392,7 @@
   }
   var cur = 'home', SUB = {
     intro: '', wed: '수요예배 강해 자료', video: '지난 예배를 다시 드릴 수 있습니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
-    community: '어느 집이든 편하게 들어오세요', help: '함께 기도하며 섬깁니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', bulletins: '날짜를 누르면 그 주의 주보가 열립니다', ask: '함께 기도하겠습니다', welcome: '사영리, 예배 시간 안내, 오시는 길', all: ''
+    community: '어느 집이든 편하게 들어오세요', help: '함께 기도하며 섬깁니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', bulletins: '날짜를 누르면 그 주의 주보가 열립니다', ask: '함께 기도하겠습니다', welcome: '사영리, 예배 시간 안내, 오시는 길', all: '', share: '주변 분들께 교회 앱을 알려 주세요'
   };
   function page(title, html, sub) {
     var text = sub === undefined ? (location.hash.split('/').length < 3 ? SUB[cur] : '') : sub;
@@ -405,7 +405,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=51" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=52" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -426,7 +426,8 @@
       }), '이전 말씀', '다음 말씀') + '<button type="button" class="btn" data-share="now">이 말씀 보내기</button>' +
         '<p class="meta">본문은 성경전서 개역한글판(대한성서공회)입니다. 매일의 구절은 Midvash와 OurManna의 공개 자료를 따릅니다.</p>', day(today, true));
     },
-    all: function () { return page('전체 메뉴', menu(MENU.concat(MORE), 'rows') + '<div class="stack"><a class="paper" href="#/bulletins"><span><strong>주보 보기</strong><small>지난 주보도 날짜별로 봅니다</small></span>' + icon(PAPER) + '</a>' + album() + '</div>' + bellHtml(), set('비전')); },
+    all: function () { return page('전체 메뉴', menu(MENU.concat(MORE), 'rows') + '<div class="stack"><a class="paper" href="#/bulletins"><span><strong>주보 보기</strong><small>지난 주보도 날짜별로 봅니다</small></span>' + icon(PAPER) + '</a>' + album() + '</div>' + bellHtml() + '<section><h2>교회 앱 알리기</h2><a class="btn" href="#/share">앱 공유하기</a></section>', set('비전')); },
+    share: function () { return shareView(); },
     times: function () { return VIEWS.welcome(); },
     calendar: function () { return page('교회력', '<div class="stack calbox" id="cal" data-full="1">' + calHtml(true) + '</div>' + pastor(true)); },
     welcome: function () {
@@ -551,7 +552,7 @@
           var has = n[o.id] ? '글 ' + n[o.id] + '개' : o.talent ? '달란트 점수판' : links(o).length ? '연결 사이트 ' + links(o).length + '곳' : '';
           return '<li><a href="#/community/' + encodeURIComponent(o.id) + '">' + house(k * 3 + i, k) + '<strong>' + esc(o.name) + '</strong>' + (has ? '<small>' + has + '</small>' : '') + '</a></li>';
         }).join('') + '</ul></section>';
-      }).join('') + album());
+      }).join(''));
     },
     help: function () {
       var g = {}, all = data.helps || [];
@@ -779,6 +780,51 @@
     var box = document.getElementById('slides'), text = (b.dataset.share === 'now' ? box.children[slideAt(box)].dataset.text : b.dataset.share) + '\n\n' + set('교회이름') + ' ' + location.href.split('#')[0].split('?')[0];
     if (navigator.share) navigator.share({ text: text }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { b.textContent = '복사했습니다. 붙여 넣어 보내세요.'; }).catch(function () {});
+  });
+
+  /* ---------- 앱 공유 ----------
+     카카오톡은 콘티메이커처럼 단추가 달린 카드로 보내고, 카드를 쓸 수 없으면 휴대폰의 공유 창을 열어요 */
+  var APP_URL = 'https://cncc1944.github.io/church/', QR = 'img/qr.png', CARD = 'img/share-card.jpg', shareSay = '', cardFile = null;
+  function shareText() { return set('교회이름') + ' 앱입니다.\n예배 영상, 주보, 말씀, 찬양, 교회 소식을 휴대폰에서 볼 수 있습니다.'; }
+  function shareView() {
+    if (!cardFile && window.File) { cardFile = 'wait'; fetch(CARD).then(function (r) { return r.blob(); }).then(function (b) { cardFile = new File([b], '창녕중앙교회_앱.jpg', { type: 'image/jpeg' }); }).catch(function () { cardFile = null; }); }
+    if (!window.Kakao) loadKakao().catch(function () {}); // 누르자마자 열리게 미리 받아요
+    return page('앱 공유하기', '<div class="card sharebox"><img src="' + QR + '" width="984" height="984" alt="교회 앱으로 이어지는 QR 코드"><p>휴대폰 카메라로 비추면 앱이 열립니다.</p><p class="link">' + APP_URL.replace('https://', '').replace(/\/$/, '') + '</p></div>' +
+      '<div class="stack one"><button type="button" class="btn kakao" data-send="kakao">카카오톡으로 보내기</button><button type="button" class="btn" data-send="sms">문자로 링크 보내기</button>' +
+      (navigator.share ? '<button type="button" class="btn line" data-send="file">링크와 QR 그림 함께 보내기</button>' : '') + '<button type="button" class="btn line" data-send="copy">링크 복사하기</button><a class="btn line" href="' + QR + '" download="창녕중앙교회_앱_QR.png">QR 그림 저장하기</a></div>' +
+      '<p class="meta" id="sharesay" role="status">' + esc(shareSay) + '</p><a class="btn line" href="#/all">전체 메뉴로</a>');
+  }
+  function loadKakao() {
+    return loadKakao.p = loadKakao.p || new Promise(function (ok, no) {
+      var t = document.createElement('script'); t.src = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.2/kakao.min.js'; t.onload = ok; t.onerror = function () { loadKakao.p = null; no(new Error('kakao')); }; document.head.appendChild(t);
+    }).then(function () { if (!window.Kakao.isInitialized()) window.Kakao.init(set('카카오키') || '37d57d7fb451ec90795cb91bde1c710a'); });
+  }
+  function sayShare(t) { shareSay = ''; var b = document.getElementById('sharesay'); if (b) b.textContent = t; }
+  function sendFile() {
+    var o = { title: set('교회이름') + ' 앱', text: shareText() + '\n' + APP_URL };
+    if (cardFile && cardFile !== 'wait' && navigator.canShare && navigator.canShare({ files: [cardFile] })) o.files = [cardFile]; else o = { title: o.title, text: shareText(), url: APP_URL };
+    return navigator.share(o).catch(function (e) { if (e && e.name !== 'AbortError') sayShare('공유 창을 열지 못했습니다. 링크를 복사해 보내 주세요.'); });
+  }
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-send]'); if (!b) return;
+    var how = b.dataset.send;
+    if (how === 'sms') { location.href = 'sms:' + (IPHONE ? '&' : '?') + 'body=' + encodeURIComponent(shareText() + '\n' + APP_URL); return; }
+    if (how === 'file') { sendFile(); return; }
+    if (how === 'copy') {
+      (navigator.clipboard ? navigator.clipboard.writeText(APP_URL) : Promise.reject()).then(function () { sayShare('링크를 복사했습니다. 보낼 곳에 붙여 넣어 주세요.'); }).catch(function () { sayShare('복사하지 못했습니다. 위의 주소를 길게 눌러 복사해 주세요.'); });
+      return;
+    }
+    sayShare('카카오톡을 열고 있습니다.');
+    var L = { mobileWebUrl: APP_URL, webUrl: APP_URL }, base = location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');
+    loadKakao().then(function () { return window.Kakao.Share.scrapImage({ imageUrl: base + CARD }); }).then(function (up) {
+      window.Kakao.Share.sendDefault({ objectType: 'feed',
+        content: { title: set('교회이름') + ' 앱', description: '예배 영상, 주보, 말씀, 찬양, 교회 소식을 한곳에서 봅니다.', imageUrl: up.infos.original.url, imageWidth: 800, imageHeight: 800, link: L },
+        buttons: [{ title: '앱 열기', link: L }, { title: '예배 다시보기', link: { mobileWebUrl: APP_URL + '#/video', webUrl: APP_URL + '#/video' } }] });
+      sayShare('');
+    }).catch(function () {
+      // 카카오에 이 사이트가 아직 등록되지 않았거나 인터넷이 막힌 때
+      sayShare(navigator.share ? "카카오톡 카드를 만들지 못했습니다. '링크와 QR 그림 함께 보내기'를 눌러 카카오톡을 골라 주세요." : '카카오톡 카드를 만들지 못했습니다. 링크를 복사해 보내 주세요.');
+    });
   });
 
   /* ---------- 찬양 콘티 (셀라찬양단 콘티메이커에서 읽어 와요) ----------
@@ -1031,7 +1077,7 @@
     else {
       var n = news[0], p = papers[0], ok = p && /^[\w-]{10,80}$/.test(p.pics[0] || '');
       h = (o.intro ? '<p class="yintro body">' + esc(o.intro) + '</p>' : '') + '<div class="ygrid">' +
-        (o.talent ? tile('talent', esc((d.talent && d.talent.title) || '달란트 점수판'), floats(7) + '<span class="ytop" id="ytop">' + topThree(d.rows) + '</span>', 'wide') : '') +
+        (o.talent ? tile('talent', esc((d.talent && d.talent.title) || '달란트 점수판'), art([['spark', 50, 8, 9, 0], ['note2', 60, 30, 8, 3], ['star', 52, 62, 9, 5], ['cspark', 90, 8, 6, 2]]) + '<img class="mini-ch" alt="" src="img/talent/church.webp"><span class="ytop" id="ytop">' + topThree(d.rows) + '</span>', 'wide') : '') +
         tile('notice', '공지사항', n ? '<strong>' + esc(n.title) + '</strong><small>' + esc(day(n.date, true)) + '</small>' : '<small>' + none + '</small>') +
         tile('paper', '온라인 주보', (ok ? '<img class="ycover" alt="" src="https://drive.google.com/thumbnail?id=' + p.pics[0] + '&sz=w600">' : '') + (p ? '<strong>' + esc(p.title) + '</strong><small>' + esc(day(p.date, true)) + '</small>' : '<small>' + none + '</small>'), ok ? 'has' : '') + '</div>' +
         (o.board === false ? '' : '<section><h2>게시판</h2>' + boardPart(id, 3) + '</section>') +
@@ -1043,19 +1089,6 @@
 
   /* ---------- 달란트 점수판 ----------
      점수판이 보이는 동안 몇 초마다 새 점수를 물어보고, 바뀐 사람만 움직여요 */
-  var FLOAT = {
-    coin: '<circle cx="20" cy="20" r="17" fill="#FFC247"/><circle cx="20" cy="20" r="12.500" fill="none" stroke="#FFF0C2" stroke-width="2.500"/><path d="M13 15h14M20 15v13" stroke="#8A5200" stroke-width="4" stroke-linecap="round"/>',
-    star: '<path d="M20 3l5 11 12 1.500-9 8 2.500 12L20 29.500 9.500 35.500 12 23.500 3 15.500 15 14z" fill="#8EF0E4"/>',
-    cross: '<path d="M16 4h8v9h9v8h-9v16h-8V21H7v-8h9z" fill="#fff"/>',
-    heart: '<path d="M20 34C4 23 4 8 13 8c4 0 6 3 7 5 1-2 3-5 7-5 9 0 9 15-7 26z" fill="#FF8FA8"/>',
-    note: '<path d="M14 30V9l18-4v20" fill="none" stroke="#B9A7FF" stroke-width="4"/><ellipse cx="9.500" cy="30" rx="6" ry="4.500" fill="#B9A7FF"/><ellipse cx="27.500" cy="25" rx="6" ry="4.500" fill="#B9A7FF"/>',
-    book: '<path d="M20 11C15 7 9 6 4 7v24c5-1 11 0 16 4 5-4 11-5 16-4V7c-5-1-11 0-16 4z" fill="#7FB6FF"/><path d="M20 11v24" stroke="#fff" stroke-width="2.500"/>'
-  };
-  var SPOT = [[4, 10, 0], [84, 6, 1], [12, 58, 2], [88, 52, 3], [28, 2, 4], [68, 78, 5], [48, 88, 1], [2, 82, 3], [92, 84, 0], [60, 3, 0]];
-  function floats(n) {
-    var k = Object.keys(FLOAT);
-    return '<span class="floats" aria-hidden="true">' + SPOT.slice(0, n).map(function (p, i) { return '<svg viewBox="0 0 40 40" style="left:' + p[0] + '%;top:' + p[1] + '%;--d:' + (7 + i * 1.3).toFixed(1) + 's;--w:-' + (i * 1.7).toFixed(1) + 's;--z:' + (1 + (i % 3) * .28).toFixed(2) + '">' + FLOAT[k[p[2]]] + '</svg>'; }).join('') + '</span>';
-  }
   function ranked(rows) {
     var a = (rows || []).slice().sort(function (x, y) { return y.n - x.n || x.name.localeCompare(y.name, 'ko'); });
     a.forEach(function (r) { r.rank = 1 + a.filter(function (x) { return x.n > r.n; }).length; });
@@ -1067,18 +1100,45 @@
     if (!rows) return '<small>점수를 불러오고 있습니다.</small>';
     return a.length ? a.map(function (r) { return '<span><b>' + r.rank + '위</b> ' + esc(r.name) + ' <em>' + comma(r.n) + '</em></span>'; }).join('') : '<small>곧 점수가 올라옵니다.</small>';
   }
-  function scoreHtml(rows) {
-    if (!rows) return '<p class="tnone">점수를 불러오고 있습니다.</p>';
-    if (!rows.length) return '<p class="tnone">아직 올라온 이름이 없습니다.<br>관리자가 이름을 넣으면 여기에 나타납니다.</p>';
+  var talMode = 'board', LAP = 30;
+  /** 스티커판: 한 판에 서른 칸, 다 채우면 다음 판으로 넘어가요 */
+  function stickers(r) {
+    var lap = r.n ? Math.floor((r.n - 1) / LAP) : 0, on = r.n - lap * LAP, h = '';
+    for (var i = 1; i <= LAP; i++) {
+      var star = i % 10 === 0;
+      h += '<i class="' + (star ? 'st' : 'c' + (i + lap) % 5) + (i <= on ? ' on' : '') + '" data-i="' + (lap * LAP + i) + '">' + (star ? '<svg viewBox="0 0 40 40"><path d="M20 3l5 10.500 11.500 1.500-8.500 8 2.200 11.500L20 29l-10.200 5.500L12 23 3.500 15 15 13.500z"/></svg><b>' + (lap * LAP + i) + '</b>' : '') + '</i>';
+    }
+    return '<span class="dots" aria-hidden="true">' + h + '</span>';
+  }
+  function boardHtml(rows) {
+    return '<ol class="stick">' + rows.map(function (r, i) {
+      var lap = r.n ? Math.floor((r.n - 1) / LAP) : 0;
+      return '<li data-s="' + esc(r.id) + '"><span class="no">' + (i + 1) + '</span><span class="nm">' + esc(r.name) + '</span>' + stickers(r) + '<b class="num">' + comma(r.n) + '</b>' + (lap ? '<span class="lap">' + (lap + 1) + '번째 판</span>' : '') + '</li>';
+    }).join('') + '</ol>';
+  }
+  function rankHtml(rows) {
     var a = ranked(rows), max = Math.max(1, a[0].n), top = a[0].n > 0 && a.length > 2 ? a.slice(0, 3) : [];
     return (top.length ? '<ol class="podium">' + [1, 0, 2].map(function (i) { var r = top[i]; return '<li class="p' + (i + 1) + '" data-s="' + esc(r.id) + '"><span class="pname">' + esc(r.name) + '</span><b class="num">' + comma(r.n) + '</b><span class="pillar">' + r.rank + '</span></li>'; }).join('') + '</ol>' : '') +
       (a.length > top.length ? '<ol class="ranks">' + a.slice(top.length).map(function (r) { return '<li data-s="' + esc(r.id) + '"><i style="width:' + Math.round(r.n / max * 100) + '%"></i><span class="rk">' + r.rank + '</span><span class="nm">' + esc(r.name) + '</span><b class="num">' + comma(r.n) + '</b></li>'; }).join('') + '</ol>' : '');
   }
+  function scoreHtml(rows) {
+    if (!rows) return '<p class="tnone">점수를 불러오고 있습니다.</p>';
+    if (!rows.length) return '<p class="tnone">아직 올라온 이름이 없습니다.<br>관리자가 이름을 넣으면 여기에 나타납니다.</p>';
+    return talMode === 'rank' ? rankHtml(rows) : boardHtml(rows);
+  }
+  var ART = [['spark', 60, 2, 9, 0], ['spark2', 69, 7, 6, 1], ['cspark', 34, 5, 5, 2], ['note2', 63, 14, 6, 3], ['note', 90, 17, 8, 4], ['star', 3, 24, 9, 5], ['pstar', 28, 21, 6, 1], ['clef', 1, 62, 7, 2], ['spark', 93, 48, 8, 3], ['star', 94, 74, 7, 0], ['pstar', 2, 82, 6, 4], ['cspark', 95, 33, 5, 5], ['note', 45, 97, 7, 2]];
+  function art(list) {
+    return '<span class="art" aria-hidden="true">' + list.map(function (p, i) { return '<img alt="" src="img/talent/' + p[0] + '.webp" style="left:' + p[1] + '%;top:' + p[2] + '%;--s:' + p[3] + ';--d:' + (6 + p[4] * 1.4).toFixed(1) + 's;--w:-' + (i * 1.3).toFixed(1) + 's">'; }).join('') + '</span>';
+  }
+  function ruleIcon(n, i) { return /출석|주보/.test(n) ? 1 : /퀴즈/.test(n) ? 2 : /M\.?O\.?M|오늘의/i.test(n) ? 3 : /새친구|새 친구|전도/.test(n) ? 4 : 5; }
   function talentHtml(o, d) {
-    var t = d.talent || {}, ok = /^[\w-]{10,80}$/.test(t.pic || '');
-    return '<div class="tstage" id="tal" data-org="' + esc(o.id) + '">' + floats(10) + '<p class="tlive"><i aria-hidden="true"></i>실시간</p>' +
-      (ok ? '<img class="tpic" alt="" src="https://drive.google.com/thumbnail?id=' + t.pic + '&sz=w1200">' : '<svg class="tcoin" viewBox="0 0 40 40" aria-hidden="true">' + FLOAT.coin + '</svg>') +
-      '<h3>' + esc(t.title || '달란트 점수판') + '</h3><div id="talrows">' + scoreHtml(d.rows) + '</div></div>' +
+    var t = d.talent || {}, ok = /^[\w-]{10,80}$/.test(t.pic || ''), name = t.title || '달란트 점수판', sub = isYouth(o) ? name.replace(/청소년부|달란트|점수판/g, '').trim() : '';
+    return '<div class="tstage" id="tal" data-org="' + esc(o.id) + '">' + art(ART) + '<img class="saeft" alt="" src="img/talent/saeft.webp"><img class="chapel" alt="" src="img/talent/church.webp">' +
+      '<h3>' + (isYouth(o) ? '<img src="img/talent/title.webp" width="1200" height="274" alt="창녕중앙교회 청소년부 달란트 점수판, 달란트를 모아라!">' : esc(name)) + '</h3>' +
+      '<p class="tbar">' + (sub ? '<strong>' + esc(sub) + '</strong>' : '') + '<span class="tlive"><i aria-hidden="true"></i>실시간</span></p>' + (ok ? '<img class="tpic" alt="" src="https://drive.google.com/thumbnail?id=' + t.pic + '&sz=w1200">' : '') +
+      '<div class="tcols"><div class="tmain"><div class="tmode" role="group" aria-label="보는 방법">' + [['board', '스티커판'], ['rank', '순위']].map(function (m) { return '<button type="button" data-mode="' + m[0] + '" aria-pressed="' + (talMode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div><div id="talrows">' + scoreHtml(d.rows) + '</div></div>' +
+      ((t.rules || []).length ? '<div class="trule"><h4>달란트 획득 규칙</h4><ul>' + t.rules.map(function (r, i) { return '<li><img alt="" src="img/talent/rule' + ruleIcon(r.name, i) + '.webp"><span><strong>' + esc(r.name) + '</strong>' + (r.n ? '<em>★ ' + r.n + '달란트</em>' : '') + (r.note ? '<small>' + esc(r.note) + '</small>' : '') + '</span></li>'; }).join('') + '</ul></div>' : '') +
+      '</div><img class="jesus" alt="" src="img/talent/jesus.webp"></div>' +
       (document.fullscreenEnabled || document.webkitFullscreenEnabled ? '<button type="button" class="btn line" data-tv>점수판을 큰 화면으로 보기</button>' : '');
   }
   function still() { return window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches; }
@@ -1094,6 +1154,7 @@
       var id = e.dataset.s, p = pos[id], q = e.getBoundingClientRect(), r = rows.filter(function (x) { return x.id === id; })[0], up = r.n - (was[id] === undefined ? r.n : was[id]);
       if (p && !still() && e.animate) e.animate([{ transform: 'translate(' + (p.left - q.left) + 'px,' + (p.top - q.top) + 'px)' }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,.9,.25,1)' });
       if (!up) return;
+      e.querySelectorAll('.dots .on').forEach(function (c) { var k = +c.dataset.i - was[id]; if (k > 0) { c.classList.add('new'); c.style.animationDelay = Math.min(k, 12) * 70 + 'ms'; } });
       var tip = document.createElement('span'); tip.className = 'tip' + (up < 0 ? ' down' : ''); tip.textContent = (up > 0 ? '+' : '') + comma(up); e.appendChild(tip); e.classList.add('hit');
       setTimeout(function () { tip.remove(); e.classList.remove('hit'); }, 2600);
       var num = e.querySelector('.num'), t0 = 0, from = r.n - up;
@@ -1110,6 +1171,12 @@
     call('action=scores&org=' + encodeURIComponent(id)).then(function (a) { if (a.ok && JSON.stringify(a.rows) !== JSON.stringify(d.rows.map(function (r) { return { id: r.id, name: r.name, n: r.n }; }))) paintScores(d, a.rows); }).catch(function () {}).then(function () { asking = false; });
   }, 4000);
   app.addEventListener('click', function (e) {
+    var m = e.target.closest('[data-mode]');
+    if (m) {
+      talMode = m.dataset.mode; var org = document.getElementById('tal').dataset.org;
+      document.querySelectorAll('[data-mode]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === m)); });
+      document.getElementById('talrows').innerHTML = scoreHtml(DEPT[org] && DEPT[org].rows); return;
+    }
     if (!e.target.closest('[data-tv]')) return;
     var b = document.getElementById('tal'); (b.requestFullscreen || b.webkitRequestFullscreen).call(b);
   });
@@ -1259,7 +1326,7 @@
     loadDaily();
     if (name === 'home') flow();
     document.body.classList.toggle('home', name === 'home');
-    document.getElementById('nav').innerHTML = NAV.slice(0, 5).concat(WIDE, NAV.slice(5)).map(function (n) { return '<a href="' + n[1] + '"' + (WIDE.indexOf(n) < 0 ? '' : ' class="more"') + (n[0] === ({ wed: 'sermon', song: 'praise', post: 'community', bulletin: 'bulletins' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
+    document.getElementById('nav').innerHTML = NAV.slice(0, 5).concat(WIDE, NAV.slice(5)).map(function (n) { return '<a href="' + n[1] + '"' + (WIDE.indexOf(n) < 0 ? '' : ' class="more"') + (n[0] === ({ wed: 'sermon', song: 'praise', post: 'community', bulletin: 'bulletins', share: 'all' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
     var h = app.querySelector('h1');
     document.title = (h && name !== 'home' ? h.textContent + ' - ' : '') + set('교회이름');
     document.getElementById('denom').textContent = set('교단');
