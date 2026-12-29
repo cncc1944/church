@@ -1,9 +1,9 @@
 /* 새 파일을 먼저 받고, 인터넷이 끊겼을 때만 저장해 둔 파일을 보여 줘요. */
-self.window = self; importScripts('js/api-url.js?v=55');
-var CACHE = 'church-v55';
+self.window = self; importScripts('js/api-url.js?v=56');
+var CACHE = 'church-v56';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return c.addAll(['./', 'index.html', 'css/style.css?v=55', 'js/api-url.js?v=55', 'js/season.js?v=55', 'js/words.js?v=55', 'js/app.js?v=55', 'img/hero.jpg?v=55', 'manifest.json', 'icons/icon-192.png']);
+    return c.addAll(['./', 'index.html', 'css/style.css?v=56', 'js/api-url.js?v=56', 'js/season.js?v=56', 'js/words.js?v=56', 'js/app.js?v=56', 'img/hero.jpg?v=56', 'manifest.json', 'icons/icon-192.png']);
   }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
@@ -28,8 +28,8 @@ self.addEventListener('push', function (e) {
     return fetch(self.CHURCH_API, { method: 'POST', body: JSON.stringify({ action: 'ring', url: s ? s.endpoint : '' }) });
   }).then(function (r) { return r.json(); });
   e.waitUntil(Promise.race([get, late]).catch(function () {}).then(function (d) {
-    if (d && d.ask) return self.registration.showNotification('새 기도·심방 부탁이 왔습니다', {
-      body: '눌러서 목회자로 로그인하시면 읽을 수 있습니다.', icon: 'icons/icon-192.png?v=cross1', badge: 'icons/badge.png', tag: 'ask', renotify: true, requireInteraction: true, data: 'pastor'
+    if (d && d.ask) return self.registration.showNotification(d.secret ? '새 비밀글이 올라왔습니다' : '새 기도·심방 부탁이 왔습니다', {
+      body: '눌러서 목회자로 로그인하시면 읽을 수 있습니다.', icon: 'icons/icon-192.png?v=cross1', badge: 'icons/badge.png', tag: d.secret ? 'secret' : 'ask', renotify: true, requireInteraction: true, data: 'pastor'
     });
     var n = d && d.row;
     return self.registration.showNotification(n ? '긴급 공지: ' + n.title : '창녕중앙교회 알림', {

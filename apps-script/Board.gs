@@ -111,7 +111,8 @@ function write_(q) {
     row['글비밀번호해시'] = writerPw_(q.pw);
   }
   slow_();
-  return locked_(function () {
+  if (old) row['목회자확인'] = ''; // 고친 비밀글은 목회자가 다시 확인해요
+  var out = locked_(function () {
     row['사진파일ID'] = keep.concat(add.map(savePic_)).join(',');
     row['수정시각'] = now_();
     if (old) {
@@ -124,6 +125,8 @@ function write_(q) {
     append_('게시글', row);
     return { ok: true, id: row['글ID'] };
   });
+  if (secret_(row) && !(old && secret_(old))) ringCare_('2');
+  return out;
 }
 
 function reply_(q) {
@@ -162,7 +165,15 @@ function manage_(q, me, tab) {
 function postView_(q, me) {
   var r = manage_(q, me, '게시글'), names = {};
   read_('기관').forEach(function (o) { names[o['기관ID']] = o['기관명']; });
-  return { ok: true, row: { id: r['글ID'], title: r['제목'], body: r['본문'], name: r['작성자이름'], orgName: names[r['기관ID']] || '', at: r['작성시각'], secret: secret_(r), on: r['상태'] === '게시', pics: picIds_(r).length }, replies: replies_(r['글ID'], true) };
+  return { ok: true, row: { id: r['글ID'], title: r['제목'], body: r['본문'], name: r['작성자이름'], orgName: names[r['기관ID']] || '', at: r['작성시각'], secret: secret_(r), checked: r['목회자확인'] === '예', on: r['상태'] === '게시', pics: picIds_(r).length }, replies: replies_(r['글ID'], true) };
+}
+/** 목회자가 비밀글을 확인함·미확인으로 표시해요 */
+function careMark_(q, me) {
+  if (me.role !== CARE) fail_('care_only');
+  return locked_(function () {
+    writeCells_('게시글', manage_(q, me, '게시글')._row, { '목회자확인': q.on ? '예' : '' });
+    return { ok: true };
+  });
 }
 function postPic_(q, me) { return onePic_(manage_(q, me, '게시글'), q.n); }
 function staffReply_(q, me) {
@@ -178,6 +189,7 @@ function staffName_(me) {
 /** 완전히 지워요. 되돌릴 수 없어서 화면에서 한 번 더 물어봐요. 내용은 기록에도 남기지 않아요. */
 function remove_(q, me) {
   if (q.tab !== '게시글' && q.tab !== '댓글') fail_('bad_request');
+  if (me.role === CARE) fail_('denied');
   manage_(q, me, q.tab);
   drop_(q.tab, q.id);
   log_(me.id, '지우기', q.tab, q.id, null);

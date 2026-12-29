@@ -10,7 +10,7 @@ var LOCK_SEC = 600;       // 10분
 var MAX_FAIL = 5;
 var ROUNDS = 300;
 var MAX_FILE = 15 * 1024 * 1024;
-var ALL = '전체', ORG = '기관', CARE = '목양'; // 목양 = 전체 권한 + 기도·심방 부탁 보기
+var ALL = '전체', ORG = '기관', CARE = '목양'; // 전체 = 부탁 읽기만 빼고 모두. 목양(목회자) = 기도·심방 부탁과 비밀글만
 var KEEP_DAYS = 30;       // 마친 부탁의 이름·연락처·내용을 지우기까지
 
 /** 화면에 보일 입력 칸. 서버도 이 목록에 있는 것만 저장해요. */
@@ -72,7 +72,7 @@ var FORMS = {
     { k: '순서', type: 'num' }] },
   '기관': { id: '기관ID', prefix: 'O', state: '표시', on: '예', off: '아니오', title: '기관명', sub: ['묶음'], fields: [
     { k: '묶음', type: 'text', max: 20, req: true },
-    { k: '기관명', label: '기관 이름', type: 'text', max: 30, req: true },
+    { k: '기관명', label: '기관 이름', type: 'text', max: 30, req: true, org: true },
     { k: '소개', type: 'long', max: 500, org: true },
     { k: '웹앱주소', label: '기관 앱·누리집 주소', type: 'url', org: true, help: '기관 화면 맨 위에 큰 버튼으로 나옵니다. 없으면 비워 두세요.' },
     { k: '연결주소', label: '함께 연결할 사이트', type: 'links', max: 6, org: true, help: '밴드, 단톡방, 사진첩, 설문 같은 주소를 한 줄에 하나씩 적습니다. 이름과 주소를 | 로 나눕니다. 예: 바울회 밴드 | https://band.us/...' },
@@ -133,7 +133,7 @@ function doPost(e) {
   try {
     var q = JSON.parse(e.postData.contents);
     var open = { login: login_, join: join_, ask: ask_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_, pushOn: pushOn_, pushOff: pushOff_, ring: ringText_ };
-    var priv = { me: me_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, password: password_,
+    var priv = { me: me_, careMark: careMark_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, password: password_,
       admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_, careBell: careBell_, score: score_ };
     if (has_(open, q.action)) return json_(open[q.action](q));
     if (!has_(priv, q.action)) fail_('bad_request');
@@ -217,20 +217,22 @@ function pub_(a) {
   return { id: a['관리자ID'], name: a['이름'], role: a['권한'], org: a['기관ID'] };
 }
 
-function all_(me) { return me.role === ALL || me.role === CARE; }
+function all_(me) { return me.role === ALL; }
+function unread_(r) { return secret_(r) && r['상태'] === '게시' && !r['작성자ID'] && r['목회자확인'] !== '예'; }
 
 function me_(q, me) {
   var forms = {};
   Object.keys(FORMS).forEach(function (t) {
-    if (!all_(me) && t !== '기관' && !FORMS[t].board) return;
-    if (t === '부탁' && me.role !== CARE) return;
+    if (!may_(t, me)) return;
     var f = JSON.parse(JSON.stringify(FORMS[t]));
     if (!all_(me) && t === '기관') { f.fields = f.fields.filter(function (x) { return x.org; }); f.fixed = true; }
+    if (me.role === CARE && t === '게시글') { f.fixed = true; f.sub = ['처리', '기관이름', '작성자이름', '작성시각']; }
     forms[t] = f;
   });
   return {
     phones: all_(me) ? read_('알림').length : 0,
     push: me.role === CARE ? vapid_().pub : '',
+    secrets: me.role === CARE ? read_('게시글').filter(unread_).length : 0,
     waiting: me.role === ALL && !careOn_(SpreadsheetApp.openById(dbId_())) ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0, // 목회자가 없을 때 쌓인 수만
     ok: true, me: me, forms: forms, fresh: me.role === CARE ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0,
     worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
@@ -257,10 +259,13 @@ function password_(q, me) {
 
 /* ---------- 글 ---------- */
 
-function form_(tab, me) {
+function may_(tab, me) {
+  if (me.role === CARE) return tab === '부탁' || tab === '게시글';
+  return tab !== '부탁' && (all_(me) || tab === '기관' || !!FORMS[tab].board);
+}
+function form_(tab, me, write) {
   if (!has_(FORMS, tab)) fail_('bad_request');
-  if (!all_(me) && tab !== '기관' && !FORMS[tab].board) fail_('denied');
-  if (tab === '부탁' && me.role !== CARE) fail_('denied');
+  if (!may_(tab, me) || write && me.role === CARE && tab !== '부탁') fail_('denied');
   return FORMS[tab];
 }
 
@@ -270,7 +275,10 @@ function orgOf_(tab, r) {
   var p = tab === '댓글' && read_('게시글').filter(function (x) { return x['글ID'] === r['글ID']; })[0];
   return p ? p['기관ID'] : '';
 }
-function own_(tab, r, me) { return all_(me) || !!me.org && orgOf_(tab, r) === me.org; }
+function own_(tab, r, me) {
+  if (me.role === CARE) return tab === '부탁' || tab === '게시글' && secret_(r) && r['상태'] === '게시';
+  return all_(me) || !!me.org && orgOf_(tab, r) === me.org;
+}
 
 function list_(q, me) {
   var f = form_(q.tab, me);
@@ -282,10 +290,10 @@ function list_(q, me) {
     var names = {}, posts = {};
     read_('기관').forEach(function (r) { names[r['기관ID']] = r['기관명']; });
     if (q.tab === '댓글') read_('게시글').forEach(function (r) { posts[r['글ID']] = r['기관ID']; });
-    rows.forEach(function (r) { r._o = q.tab === '댓글' ? posts[r['글ID']] : r['기관ID']; r['기관이름'] = names[r._o] || ''; r['종류'] = r['비밀글'] === '예' ? '비밀글' : ''; });
-    rows = rows.filter(function (r) { return all_(me) || me.org && r._o === me.org; });
-  } else rows = rows.filter(function (r) { return all_(me) || r[f.id] === me.org; });
-  var keep = [f.id, f.state, f.title].concat(f.sub, f.fields.map(function (x) { return x.k; }), f.board ? ['작성자ID'] : []).filter(Boolean);
+    rows.forEach(function (r) { r._o = q.tab === '댓글' ? posts[r['글ID']] : r['기관ID']; r['기관이름'] = names[r._o] || ''; r['종류'] = r['비밀글'] === '예' ? '비밀글' : ''; r['처리'] = r['목회자확인'] === '예' ? '확인함' : '미확인'; });
+    rows = rows.filter(function (r) { return me.role === CARE ? own_(q.tab, r, me) : all_(me) || me.org && r._o === me.org; });
+  } else rows = rows.filter(function (r) { return all_(me) || me.role === CARE || r[f.id] === me.org; });
+  var keep = [f.id, f.state, f.title].concat(f.sub, f.fields.map(function (x) { return x.k; }), f.board ? ['작성자ID'] : [], me.role === CARE ? ['처리'] : []).filter(Boolean);
   rows = rows.map(function (r) { var o = {}; keep.forEach(function (k) { o[k] = r[k]; }); return o; });
   if (f.newest) {
     var by = f.newest;
@@ -297,12 +305,12 @@ function list_(q, me) {
 }
 
 function save_(q, me) {
-  var f = form_(q.tab, me);
+  var f = form_(q.tab, me, true);
   var input = q.row || {};
   var row = {};
   if (f.noEdit) fail_('denied');
   f.fields.forEach(function (x) {
-    if (!all_(me) && !x.org && !f.board || x.type === 'show') return;
+    if (!all_(me) && me.role !== CARE && !x.org && !f.board || x.type === 'show') return;
     row[x.k] = clean_(x, input[x.k], q.tab, q.id);
   });
   if (row['게시종료일'] && row['게시종료일'] < row['게시시작일']) fail_('bad_period');
@@ -348,7 +356,7 @@ function save_(q, me) {
 
 /** 지우지 않고 숨겨요. 언제든 다시 보이게 할 수 있어요. */
 function state_(q, me) {
-  var f = form_(q.tab, me);
+  var f = form_(q.tab, me, true);
   if (!all_(me) && !f.board) fail_('denied');
   if (!f.state) fail_('bad_request');
   return locked_(function () {
@@ -545,15 +553,10 @@ function invite_(q, me) {
   if (q.reset) {
     var who = adminRows_().filter(function (r) { return r['관리자ID'] === q.reset; })[0];
     if (!who) fail_('not_found');
-    if (who['권한'] === CARE && me.role !== CARE) fail_('care_only');
     inv = { reset: q.reset };
   } else {
     if ([ALL, ORG, CARE].indexOf(q.role) < 0) fail_('bad_request');
-    if (q.role === CARE) {
-      // 첫 목회자은 전체 관리자가 초대하고, 그 뒤에는 목회자만 초대할 수 있어요.
-      if (me.role !== CARE && adminRows_().some(function (r) { return r['권한'] === CARE; })) fail_('care_only');
-      choices_(sheet_('관리자'), TABS['관리자']);
-    }
+    if (q.role === CARE) choices_(sheet_('관리자'), TABS['관리자']);
     if (q.role === ORG && !read_('기관').some(function (r) { return r['기관ID'] && r['기관ID'] === q.org; })) fail_('need', '기관');
     inv = { role: q.role, org: q.role === ORG ? q.org : '' };
   }
@@ -568,7 +571,6 @@ function adminState_(q, me) {
   return locked_(function () {
     var a = adminRows_().filter(function (r) { return r['관리자ID'] === q.id; })[0];
     if (!a) fail_('not_found');
-    if (a['권한'] === CARE && me.role !== CARE) fail_('care_only');
     CacheService.getScriptCache().remove(CACHE_KEY);
     writeCells_('관리자', a._row, { '사용여부': q.on ? '예' : '아니오' });
     log_(me.id, q.on ? '관리자 사용' : '관리자 중지', '관리자', q.id, '');

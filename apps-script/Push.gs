@@ -127,10 +127,10 @@ function careRows_() {
   return read_('알림').filter(function (r) { return r['목회자ID'] && on[r['목회자ID']]; });
 }
 /** 부탁이 들어오면 불러요. 알림이 실패해도 부탁은 그대로 남아요. */
-function ringCare_() {
+function ringCare_(kind) { // '1' 기도·심방 부탁, '2' 비밀글
   try {
     var urls = careRows_().map(function (r) { return r['주소']; }), cache = CacheService.getScriptCache();
-    urls.forEach(function (u) { cache.put('ASK_' + sha_(u), '1', 21600); });
+    urls.forEach(function (u) { cache.put('ASK_' + sha_(u), kind || '1', 21600); });
     push_(urls);
   } catch (e) { console.error(e && e.stack || e); }
 }
@@ -138,7 +138,8 @@ function ringCare_() {
 function ringText_(q) {
   var url = String(q.url || ''), cache = CacheService.getScriptCache(), k = 'ASK_' + sha_(url), out = urgent_();
   if (url && careRows_().some(function (r) { return r['주소'] === url; }) && (cache.get(k) || !out.row)) {
-    cache.remove(k);
+    var kind = cache.get(k); cache.remove(k);
+    if (kind === '2') return { ok: true, ask: true, secret: true };
     if (read_('부탁').some(function (r) { return r['처리'] === '새 부탁'; })) return { ok: true, ask: true };
   }
   return out;
