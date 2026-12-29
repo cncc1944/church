@@ -46,14 +46,18 @@
     S.me = d.me; S.forms = d.forms; S.worship = d.worship; S.orgs = d.orgs; S.videos = d.videos; S.fresh = d.fresh || 0; S.secrets = d.secrets || 0; S.phones = d.phones || 0; S.push = d.push || ''; S.waiting = d.waiting || 0;
   }
   function out() { S.token = ''; S.me = null; rows = {}; dirty = false; put('church_admin', ''); }
-  function go(h) { dirty = false; if (location.hash === h) render(); else location.hash = h; }
+  /* 현황판 안에 띄운 달란트 관리(?in=기관ID). 달란트 말고는 열지 않고, 뒤로 가기 기록도 남기지 않아요 */
+  var IN = (/^\?in=([\w-]+)/.exec(location.search) || [])[1] || '';
+  if (IN) document.documentElement.classList.add('inbox');
+  function go(h) { dirty = false; if (IN && h === '#/') h = '#/score/' + IN + '/give'; if (location.hash === h) render(); else if (IN) location.replace(h); else location.hash = h; }
+  if (IN) app.addEventListener('click', function (e) { var a = e.target.closest('a[href^="#/"]'); if (a) { e.preventDefault(); go(a.getAttribute('href')); } });
 
   function page(title, html, back) {
     var f = flash; flash = '';
     return '<div class="wrap page"><h1>' + esc(title) + '</h1>' + (f ? '<p class="done" role="status">' + esc(f) + '</p>' : '') +
-      '<div id="err" role="alert"></div>' + html + (back ? '<a class="btn line" href="' + back[0] + '">' + esc(back[1]) + '</a>' : '') + '</div>';
+      '<div id="err" role="alert"></div>' + html + (back && !(IN && S.me) ? '<a class="btn line" href="' + back[0] + '">' + esc(back[1]) + '</a>' : '') + (IN && S.me ? '<button type="button" class="btn line" id="swap">로그아웃 (' + esc(S.me.name) + ')</button>' : '') + '</div>';
   }
-  function show(title, html, back) { app.innerHTML = page(title, html, back); document.title = title + ' - 창녕중앙교회 관리자'; }
+  function show(title, html, back) { app.innerHTML = page(title, html, back); if ($('#swap')) $('#swap').onclick = bye; document.title = title + ' - 창녕중앙교회 관리자'; }
   function err(e) { var b = $('#err'); if (b) { b.innerHTML = '<p class="error">' + esc(say(e)) + '</p>'; b.scrollIntoView({ block: 'center' }); } }
   function busy(form, on, text) {
     form.querySelectorAll('button').forEach(function (b) { b.disabled = on; });
@@ -67,6 +71,10 @@
 
   /* ---------- 로그인 ---------- */
   function login() {
+    if (IN) {
+      show('기관관리자로 로그인해 주세요', '<p>달란트는 이 기관의 관리자와 전체관리자, 목회자가 관리합니다.</p><form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') + input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form><a class="btn line" href="#/join">초대 코드로 시작하기</a>');
+      return submit(function (v) { return api('login', { id: v.id, pw: v.pw }).then(function (d) { enter(d); go('#/'); }); });
+    }
     var at = location.hash === '#/pastor' ? 'pastor' : location.hash === '#/org' ? 'org' : '';
     show({ pastor: '목회자 로그인', org: '기관관리자 로그인', '': '전체관리자 로그인' }[at], '<nav class="doors" aria-label="로그인 고르기">' + [['', '전체관리자'], ['org', '기관관리자'], ['pastor', '목회자']].map(function (d) { return '<a class="btn ' + (d[0] === at ? '' : 'line') + '" href="#/' + d[0] + '"' + (d[0] === at ? ' aria-current="page"' : '') + '>' + d[1] + '</a>'; }).join('') + '</nav>' +
       '<p>' + { pastor: '기도·심방 부탁과 비밀글을 읽고, 교회 소식과 일정, 게시판을 관리하실 수 있습니다.', org: '맡은 기관의 공지, 온라인 주보, 게시판과 달란트 점수판을 관리합니다.', '': '교회 앱의 모든 내용과 관리자를 관리합니다.' }[at] + '</p>' + '<form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') +
@@ -169,6 +177,7 @@
   /* 달란트: 주기, 부여 일지, 집계, 명단. 준 것은 모두 서버의 '달란트기록'에 남아요 */
   function score(org, tab) {
     var my = ++seq, o = S.orgs.filter(function (x) { return x.id === org; })[0];
+    if (!o && IN) return show('달란트 관리', '<p class="card">' + esc(S.me.name) + '님은 이 기관의 달란트를 관리할 수 없습니다. 이 기관의 관리자 아이디로 다시 로그인해 주세요.</p>');
     if (!o) return go('#/');
     var TABS = [['give', '달란트 주기'], ['log', '부여 일지'], ['sum', '집계'], ['names', '명단']], D = null, busyNow = false, tool = '';
     tab = TABS.some(function (t) { return t[0] === tab; }) ? tab : 'give';
@@ -583,6 +592,8 @@
       show('관리자', '<p class="empty">확인하고 있습니다.</p>');
       return api('me').then(function (d) { enter(d); render(); }).catch(function (e) { if (!S.token) login(); err(e); });
     }
+    if (IN && p[0] !== 'score') return score(IN);
+    if (IN && p[1] !== IN) return score(IN, p[2]);
     if (p[0] === 'more') return home(true);
     if (p[0] === 'secret' && S.me.role === '목양') return list('게시글', true);
     if (p[0] === 'list') return list(p[1]);
