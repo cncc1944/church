@@ -412,7 +412,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=87" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div id="livetop">' + (L.live ? liveBar() : '') + '</div><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=88" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div id="livetop">' + (L.live ? liveBar() : '') + '</div><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu([MENU[0], MENU[2], MENU[3], MENU[5], MENU[4], NOTE]) + '</div><div class="cols"><div class="col">' +
@@ -935,6 +935,17 @@
     return Object.keys(c).map(function (id) { return c[id]; }).filter(function (x) { return x.service && x.songs.length && !/테스트|시험/.test(x.title); })
       .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.up - a.up; });
   }
+  /** 그 콘티의 예배가 끝나는 때(분). 예배 시간을 알면 두 시간 반 뒤, 모르면 그날 밤까지로 봐요. 송구영신예배처럼 자정을 넘겨도 맞아요 */
+  function contiEnd(c) {
+    var k = Math.round(Date.parse(c.date + 'T00:00:00Z') / 864e5); if (isNaN(k)) return 0;
+    var n = c.service.replace(/\s/g, ''), w = dayPlan(gap(c.date)).list.filter(function (x) { var t = x.title.replace(/\s/g, ''); return x.at !== null && n && (t.indexOf(n) >= 0 || n.indexOf(t) >= 0); })[0];
+    return k * 1440 + (w ? w.at + 150 : 1440);
+  }
+  /** 이번 찬양: 아직 끝나지 않은 예배 가운데 가장 가까운 것. 앞으로의 콘티가 없으면 가장 최근 것 */
+  function contiNear(list) {
+    var now = korea().getTime() / 6e4;
+    return list.map(function (c) { return { c: c, end: contiEnd(c) }; }).filter(function (x) { return x.end > now; }).sort(function (a, b) { return a.end - b.end || b.c.up - a.c.up; }).map(function (x) { return x.c; });
+  }
   function loadConti() {
     if (K.busy || Date.now() - K.at < 60000) return;
     K.busy = true; K.fail = false;
@@ -952,7 +963,8 @@
   /** 지금 인도자가 실시간으로 넘기고 있는 콘티가 있는지 */
   function peek() {
     if (!document.getElementById('conti') || document.hidden) return;
-    Promise.all(contiList().slice(0, 3).map(function (c) {
+    var all = contiList(), near = contiNear(all).slice(0, 3), look = near.concat(all.filter(function (c) { return near.indexOf(c) < 0 && gap(c.date) <= 0; }).slice(0, 1));
+    Promise.all(look.map(function (c) {
       return conti({ action: 'liveGet', c: c.id }).then(function (r) { var l = r.live; return l && !l.end && r.now - (l.ts || 0) < 600000 ? { id: c.id, lead: l.lead } : null; }).catch(function () { return null; });
     })).then(function (all) {
       var on = all.filter(Boolean)[0] || { id: '', lead: '' };
@@ -965,18 +977,19 @@
     if (!K.timer) K.timer = setInterval(peek, 20000);
     var list = contiList();
     if (!list.length) return '<p class="empty">' + (K.fail ? '콘티를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' : K.at ? '아직 올라온 콘티가 없습니다.' : '콘티를 불러오고 있습니다.') + '</p>';
-    var top = list.filter(function (c) { return c.id === K.live; })[0] || list[0], on = top.id === K.live;
-    return '<section><h2>' + (on ? '지금 예배 찬양' : '이번 찬양') + '</h2><article class="card conti">' + (on ? '<p class="onair">지금 ' + esc(K.lead || '인도자') + '님이 함께 보기를 진행하고 있습니다</p>' : '') +
+    var next = contiNear(list)[0], top = list.filter(function (c) { return c.id === K.live; })[0] || next || list[0], name = next ? '이번 찬양' : '최근 찬양', on = top.id === K.live, some = K.all ? list : list.slice(0, 10);
+    return '<section><h2>' + (on ? '지금 예배 찬양' : name) + '</h2><article class="card conti">' + (on ? '<p class="onair">지금 ' + esc(K.lead || '인도자') + '님이 함께 보기를 진행하고 있습니다</p>' : '') +
       '<h3>' + esc(top.title) + '</h3><p class="meta">' + esc([day(top.date, true), top.service].filter(Boolean).join(', ')) + '</p><ol class="songs">' + songs(top).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
       '<button type="button" class="btn' + (on ? ' line' : '') + '" data-conti="' + esc(top.id) + '" data-mode="present">악보 보기</button>' +
       '<button type="button" class="btn' + (on ? ' live' : ' line') + '" data-conti="' + esc(top.id) + '" data-mode="live"><i class="rec" aria-hidden="true"></i>실시간 예배악보 함께 보기</button>' +
       '<p class="meta">함께 보기를 누르면 인도자가 넘기는 대로 악보가 저절로 넘어갑니다.</p></article></section>' +
-      (list.length > 1 ? '<section><h2>지난 콘티</h2><ul class="list">' + list.filter(function (c) { return c !== top; }).map(function (c) {
-        var d = c.date.split('-');
-        return '<li><button type="button" class="row dated" data-conti="' + esc(c.id) + '" data-mode="present"><span class="date"><b>' + (+d[2] || '') + '</b><span>' + (d[1] ? d[0].slice(2) + '년 ' + +d[1] + '월' : '') + '</span></span><span class="txt"><strong>' + esc(c.title) + '</strong><small>' + esc(songs(c).join(', ')) + '</small></span></button></li>';
-      }).join('') + '</ul></section>' : '');
+      '<section><h2>콘티 리스트</h2><ul class="list">' + some.map(function (c) {
+        var d = c.date.split('-'), t = c === top ? (on ? '지금 예배' : name) : gap(c.date) > 0 ? '예정' : '';
+        return '<li><button type="button" class="row dated" data-conti="' + esc(c.id) + '" data-mode="present"><span class="date"><b>' + (+d[2] || '') + '</b><span>' + (d[1] ? d[0].slice(2) + '년 ' + +d[1] + '월' : '') + '</span></span><span class="txt">' + (t ? '<span class="tag">' + t + '</span>' : '') + '<strong>' + esc(c.title) + '</strong><small>' + esc(songs(c).join(', ')) + '</small></span></button></li>';
+      }).join('') + '</ul>' + (some.length < list.length ? '<button type="button" class="btn line" data-contiall>지난 콘티 더 보기 (' + (list.length - some.length) + '개)</button>' : '') + '</section>';
   }
   app.addEventListener('click', function (e) {
+    if (e.target.closest('[data-contiall]')) { K.all = true; return paintConti(); }
     var b = e.target.closest('[data-conti]');
     if (!b || b.disabled) return;
     var label = b.innerHTML;
