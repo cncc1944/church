@@ -12,8 +12,8 @@ function ocr_(blob) {
 }
 /** 잠깐 쓰는 시험: 이미 앱에 올라간 주보 그림만 읽어요. 확인하고 지웁니다. */
 function ocrDemo_(q) {
-  var n = Number(q.n); if ([1, 2, 4, 5].indexOf(n) < 0) return { ok: false };
-  var c = CacheService.getScriptCache(), k = 'OCRD_' + n, h = c.get(k);
-  if (!h) { try { h = ocr_(UrlFetchApp.fetch('https://cncc1944.github.io/church/img/dept/youth-20261227-p' + n + '.jpg').getBlob()); } catch (e) { h = 'ERR ' + e.message; } h = h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/ (style|class)="[^"]*"/g, '').replace(/src="data:[^"]*"/g, '').slice(0, 60000); try { c.put(k, h, 3600); } catch (e) {} }
+  var n = Number(q.n); if ([1, 2, 3, 4].indexOf(n) < 0) return { ok: false };
+  var c = CacheService.getScriptCache(), k = 'OCRE_' + n, h = c.get(k);
+  if (!h) { try { h = ocr_(UrlFetchApp.fetch('https://cncc1944.github.io/church/img/dept/tmp-' + n + '.jpg').getBlob()); } catch (e) { h = 'ERR ' + e.message; } h = h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/ (style|class)="[^"]*"/g, '').replace(/src="data:[^"]*"/g, '').slice(0, 60000); try { c.put(k, h, 3600); } catch (e) {} }
   return { ok: true, h: h };
 }
