@@ -243,7 +243,7 @@ function me_(q, me) {
     ok: true, me: { id: me.id, name: me.name, title: staffName_(me), role: me.role, org: me.org }, forms: forms, fresh: me.role === CARE ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0,
     worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
     videos: all_(me) ? read_('영상').slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
-    orgs: read_('기관').filter(function (r) { return r['기관ID'] && (all_(me) || r['기관ID'] === me.org); }).map(function (r) { return { id: r['기관ID'], name: r['기관명'], score: r['점수판'] === '사용', rules: rules_(r['점수규칙']), note: !!noted[r['기관ID']] }; })
+    orgs: read_('기관').filter(function (r) { return r['기관ID'] && (all_(me) || r['기관ID'] === me.org); }).map(function (r) { return { id: r['기관ID'], name: r['기관명'], group: r['묶음'], score: r['점수판'] === '사용', rules: rules_(r['점수규칙']), note: !!noted[r['기관ID']] }; })
   };
 }
 
