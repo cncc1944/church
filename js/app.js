@@ -73,6 +73,8 @@
     ['#/community', '기관별 커뮤니티', '<circle cx="15" cy="13" r="7"/><path d="M3 36C3 27 8 24 15 24S27 27 27 36M27 7A6.500 6.500 0 0 1 27 19M32 25C37 27 39 30 39 36"/>']
   ];
 
+  // 첫 화면에서는 넓은 띠로, 전체 메뉴에서는 예배 다시보기 위에 보여요
+  var LIVE = ['#/live', '실시간 예배 보기', '<circle cx="21" cy="21" r="5" fill="currentColor"/><path d="M12.500 12.500A12 12 0 0 0 12.500 29.500M29.500 12.500A12 12 0 0 1 29.500 29.500M7 7A20 20 0 0 0 7 35M35 7A20 20 0 0 1 35 35"/>'];
   var MORE = [
     ['#/word', '오늘의 말씀', '<path d="M21 4V11M9 9 13 14M33 9 29 14M4 27H38M10 27A11 11 0 0 1 32 27M12 34H30"/>'],
     ['#/calendar', '교회력', '<rect x="4" y="8" width="34" height="30" rx="4"/><path d="M4 17H38M13 4V11M29 4V11"/>'],
@@ -396,7 +398,7 @@
     return '<div class="place">' + icon(PIN) + '<p><strong>' + esc(addr()) + '</strong><small>우편번호 ' + esc(set('우편번호')) + '</small></p></div>' + out(mapUrl(), '네이버 지도에서 보기');
   }
   var cur = 'home', SUB = {
-    intro: '', wed: '수요예배 강해 자료', video: '지난 예배를 다시 드릴 수 있습니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
+    intro: '', wed: '수요예배 강해 자료', video: '지난 예배를 다시 드릴 수 있습니다', live: '어디서나 함께 예배드립니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
     community: '어느 집이든 편하게 들어오세요', help: '함께 기도하며 섬깁니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', bulletins: '날짜를 누르면 그 주의 주보가 열립니다', ask: '함께 기도하겠습니다', welcome: '사영리, 예배 시간 안내, 오시는 길', all: '', note: '말씀을 읽고 빈칸을 채우고 생각을 적어 보세요', share: '주변 분들께 교회 앱을 알려 주세요'
   };
   function page(title, html, sub) {
@@ -410,10 +412,10 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=81" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=82" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div id="livetop">' + (L.live ? liveBar() : '') + '</div><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
-        menu(MENU) + '</div><div class="cols"><div class="col">' +
+        '<div id="livelow"' + (L.live ? ' hidden' : '') + '>' + liveBar() + '</div>' + menu(MENU) + '</div><div class="cols"><div class="col">' +
         '<section><h2>교회 소식</h2>' + newsList(news.slice(0, 3)) + '<a class="btn line" href="#/news">소식 모두 보기</a></section>' +
         (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') +
         '<div class="stack">' + (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(PAPER) + '</a>' : '') + album() + '</div></div><div class="col side-b">' +
@@ -431,7 +433,7 @@
       }), '이전 말씀', '다음 말씀') + '<button type="button" class="btn" data-share="now">이 말씀 보내기</button>' +
         '<p class="meta">본문은 성경전서 개역한글판(대한성서공회)입니다. 매일의 구절은 Midvash와 OurManna의 공개 자료를 따릅니다.</p>', day(today, true));
     },
-    all: function () { return page('전체 메뉴', menu(MENU.concat([MORE[0], NOTE], MORE.slice(1)), 'rows') + '<div class="stack"><a class="paper" href="#/bulletins"><span><strong>주보 보기</strong><small>지난 주보도 날짜별로 봅니다</small></span>' + icon(PAPER) + '</a>' + album() + '</div>' + bellHtml() + '<section><h2>교회 앱 알리기</h2><a class="btn" href="#/share">앱 공유하기</a></section>', set('비전')); },
+    all: function () { return page('전체 메뉴', menu([MENU[0], LIVE].concat(MENU.slice(1), [MORE[0], NOTE], MORE.slice(1)), 'rows') + '<div class="stack"><a class="paper" href="#/bulletins"><span><strong>주보 보기</strong><small>지난 주보도 날짜별로 봅니다</small></span>' + icon(PAPER) + '</a>' + album() + '</div>' + bellHtml() + '<section><h2>교회 앱 알리기</h2><a class="btn" href="#/share">앱 공유하기</a></section>', set('비전')); },
     share: function () { return shareView(); },
     /* 교회 전체 묵상 노트. 적고 제출하는 방법은 청소년부 묵상 노트와 같아요 */
     note: function (id) {
@@ -510,12 +512,13 @@
         '<section><h2>오시는 길</h2>' + place() +
         '<div class="two"><a class="btn line" href="' + esc(tel(set('전화_사무실'))) + '">' + icon(PHONE) + '사무실</a><a class="btn line" href="' + esc(tel(set('전화_목양실'))) + '">' + icon(PHONE) + '목양실</a></div></section>');
     },
+    live: function () { return liveView(); },
     video: function (id) {
       if (id) return videoOne(id);
       var tube = web(set('유튜브')) ? out(set('유튜브'), '유튜브 채널 보기', 'line') : '';
-      if (!V.cats) { if (!V.fail) loadVideos(0); return page('예배 다시보기', '<p class="empty">' + (V.fail ? '영상 목록을 불러오지 못했습니다. 유튜브 채널에서 보실 수 있습니다.' : '영상을 불러오고 있습니다.') + '</p>' + tube); }
+      if (!V.cats) { if (!V.fail) loadVideos(0); return page('예배 다시보기', liveBar() + '<p class="empty">' + (V.fail ? '영상 목록을 불러오지 못했습니다. 유튜브 채널에서 보실 수 있습니다.' : '영상을 불러오고 있습니다.') + '</p>' + tube); }
       var tabs = [{ id: 'all', name: '모든 예배' }].concat(V.cats, V.etc ? [{ id: 'etc', name: '행사·기타' }] : []);
-      return page('예배 다시보기', '<div class="tabs" role="group" aria-label="예배 고르기">' + tabs.map(function (t) {
+      return page('예배 다시보기', liveBar() + '<div class="tabs" role="group" aria-label="예배 고르기">' + tabs.map(function (t) {
         return '<button type="button" class="btn line" data-w="' + esc(t.id) + '" aria-label="' + esc(t.name) + '" aria-pressed="' + (V.w === t.id) + '">' + esc(t.id === 'all' ? '모두' : t.name.replace(/(.)예배$/, '$1')) + '</button>';
       }).join('') + '</div>' + (V.rows.length ? '<ul class="videos">' + V.rows.map(videoCard).join('') + '</ul>' : '<p class="empty">' + (V.busy ? '영상을 불러오고 있습니다.' : '아직 영상이 없습니다.') + '</p>') +
         (V.more ? '<button type="button" class="btn" id="more"' + (V.busy ? ' disabled' : '') + '>' + (V.busy ? '불러오고 있습니다' : '지난 영상 더 보기') + '</button>' : '') + tube);
@@ -611,10 +614,10 @@
   /* ---------- 예배 영상 ---------- */
   var V = { w: 'all', cats: null, etc: false, rows: [], more: false, busy: false, fail: false, n: 0 }, films = {};
   function vid(id) { return /^[\w-]{11}$/.test(id || '') ? id : ''; }
-  function player(id, title) {
+  function player(id, title, play) {
     // 전체 화면을 우리 앱이 맡아야 좌우 여백이 같아져요. 그 기능이 없는 아이폰에서는 유튜브 버튼을 그대로 써요
     var own = document.fullscreenEnabled || document.webkitFullscreenEnabled;
-    return vid(id) ? '<div class="player' + (own ? ' own' : '') + '"><div class="screen"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1' + (own ? '&fs=0' : '') + '" title="' + esc(title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+    return vid(id) ? '<div class="player' + (own ? ' own' : '') + '"><div class="screen"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1' + (play ? '&autoplay=1' : '') + (own ? '&fs=0' : '') + '" title="' + esc(title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
       (own ? '<button type="button" class="fs" data-fs>' + icon('<path d="M4 14V6H12M30 6H38V14M38 28V36H30M12 36H4V28"/>') + '<span>전체 화면</span></button>' : '') + '</div>' : '';
   }
   /* 전체 화면: 휴대폰을 돌리지 않아도 가로로, 좌우 여백이 똑같게 보여 줘요. */
@@ -705,6 +708,62 @@
     }).catch(function () { if (my === V.n && !V.rows.length) { V.cats = null; V.fail = true; } })
       .then(function () { if (my !== V.n) return; V.busy = false; if (here(/^#\/video\/?$/)) render(); V.fail = false; });
   }
+  /* ---------- 실시간 예배 ----------
+     방송이 시작되면 띠가 빨갛게 바뀌고, 이 화면을 열어 두었으면 저절로 재생돼요 */
+  var L = { live: null, next: null, at: 0, known: false, busy: false, seen: null, over: false };
+  function liveBar() {
+    var v = L.live;
+    return '<a class="livebar' + (v ? ' on' : '') + '" href="#/live" data-livebar>' + icon(LIVE[2]) + '<span><strong>' + (v ? '지금 방송 중' : '실시간 예배 보기') + '</strong><small>' + esc(v ? v.title : liveWhen() || '방송이 시작되면 바로 볼 수 있습니다') + '</small></span>' + (v ? '<b>보기</b>' : '') + '</a>';
+  }
+  function liveWhen() {
+    var n = L.next, w;
+    if (n) { var d = n.at.slice(0, 10), h = +n.at.slice(11, 13); return '방송 예정: ' + when(gap(d), d) + ' ' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + n.at.slice(14); }
+    w = nextWorship(false);
+    return w ? (w.live ? '예배 시간입니다. 방송을 기다리고 있습니다' : '다음 예배: ' + when(w.n, w.date) + ' ' + w.x.time) : '';
+  }
+  function liveView() {
+    var v = L.live, tube = web(set('유튜브')) ? out(set('유튜브').replace(/\/$/, '') + '/streams', '유튜브 채널에서 보기', 'line') : '', again = '<a class="btn line" href="#/video">지난 예배 다시보기</a>';
+    if (v) L.seen = v.id;
+    if (v) return page('실시간 예배', '<p class="onair"><b>방송 중</b><strong>' + esc(v.title) + '</strong></p>' +
+      (v.embed ? player(v.id, v.title, true) + '<p class="meta">소리가 나지 않거나 멈춰 있으면 화면 가운데를 한 번 눌러 주세요.</p>' : '<p class="card">이 방송은 유튜브에서만 볼 수 있습니다.</p>') +
+      '<div id="liveend" role="status"></div>' + out('https://www.youtube.com/watch?v=' + v.id, '유튜브에서 보기', v.embed ? 'line' : '') + again);
+    return page('실시간 예배', '<div class="card livewait"><span aria-hidden="true">' + icon(LIVE[2]) + '</span><h2>' + (L.known ? '지금은 방송이 없습니다' : L.at ? '방송을 확인하지 못했습니다' : '방송을 찾고 있습니다') + '</h2><p>' + esc(liveWhen()) + '</p><p class="meta">이 화면을 열어 두시면 방송이 시작될 때 저절로 나옵니다.</p><button type="button" class="btn" id="liveask">방송 다시 확인하기</button></div>' +
+      (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') + again + tube);
+  }
+  function askLive() {
+    if (L.busy || !window.CHURCH_API) return Promise.resolve();
+    L.busy = true;
+    return call('action=live').then(function (d) {
+      if (!d.ok || d.unknown) throw new Error('live');
+      L.known = true; L.live = d.live && vid(d.live.id) ? d.live : null; L.next = d.next;
+    }).catch(function () { /* 잠깐 끊긴 것이면 보던 방송을 그대로 둬요 */ }).then(function () { L.busy = false; L.at = Date.now(); paintLive(); });
+  }
+  function paintLive() {
+    var top = document.getElementById('livetop'); // 첫 화면에서는 방송 중일 때 맨 위로 올라와요
+    if (top) { top.innerHTML = L.live ? liveBar() : ''; document.getElementById('livelow').hidden = !!L.live; }
+    document.querySelectorAll('[data-livebar]').forEach(function (b) { b.outerHTML = liveBar(); });
+    navLive();
+    if (!here(/^#\/live/)) return;
+    var on = app.querySelector('.player'), end = document.getElementById('liveend');
+    if (!on || L.live && L.live.id !== L.seen) return render();
+    if (end) end.innerHTML = L.live ? '' : '<p class="card">방송이 끝났습니다. 잠시 뒤 예배 다시보기에 올라옵니다.</p>'; // 보던 화면은 끊지 않아요
+  }
+  /** 방송 중에는 아래 '예배' 단추가 바로 방송으로 가요 */
+  function navLive() {
+    var a = document.querySelector('#nav a[data-n="video"]'); if (!a) return;
+    a.classList.toggle('air', !!L.live); a.setAttribute('href', L.live ? '#/live' : '#/video'); a.querySelector('span').textContent = L.live ? '방송 중' : '예배';
+  }
+  setInterval(function () {
+    if (document.hidden) return;
+    var w = nextWorship(false), soon = w && !w.n && w.x.at !== null && w.x.at - (korea().getUTCHours() * 60 + korea().getUTCMinutes()) < 25;
+    if (Date.now() - L.at > (here(/^#\/live/) ? 40e3 : L.live || soon ? 60e3 : 300e3)) askLive();
+  }, 10e3);
+  setTimeout(askLive, 600);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - L.at > 30e3) askLive(); });
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('#liveask'); if (!b) return;
+    b.disabled = true; b.textContent = '확인하고 있습니다'; askLive();
+  });
   function videoOne(id) {
     var back = '<a class="btn line" href="#/video">다른 영상 보기</a>';
     if (!vid(id)) return page('예배 다시보기', '<p class="empty">없는 영상입니다.</p>' + back);
@@ -1525,7 +1584,8 @@
     loadDaily();
     if (name === 'home') flow();
     document.body.classList.toggle('home', name === 'home');
-    document.getElementById('nav').innerHTML = NAV.slice(0, 5).concat(WIDE, NAV.slice(5)).map(function (n) { return '<a href="' + n[1] + '"' + (WIDE.indexOf(n) < 0 ? '' : ' class="more"') + (n[0] === ({ wed: 'sermon', song: 'praise', post: 'community', bulletin: 'bulletins', share: 'all', note: 'all' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join('');
+    document.getElementById('nav').innerHTML = NAV.slice(0, 5).concat(WIDE, NAV.slice(5)).map(function (n) { return '<a data-n="' + n[0] + '" href="' + n[1] + '"' + (WIDE.indexOf(n) < 0 ? '' : ' class="more"') + (n[0] === ({ live: 'video', wed: 'sermon', song: 'praise', post: 'community', bulletin: 'bulletins', share: 'all', note: 'all' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join(''); navLive();
+    if (moved && name === 'live' && Date.now() - L.at > 15e3) askLive();
     var h = app.querySelector('h1');
     var at = (/^#\/community\/([^/]+)/.exec(location.hash) || [])[1], sc = (data.orgs || []).filter(function (o) { return o.id === at && isSchool(o); })[0], fl = document.querySelectorAll('.foot .admin-link');
     var inOrg = !!at || name === 'post'; // 일반 화면 두 가지, 기관 화면 세 가지, 유치부·어린이부·청소년부는 부르는 이름이 달라요
@@ -1585,7 +1645,7 @@
         if (!again) call('action=sync').then(function (s) { if (s.ok && s.changed) { if (!here(/^#\/video/)) V.cats = null; refresh(true); } }).catch(function () {});
       })
       .catch(function () { state = 'offline'; })
-      .then(function () { clearTimeout(timer); if (done) done(state === 'ok'); keepBell(); if (!here(/^#\/((video|sermon|wed|song)\/.|word)/) && !(askDirty && here(/^#\/ask/)) && !((boardDirty || typing()) && here(/^#\/(community|post|note)/))) render(); });
+      .then(function () { clearTimeout(timer); if (done) done(state === 'ok'); keepBell(); if (!here(/^#\/((video|sermon|wed|song)\/.|word)/) && !(here(/^#\/live/) && app.querySelector('.player')) && !(askDirty && here(/^#\/ask/)) && !((boardDirty || typing()) && here(/^#\/(community|post|note)/))) render(); });
   }
   var lastHash = location.hash;
   window.addEventListener('hashchange', function () {

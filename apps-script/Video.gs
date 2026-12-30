@@ -47,6 +47,50 @@ function cleanTitle_(t) {
   return t.replace(/^\s*\d{4}\s*\.\s*\d{1,2}\s*\.\s*\d{1,2}\s*\.?\s*/, '') || t;
 }
 
+/**
+ * 지금 하고 있는 방송. 앱이 자주 물어도 유튜브에는 낮 45초, 밤 3분에 한 번만 물어요.
+ * live: 방송 중, next: 예약해 둔 방송, unknown: 유튜브에 물어보지 못함
+ */
+function onAir_() {
+  if (!dbId_()) return { ok: false, error: 'not_ready' };
+  var c = CacheService.getScriptCache(), hit = c.get('LIVE'), out;
+  if (hit) return JSON.parse(hit);
+  try { out = liveNow_(); } catch (e) { console.error(e); out = { ok: true, live: null, next: null, unknown: true }; }
+  var h = Number(Utilities.formatDate(new Date(), 'Asia/Seoul', 'H'));
+  c.put('LIVE', JSON.stringify(out), out.live || h >= 4 && h < 23 ? 45 : 180);
+  return out;
+}
+
+function liveNow_() {
+  var ids = [], bad = 0;
+  ['UULV', 'UU'].forEach(function (p) { // 실시간 목록과 전체 목록. 한쪽에 늦게 올라와도 찾아요
+    try {
+      (YouTube.PlaylistItems.list('contentDetails', { playlistId: p + CHANNEL_ID.slice(2), maxResults: 8 }).items || []).forEach(function (x) {
+        if (ids.indexOf(x.contentDetails.videoId) < 0) ids.push(x.contentDetails.videoId);
+      });
+    } catch (e) { bad++; }
+  });
+  if (bad > 1) throw new Error('youtube');
+  var out = { ok: true, live: null, next: null };
+  if (!ids.length) return out;
+  var list = (YouTube.Videos.list('snippet,status,liveStreamingDetails', { id: ids.join(','), maxResults: 50 }).items || []).filter(function (v) {
+    return v.status.privacyStatus === 'public' && v.snippet.channelId === CHANNEL_ID;
+  });
+  var on = list.filter(function (v) { return v.snippet.liveBroadcastContent === 'live'; });
+  if (on.length) { // 관리자가 숨긴 영상은 방송 중이어도 보여 주지 않아요
+    var off = {}; read_('영상').forEach(function (r) { if (r['표시'] === '아니오') off[r['영상ID']] = 1; });
+    on = on.filter(function (v) { return !off[v.id]; });
+  }
+  var at = function (v, k) { return String((v.liveStreamingDetails || {})[k] || ''); };
+  on.sort(function (a, b) { return at(a, 'actualStartTime') < at(b, 'actualStartTime') ? 1 : -1; });
+  if (on[0]) out.live = { id: on[0].id, title: cleanTitle_(on[0].snippet.title), embed: on[0].status.embeddable !== false };
+  var from = new Date(Date.now() - 3600 * 1000).toISOString();
+  var wait = list.filter(function (v) { return v.snippet.liveBroadcastContent === 'upcoming' && at(v, 'scheduledStartTime') > from; })
+    .sort(function (a, b) { return at(a, 'scheduledStartTime') < at(b, 'scheduledStartTime') ? -1 : 1; })[0];
+  if (wait) out.next = { title: cleanTitle_(wait.snippet.title), at: Utilities.formatDate(new Date(at(wait, 'scheduledStartTime')), 'Asia/Seoul', 'yyyy-MM-dd HH:mm') };
+  return out;
+}
+
 /* ---------- 가져오기 ---------- */
 
 /** 앱이 부르는 곳. 때가 되지 않았거나 다른 분이 가져오는 중이면 아무것도 하지 않아요. */
