@@ -52,7 +52,7 @@
   function out() { S.token = ''; S.me = null; rows = {}; dirty = false; put('church_admin', ''); put('church_admin_at', ''); S.dept = ''; }
   /* 현황판 안에 띄운 달란트 관리(?in=기관ID). 달란트 말고는 열지 않고, 뒤로 가기 기록도 남기지 않아요 */
   var IN = (/^\?in=([\w-]+)/.exec(location.search) || [])[1] || '';
-  var INP = /^#\/notes/.test(location.hash) ? 'notes' : 'score', INH = INP === 'notes' ? '#/notes/' + IN : '#/score/' + IN + '/give';
+  var INP = IN === 'CAL' ? 'plan' : /^#\/notes/.test(location.hash) ? 'notes' : 'score', INH = INP === 'plan' ? location.hash : INP === 'notes' ? '#/notes/' + IN : '#/score/' + IN + '/give';
   if (IN) document.documentElement.classList.add('inbox');
   function go(h) { dirty = false; if (IN && h === '#/') h = INH; if (location.hash === h) render(); else if (IN) location.replace(h); else location.hash = h; }
   if (IN) app.addEventListener('click', function (e) { var a = e.target.closest('a[href^="#/"]'); if (a) { e.preventDefault(); go(a.getAttribute('href')); } });
@@ -68,7 +68,8 @@
   /** 전체관리자와 목사님이 한 기관의 일을 보는 동안, 목록과 새 글도 그 기관 것으로 맞춰요 */
   function dept() { return S.me && S.me.role !== '기관' ? S.orgs.filter(function (o) { return o.id === S.dept; })[0] : null; }
   function noteAt() {
-    if (IN || !S.me) return;
+    if (!S.me || IN && IN !== 'CAL') return;
+    if (IN) { if (S.me.role === '기관' || mem('church_admin_at').all) return; return put('church_admin_at', JSON.stringify({ h: '', org: '', all: true, who: S.me.role === '목양' ? '목사님' : '관리자' })); }
     var o = S.me.role === '기관' ? S.orgs[0] : dept();
     put('church_admin_at', JSON.stringify({ h: /^#\/(edit|quick|password)/.test(location.hash) ? '' : location.hash, org: o ? o.id : '', all: S.me.role !== '기관', who: S.me.role === '목양' ? '목사님' : called(S.me.role === '기관' && o ? o.name : '') }));
   }
@@ -103,7 +104,7 @@
   /* ---------- 로그인 ---------- */
   function login() {
     if (IN) {
-      show((IN === 'CH' ? '목사님이나 전체관리자' : SCHOOL[IN] ? SCHOOL[IN] + ' 선생님' : '기관관리자') + (SCHOOL[IN] ? '으로' : '로') + ' 로그인해 주세요', '<p>' + (INP === 'notes' ? '제출한 묵상 노트는' : '달란트는') + ' ' + (IN === 'CH' ? '목사님과 전체관리자가 ' : (SCHOOL[IN] ? SCHOOL[IN] + ' 선생님' : '이 기관의 관리자') + (SCHOOL[IN] ? '과' : '와') + ' 목사님, 전체관리자가 ') + (INP === 'notes' ? '봅니다' : '관리합니다') + '.</p><form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') + input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form><a class="btn line" href="#/join">초대 코드로 시작하기</a>');
+      show((IN === 'CH' || IN === 'CAL' ? '목사님이나 전체관리자' : SCHOOL[IN] ? SCHOOL[IN] + ' 선생님' : '기관관리자') + (SCHOOL[IN] ? '으로' : '로') + ' 로그인해 주세요', '<p>' + (INP === 'plan' ? '달력의 일정은' : INP === 'notes' ? '제출한 묵상 노트는' : '달란트는') + ' ' + (IN === 'CH' || IN === 'CAL' ? '목사님과 전체관리자가 ' : (SCHOOL[IN] ? SCHOOL[IN] + ' 선생님' : '이 기관의 관리자') + (SCHOOL[IN] ? '과' : '와') + ' 목사님, 전체관리자가 ') + (INP === 'notes' ? '봅니다' : '관리합니다') + '.</p><form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') + input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form><a class="btn line" href="#/join">초대 코드로 시작하기</a>');
       return submit(function (v) { return api('login', { id: v.id, pw: v.pw }).then(function (d) { enter(d); go('#/'); }); });
     }
     var at = location.hash === '#/pastor' ? 'pastor' : /^#\/(org|paper)(\/|$)/.test(location.hash) ? 'org' : '', oid = at === 'org' ? decodeURIComponent(location.hash.split('/')[2] || '') : '', part = SCHOOL[oid], other = oid && !part && FROM.org === oid ? FROM.name : '';
@@ -186,7 +187,7 @@
       '<section><h2>기도·심방 부탁</h2><p>' + (S.fresh ? '<strong>아직 확인하지 않은 부탁이 ' + S.fresh + '건 있습니다.</strong>' : '새로 온 부탁이 없습니다.') + '</p>' + a(L('부탁'), '부탁 읽기' + (S.fresh ? ' (' + S.fresh + ')' : '')) + '</section>' +
       '<section><h2>게시판 비밀글</h2><p>' + (S.secrets ? '<strong>아직 확인하지 않은 비밀글이 ' + S.secrets + '건 있습니다.</strong>' : '새로 온 비밀글이 없습니다.') + '</p>' + a('#/secret', '비밀글 읽기' + (S.secrets ? ' (' + S.secrets + ')' : '')) + '</section>' +
       '<section><h2>알림</h2><div id="bell"></div></section>' +
-      '<section><h2>목사님 일정</h2>' + a('#/quick/plan', '일정 올리기') + a(L('일정'), '올린 일정 보기·고치기', 'line') + '</section>' +
+      '<section><h2>목사님 일정</h2>' + a('./#/calendar', '달력에서 날짜 눌러 올리기') + a('#/quick/plan', '바로 올리기', 'line') + a(L('일정'), '올린 일정 보기·고치기', 'line') + '</section>' +
       '<section><h2>교회 소식</h2>' + a('#/quick/urgent', '긴급 공지 올리기', 'danger') + a('#/edit/' + encodeURIComponent('소식'), '소식·광고 올리기') + a(L('소식'), '올린 소식 보기·고치기', 'line') + '</section>' +
       '<section><h2>성도 묵상 노트</h2>' + a('#/edit/' + encodeURIComponent('묵상노트'), '새 묵상 노트 올리기') + a('#/notes/CH', '제출한 노트 보기', 'line') + a(L('묵상노트'), '올린 노트 보기·고치기', 'line') + '</section>' +
       '<div class="stack">' + a('#/more', '교회 전체 메뉴 모두 보기', 'line') + '</div>');
@@ -444,7 +445,7 @@
     var a = function (h, t, cls) { return '<a class="btn ' + (cls || 'line') + '" href="' + h + '">' + t + '</a>'; };
     var part = function (name, tabs, extra) { var b = tabs.filter(function (t) { return S.forms[t]; }).map(function (t) { return a('#/list/' + encodeURIComponent(t), esc(NAMES[t]) + (t === '부탁' && S.fresh ? ' (새 부탁 ' + S.fresh + ')' : '')); }).join('') + (extra || ''); return b ? '<section><h2>' + name + '</h2><div class="hubg">' + b + '</div></section>' : ''; };
     show('교회 전체 관리', '<p>' + esc(S.me.title) + ', 환영합니다. 온 교회가 함께 보는 내용을 다룹니다.</p>' + toOrg() + (S.waiting ? '<p class="card"><strong>기도·심방 부탁이 ' + S.waiting + '건 와 있습니다.</strong><br>목사님이 아직 등록되지 않아 아무도 읽지 못했습니다. 관리자 리스트·권한 관리에서 목사님을 초대해 주세요.</p>' : '') +
-      '<section><h2>바로 올리기</h2><div class="hubg">' + a('#/quick/urgent', '긴급 공지 올리기', 'danger') + a('#/quick/plan', '목사님 일정 올리기', ' ') + '</div></section>' +
+      '<section><h2>바로 올리기</h2><div class="hubg">' + a('#/quick/urgent', '긴급 공지 올리기', 'danger') + a('./#/calendar', '달력에서 일정 올리기', ' ') + a('#/quick/plan', '목사님 일정 올리기') + '</div></section>' +
       part('소식과 주보', ['소식', '주보', '일정']) + part('기도와 심방', ['부탁']) + part('예배와 말씀', ['영상', '설교칼럼', '묵상']) +
       part('성도 묵상 노트', [], a('#/list/' + encodeURIComponent('묵상노트'), '노트 올리기·고치기') + a('#/notes/CH', '제출 확인')) +
       part('교회 안내', ['소개', '예배', '돕는곳', '설정']) +
@@ -553,6 +554,35 @@
         flash = d.warn ? SAY[d.warn] : (Q ? '올렸습니다.' : '저장했습니다.') + rang; if (tab === '부탁') recount(); hidden = false; go('#/list/' + encodeURIComponent(tab));
       });
     });
+  }
+  /** 앱 달력에서 연 일정 창: 누른 날짜에 새 일정을 넣거나, 있던 일정을 고치고 내려요 */
+  function plan(date, id) {
+    var f = S.forms['일정'], my = seq, K = f && f.fields.map(function (x) { return x.k; });
+    if (S.me.role === '기관' || !f) return show('일정', '<p class="card">' + esc(S.me.title) + (/님$/.test(S.me.title) ? '은' : '는') + ' 교회 달력의 일정을 올릴 수 없습니다. 목사님이나 전체관리자 아이디로 로그인해 주세요.</p>');
+    if (!/^\d{4}-\d\d-\d\d$/.test(date)) date = today();
+    var bad = function (e) { if (my !== seq) return; if (!S.token) login(); err(e); }, tell = function (d, t) { dirty = false; window.parent.postMessage({ churchPlan: { date: d, say: t } }, location.origin); };
+    if (id && !rows['일정']) { show('일정 고치기', '<p class="empty">불러오고 있습니다.</p>'); return api('list', { tab: '일정' }).then(function (d) { if (my !== seq) return; rows['일정'] = d.rows; plan(date, id); }).catch(bad); }
+    var r = id ? rows['일정'].filter(function (x) { return x[f.id] === id; })[0] : null, w = new Date(date + 'T00:00:00Z');
+    if (id && !r) return show('일정 고치기', '<p class="card">이 일정을 찾지 못했습니다. 창을 닫고 달력을 다시 열어 주세요.</p>');
+    var val = function (k) { return r ? r[k] : k === '날짜' ? date : k === '구분' ? (S.me.role === '목양' ? '목회 일정' : '행사') : ''; };
+    var help = { '구분': "'목회 일정'은 목사님 일정으로 따로 보입니다. '예배'는 첫 화면 다음 예배에도 나옵니다.", '시간': '예: 오후 7:30' };
+    show(id ? '일정 고치기' : w.getUTCMonth() + 1 + '월 ' + w.getUTCDate() + '일(' + '일월화수목금토'[w.getUTCDay()] + ') 일정 추가', '<form class="stack" id="f" novalidate>' + ['제목', '구분', '예배ID', '날짜', '시간', '장소', '내용'].map(function (k) {
+      var i = K.indexOf(k), x = Object.assign({}, f.fields[i], { help: help[k] || (k === '제목' ? '예: 구역장 모임' : '') });
+      return '<div data-f="' + k + '">' + field(x, 'x' + i, val(k)) + '</div>'; }).join('') +
+      '<p class="card">달력은 누구나 봅니다. 댁을 비우시는 일이나 심방받는 분 이름은 적지 말아 주세요.</p><button class="btn" type="submit">' + (id ? '고친 내용 저장하기' : '달력에 올리기') + '</button>' + (id ? '<button class="btn danger" type="button" id="off">달력에서 내리기</button>' : '') + '</form>');
+    var form = $('#f'), kind = 'x' + K.indexOf('구분'), rest = function () { form.querySelector('[data-f="예배ID"]').hidden = form.elements[kind].value !== '예배 쉼'; };
+    rest(); form.addEventListener('change', rest);
+    if (!id) $('#x' + K.indexOf('제목')).focus({ preventScroll: true });
+    submit(function (v) {
+      var row = {}; K.forEach(function (k, i) { row[k] = v['x' + i] || ''; });
+      var risky = CAREFUL.exec([row['제목'], row['장소'], row['내용']].join('\n'));
+      if (risky && !window.confirm("'" + risky[0] + "'이(가) 들어 있습니다. 누구나 보는 달력이니 그대로 올려도 되는지 확인해 주세요. 그대로 올릴까요?")) return;
+      return api('save', { tab: '일정', id: id, row: row }).then(function () { tell(row['날짜'], id ? '일정을 고쳤습니다.' : '일정을 올렸습니다.'); });
+    });
+    if ($('#off')) $('#off').onclick = function () {
+      if (!window.confirm("'" + r['제목'] + "' 일정을 달력에서 내릴까요? 관리 화면의 '숨긴 글'에서 되돌릴 수 있습니다.")) return;
+      busy(form, true); api('state', { tab: '일정', id: id, on: false }).then(function () { tell(r['날짜'], '일정을 내렸습니다.'); }).catch(function (e) { busy(form, false); bad(e); });
+    };
   }
   function newsTitle(o, kind, id) { return (o ? o.name + ' ' : '') + (kind || '공지') + (id ? ' 고치기' : ' 새로 쓰기'); }
   /* 주보는 지난주 순서를 그대로 가져와 고쳐 쓰게 해요. */
@@ -816,6 +846,7 @@
       show('관리자', '<p class="empty">확인하고 있습니다.</p>');
       return api('me').then(function (d) { enter(d); render(); }).catch(function (e) { if (!S.token) login(); err(e); });
     }
+    if (INP === 'plan') return plan(p[1] || '', p[2] || '');
     if (IN) return INP === 'notes' ? notes(IN, p[0] === 'notes' ? p[2] : '') : score(IN, p[0] === 'score' ? p[2] : '');
     if ((p[0] === 'notes' || p[0] === 'score' || p[0] === 'paper') && S.me.role !== '기관' && S.orgs.some(function (o) { return o.id === p[1]; })) S.dept = p[1];
     if (p[0] === 'notes') return notes(p[1], p[2]);

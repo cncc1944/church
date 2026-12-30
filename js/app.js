@@ -110,7 +110,7 @@
     var off = ev.filter(function (e) { return e.type === '예배 쉼'; }).map(function (e) { return e.wid; });
     var list = (data.worship || []).filter(function (w) { return onDay(w.day, d.getUTCDay()) && !(w.id && off.indexOf(w.id) >= 0); })
       .map(function (w) { return { title: w.name, time: w.time, place: w.place, daily: daily(w), worship: /예배/.test(w.name) }; });
-    ev.forEach(function (e) { if (e.type !== '절기') list.push({ title: e.title, time: e.time, place: e.place, body: e.body, special: true, pastor: e.type === '목회 일정', worship: e.type === '예배' }); });
+    ev.forEach(function (e) { if (e.type !== '절기') list.push({ id: e.id, title: e.title, time: e.time, place: e.place, body: e.body, special: true, pastor: e.type === '목회 일정', worship: e.type === '예배' }); });
     (data.news || []).forEach(function (x) { if (x.eventDate === key) list.push({ title: x.title, href: '#/news/' + encodeURIComponent(x.id), special: true }); });
     list.forEach(function (x) { x.at = clock(x.time); });
     list.sort(function (a, b) { return (a.at === null ? 9999 : a.at) - (b.at === null ? 9999 : b.at); });
@@ -155,7 +155,9 @@
   }
   function feastTag(f) { return '<span class="feast" style="--f:' + f.color + '">' + esc(f.name) + '</span>'; }
   function gap(date) { return Math.round((Date.parse(date + 'T00:00:00Z') - Date.parse(iso(korea()) + 'T00:00:00Z')) / 864e5); }
-  var calM = '', calD = '';
+  var calM = '', calD = '', calSay = '';
+  /** 이 창에서 목사님이나 전체관리자로 로그인해 두었는지. 단추를 보여 줄지만 정하고, 권한은 서버가 다시 확인해요 */
+  function planner() { try { return !!sessionStorage.getItem('church_admin') && !!(JSON.parse(sessionStorage.getItem('church_admin_at') || '{}') || {}).all; } catch (e) { return false; } }
   function monthDays(ym) {
     var y = +ym.slice(0, 4), m = +ym.slice(5), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), out = [];
     for (var d = 1; d <= n; d++) out.push(ym + '-' + ('0' + d).slice(-2));
@@ -179,11 +181,11 @@
       '<div class="grid head" aria-hidden="true">' + '일월화수목금토'.split('').map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div><div class="grid">' + cells + '</div>' +
       '<p class="legend"><span><u></u>교회 일정</span><span><u class="p"></u>목사님 일정</span>' + (s ? '<span style="--f:' + s[1] + '" class="sea">' + s[0] + '</span>' : '') + '</p></div>';
     if (calD) {
-      var p = specials(calD), f = feasts(calD);
-      if (calD !== today || p.list.length || f.length) out += '<div class="card pick" id="pick"><h3>' + esc(day(calD)) + (calD === today ? ' 오늘' : '') + '</h3>' + f.map(function (x) { return '<p class="fline">' + feastTag(x) + (x.say ? '<span>' + esc(x.say) + '</span>' : '') + '</p>'; }).join('') +
+      var p = specials(calD), f = feasts(calD), can = planner() && gap(calD) > -60 && gap(calD) < 365;
+      if (can || calD !== today || p.list.length || f.length) out += '<div class="card pick" id="pick"><h3>' + esc(day(calD)) + (calD === today ? ' 오늘' : '') + '</h3>' + f.map(function (x) { return '<p class="fline">' + feastTag(x) + (x.say ? '<span>' + esc(x.say) + '</span>' : '') + '</p>'; }).join('') +
         (p.list.length ? '<ul>' + p.list.map(function (x) {
-          return '<li>' + (x.pastor ? tag('목사님') : '') + '<strong>' + esc(x.title) + '</strong><small>' + esc([x.time, x.place].filter(Boolean).join(', ')) + '</small>' + (x.body ? '<small class="body">' + esc(x.body) + '</small>' : '') + (x.href ? '<a href="' + x.href + '">자세히 보기</a>' : '') + '</li>';
-        }).join('') + '</ul>' : f.length ? '' : '<p class="meta">따로 올라온 일정이 없습니다.</p>') + '</div>';
+          return '<li>' + (x.pastor ? tag('목사님') : '') + '<strong>' + esc(x.title) + '</strong><small>' + esc([x.time, x.place].filter(Boolean).join(', ')) + '</small>' + (x.body ? '<small class="body">' + esc(x.body) + '</small>' : '') + (x.href ? '<a href="' + x.href + '">자세히 보기</a>' : '') + (can && x.id ? '<button type="button" class="planfix" data-plan="' + esc(x.id) + '" aria-label="' + esc(x.title) + ' 고치기">고치기</button>' : '') + '</li>';
+        }).join('') + '</ul>' : f.length ? '' : '<p class="meta">따로 올라온 일정이 없습니다.</p>') + (calSay ? '<p class="plansay" role="status">' + esc(calSay) + '</p>' : '') + (can ? '<button type="button" class="btn" data-plan="">이 날에 일정 추가</button>' : '') + '</div>';
     }
     if (full) {
       var list = days.map(function (d) { var q = plans[d]; q.list = q.list.filter(function (x) { return !x.pastor; }); return q; }).filter(function (q) { return q.list.length; });
@@ -203,7 +205,9 @@
   }
   app.addEventListener('click', function (e) {
     var b = e.target.closest('#cal [data-d],#cal [data-m]'), box = document.getElementById('cal');
+    var pl = e.target.closest('#cal [data-plan]'); if (pl) return openKeeper('CAL', 'plan', calD + (pl.dataset.plan ? '/' + encodeURIComponent(pl.dataset.plan) : ''));
     if (!b) return;
+    calSay = '';
     var today = iso(korea()), sel;
     if (b.dataset.m) {
       var t = new Date(calM + '-01T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() + +b.dataset.m);
@@ -406,7 +410,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=80" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=81" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -1293,10 +1297,18 @@
   /* 달란트 관리: 현황판 위에 관리 화면을 바로 띄워요. 로그인은 관리자 화면(admin.html)이 그대로 맡아요 */
   var keeper = document.createElement('dialog');
   keeper.className = 'keep1'; keeper.setAttribute('aria-label', '달란트 관리'); document.body.appendChild(keeper);
-  function openKeeper(id, what) {
+  /* 달력에서 일정을 저장하면 창을 닫고 달력을 새로 받아요 */
+  window.addEventListener('message', function (e) {
+    var f = keeper.querySelector('iframe'), m = e.data && e.data.churchPlan;
+    if (!f || e.source !== f.contentWindow || e.origin !== location.origin || !m || !/^\d{4}-\d\d-\d\d$/.test(m.date)) return;
+    backKeeper(); calM = m.date.slice(0, 7); calD = m.date; calSay = String(m.say) + ' 달력을 새로 받고 있습니다.';
+    var paint = function () { var box = document.getElementById('cal'); if (box) box.innerHTML = calHtml(box.dataset.full === '1'); };
+    paint(); refresh(true, function (ok) { calSay = String(m.say) + (ok ? '' : ' 달력에는 잠시 뒤에 나타납니다.'); });
+  });
+  function openKeeper(id, what, at) {
     if (keeper.open) return;
-    var t = what === 'notes' ? '묵상 노트 제출 확인' : '달란트 관리';
-    keeper.innerHTML = '<div class="ktop"><strong>' + t + '</strong><button type="button" class="khome" data-khome>교회 앱</button><button type="button" data-kshut>닫기</button></div><iframe title="' + t + '" src="admin.html?in=' + encodeURIComponent(id) + '#/' + (what === 'notes' ? 'notes/' + encodeURIComponent(id) : 'score/' + encodeURIComponent(id) + '/give') + '"></iframe>';
+    var t = what === 'notes' ? '묵상 노트 제출 확인' : what === 'plan' ? '일정' : '달란트 관리'; keeper.setAttribute('aria-label', t);
+    keeper.innerHTML = '<div class="ktop"><strong>' + t + '</strong><button type="button" class="khome" data-khome>교회 앱</button><button type="button" data-kshut>닫기</button></div><iframe title="' + t + '" src="admin.html?in=' + encodeURIComponent(id) + '#/' + (what === 'plan' ? 'plan/' + at : what === 'notes' ? 'notes/' + encodeURIComponent(id) : 'score/' + encodeURIComponent(id) + '/give') + '"></iframe>';
     if (keeper.showModal) keeper.showModal(); else keeper.setAttribute('open', '');
     document.documentElement.classList.add('kopen');
     try { history.pushState({ keeper: 1 }, ''); } catch (e) { /* 뒤로 가기로 닫기만 안 돼요 */ }
@@ -1560,7 +1572,7 @@
   });
 
   /* ---------- 시작 ---------- */
-  function refresh(again) {
+  function refresh(again, done) {
     if (!window.CHURCH_API) { state = 'ok'; render(); return; }
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
@@ -1573,7 +1585,7 @@
         if (!again) call('action=sync').then(function (s) { if (s.ok && s.changed) { if (!here(/^#\/video/)) V.cats = null; refresh(true); } }).catch(function () {});
       })
       .catch(function () { state = 'offline'; })
-      .then(function () { clearTimeout(timer); keepBell(); if (!here(/^#\/((video|sermon|wed|song)\/.|word)/) && !(askDirty && here(/^#\/ask/)) && !((boardDirty || typing()) && here(/^#\/(community|post|note)/))) render(); });
+      .then(function () { clearTimeout(timer); if (done) done(state === 'ok'); keepBell(); if (!here(/^#\/((video|sermon|wed|song)\/.|word)/) && !(askDirty && here(/^#\/ask/)) && !((boardDirty || typing()) && here(/^#\/(community|post|note)/))) render(); });
   }
   var lastHash = location.hash;
   window.addEventListener('hashchange', function () {
