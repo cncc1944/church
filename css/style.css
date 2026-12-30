@@ -146,7 +146,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .fs svg{width:1.3rem;height:1.3rem}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=76) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=77) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
@@ -944,3 +944,52 @@ html.big .hop .size-btn{padding:0 .55rem;font-size:.86rem}
 .p-note .tkey{align-self:flex-end;margin-bottom:0}.p-note .nsend{margin-top:.6rem}
 .foot .admin-link[hidden]{display:none}
 .ktop strong{flex:1;min-width:0}.ktop .khome{background:none;color:#fff;border:1px solid rgba(255,255,255,.6)}html.big .ktop button{padding:0 .8rem}
+
+/* 기관 화면: 틀은 같고 색(변수)과 그림만 기관마다 달라요. 색은 js/orgs.js */
+.org{--card:#fff;--line:color-mix(in srgb,var(--blue) 18%,#fff);--edge:color-mix(in srgb,var(--blue) 60%,#fff);background:var(--ground)}
+.org .yhead{position:relative;isolation:isolate;overflow:hidden;min-height:20.5rem;background:var(--sky);color:var(--on)}
+.org .yhead h1{font-size:2.9rem;text-shadow:var(--shade)}.org .yhead.long h1{font-size:2.35rem;max-width:20rem}
+.org .yhead p{color:var(--on);font-weight:600;text-shadow:var(--shade);max-width:15rem}
+.org .top .brand,.org .top .brand span{color:var(--on)}.org .top .size-btn{color:var(--on);border-color:currentColor;background:rgba(255,255,255,.16)}
+.ohill{position:absolute;left:0;bottom:-1px;width:100%;height:4.6rem;z-index:-2}
+.oart{position:absolute;right:max(.5rem,calc((100% - 60rem)/2));bottom:1.15rem;height:11.2rem;width:auto;max-width:88%;z-index:-1;overflow:visible}
+.org .ytabs{margin-top:-.6rem;background:rgba(255,255,255,.94);border:1px solid var(--line);box-shadow:0 6px 18px color-mix(in srgb,var(--blue) 16%,transparent)}
+.org .ytabs a{color:var(--soft)}.org .ytabs a[aria-current]{background:var(--blue);color:#fff}
+.org .ytabs.n3 a,.org .ytabs.n4 a{flex:1 1 0}
+.org .ybody h2,.org .ytitle{color:var(--ink)}
+.org .ytile{min-height:8.6rem;border:0;background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(30,30,50,.06),0 8px 20px color-mix(in srgb,var(--blue) 11%,transparent)}
+.org .ytile::after{content:'';position:absolute;left:0;top:0;width:100%;height:.45rem;background:var(--hill)}
+.org .ytile h2{padding-top:.25rem;color:var(--blue)}.org .ytile small{color:var(--soft)}
+.org .ytile.full{grid-column:1/-1}.org .ytile.full h2{margin-bottom:.35rem}.org .ytile.full small+strong{margin-top:.45rem;padding-top:.55rem;border-top:1px solid var(--line)}
+.org .ytile.qt{background:var(--sky);color:#fff}.org .ytile.qt::after{display:none}.org .ytile.qt h2,.org .ytile.qt small,.org .ytile.qt strong{color:#fff;text-shadow:0 1px 8px rgba(40,10,40,.5)}
+.org .ytile.has{color:#fff}.org .ytile.has h2,.org .ytile.has small{color:#fff}.org .ytile.has::after{display:none}
+.org .ytile.wide:not(.ynote){min-height:11.5rem;color:#fff;background:radial-gradient(rgba(0,0,0,.13) 28%,transparent 31%) 0 0/16px 16px,var(--stage)}.org .ytile.wide::after{display:none}.org .ytile.wide h2{color:#fff}
+.org .ytile.ynote h2,.org .ytile.ynote small,.org .ytile.ynote{color:#fff}
+.org .yintro{padding:.9rem 1rem;border-radius:20px;background:var(--tint)}
+.org .btn.line{color:var(--blue);border-color:var(--edge)}
+.org .tkey{color:#fff;background:var(--blue)}
+.org .tag{background:var(--tint);color:var(--blue-dark)}
+.org .foot{background:color-mix(in srgb,var(--blue) 45%,#0b0b14)}
+.qtword{padding:1.2rem 1.1rem;border-radius:24px;background:var(--tint)}.qtword h2{font-size:1rem;color:var(--blue)!important;margin-bottom:.3rem}.qtword p{font-size:1.12rem;font-weight:600;line-height:1.65}.qtword small{display:block;margin-top:.4rem;color:var(--soft);font-weight:600}
+/* 달란트 점수판도 기관 색으로 */
+.o-infant{--stage:linear-gradient(#C9510C,#E0751A);--bar:#7A2E05;--bar2:#5A2003;--row:#FFE0A8;--rule:#C98A3A}.o-kids{--stage:linear-gradient(#17683A,#2A8A50);--bar:#0E4A2A;--bar2:#08341C;--row:#C7ECC6;--rule:#4B9A5E}
+.org .tstage{background:radial-gradient(rgba(0,0,0,.16) 28%,transparent 31%) 0 0/16px 16px,var(--stage)}.org .tstage::before{background:none}
+.org .tmode,.org .trule h4{background:var(--bar)}.org .tmode button{color:#fff}.org .tmode button[aria-pressed=true]{background:var(--bar2);color:#FFE45C}.org .trule h4{color:#FFE45C}
+.org .stick li{background:linear-gradient(var(--row) 0,var(--row) 3.05rem,#fff 3.05rem)}.org .stick li+li{border-top-color:var(--rule)}.org .trule em{color:var(--blue)}
+.org .stick li.ghost{background:radial-gradient(rgba(0,0,0,.16) 22%,transparent 24%) 0 0/15px 15px,var(--stage)!important}
+/* 글 보기와 글쓰기도 같은 색으로 */
+.org.form .banner{background:linear-gradient(var(--sky1),var(--blue))}.org.form .banner::before,.org.form .banner::after{display:none}.org.form .banner h1,.org.form .banner p{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.org.form .top .brand,.org.form .top .brand span,.org.form .top .size-btn{color:var(--on)}
+.oart .mv{animation:bob 6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}.oart .mv.b{animation-duration:7.5s;animation-delay:-3s}.oart .mv.lt{animation:glow 5s ease-in-out infinite}.oart .mv.tw{animation:glow 3.4s ease-in-out infinite}.oart .mv.tw.b{animation-delay:-1.7s}
+@keyframes bob{50%{transform:translateY(-3px) rotate(.8deg)}}
+@keyframes glow{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.oart .mv{animation:none!important}}
+.app.org .ytabs{min-width:min(22rem,100% - 2*var(--gut))}
+.app.org .ytile.full{grid-column:1/-1}
+@media (min-width:700px){.org .yhead{min-height:17rem}.org .yhead h1,.org .yhead.long h1{font-size:3.4rem;max-width:26rem}.oart{height:14rem}}
+@media (min-width:940px) and (min-height:501px){.org .yhead{min-height:16rem}}
+@media (max-height:500px) and (orientation:landscape){.org .yhead{min-height:12.5rem}.oart{height:10rem;right:6rem}}
+@media (max-width:400px){html.big .org .yhead{min-height:19rem}html.big .oart{height:9.6rem}}
+.org .ytile.wide small{color:#fff}.org .ytile.full{min-height:6.4rem}
+.ohill.front{z-index:-1}
+@media (min-width:700px) and (max-width:939px) and (min-height:501px){.oart{height:11.6rem}}

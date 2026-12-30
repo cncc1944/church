@@ -27,7 +27,7 @@ function counts_() { var n = {}; read_('댓글').forEach(function (r) { if (r['�
 function newest_(a, b) { return a['작성시각'] < b['작성시각'] ? 1 : a['작성시각'] > b['작성시각'] ? -1 : b._row - a._row; }
 function card_(r, orgs, count, open) {
   var hide = secret_(r) && !open;
-  return { id: r['글ID'], org: r['기관ID'], orgName: orgs[r['기관ID']], secret: secret_(r), title: hide ? '비밀글입니다' : r['제목'], name: nameOf_(r), staff: !!r['작성자ID'],
+  return { id: r['글ID'], org: r['기관ID'], orgName: orgs[r['기관ID']], room: r['나눔'] === 'QT' ? 'qt' : '', secret: secret_(r), title: hide ? '비밀글입니다' : r['제목'], name: nameOf_(r), staff: !!r['작성자ID'],
     at: r['작성시각'], pin: r['상단고정'] === '예', pics: hide ? 0 : picIds_(r).length, replies: count[r['글ID']] || 0 };
 }
 function live_(orgs) { return read_('게시글').filter(function (r) { return r['글ID'] && r['상태'] === '게시' && has_(orgs, r['기관ID']); }); }
@@ -40,11 +40,15 @@ function recent_() {
   return { ok: true, count: n, rows: rows.filter(function (r) { return !secret_(r); }).sort(newest_).slice(0, 5).map(function (r) { return card_(r, orgs, count); }) };
 }
 
+/** 청년부에는 게시판과 따로 'QT나눔' 칸이 있어요. 같은 시트에 적고 '나눔' 칸으로 나눠요 */
+function qtOrg_(name) { return name === '청년부'; }
 function board_(q) {
   var orgs = boards_(), org = str_(q.org, 60);
   if (!has_(orgs, org)) fail_('not_found');
   var count = counts_(), from = Math.max(0, Math.floor(Number(q.from) || 0));
-  var rows = live_(orgs).filter(function (r) { return r['기관ID'] === org; }).sort(function (a, b) {
+  var qt = q.room === 'qt';
+  if (qt && !qtOrg_(orgs[org])) fail_('not_found');
+  var rows = live_(orgs).filter(function (r) { return r['기관ID'] === org && (r['나눔'] === 'QT') === qt; }).sort(function (a, b) {
     var x = a['상단고정'] === '예', y = b['상단고정'] === '예';
     return x !== y ? (x ? -1 : 1) : newest_(a, b);
   });
@@ -96,7 +100,7 @@ function write_(q) {
   if (q.site) return { ok: true, id: '' };
   var orgs = boards_(), old = null;
   if (q.id) { old = findPost_(q.id, orgs); mine_(old, '글ID', q.pw); }
-  else if (!has_(orgs, q.org)) fail_('not_found');
+  else if (!has_(orgs, q.org) || q.room === 'qt' && !qtOrg_(orgs[q.org])) fail_('not_found');
   var row = {
     '제목': clean_({ k: '제목', type: 'text', max: 80, req: true }, q.title),
     '본문': noAds_(clean_({ k: '내용', type: 'long', max: 5000, req: true }, q.body)),
@@ -121,7 +125,7 @@ function write_(q) {
       return { ok: true, id: old['글ID'] };
     }
     row['글ID'] = 'G' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
-    row['기관ID'] = q.org; row['공개범위'] = '전체'; row['상단고정'] = '아니오'; row['상태'] = '게시'; row['작성시각'] = row['수정시각'];
+    row['기관ID'] = q.org; row['나눔'] = q.room === 'qt' ? 'QT' : ''; row['공개범위'] = '전체'; row['상단고정'] = '아니오'; row['상태'] = '게시'; row['작성시각'] = row['수정시각'];
     append_('게시글', row);
     return { ok: true, id: row['글ID'] };
   });

@@ -294,7 +294,7 @@ function list_(q, me) {
     var names = {}, posts = {};
     read_('기관').forEach(function (r) { names[r['기관ID']] = r['기관명']; });
     if (q.tab === '댓글') read_('게시글').forEach(function (r) { posts[r['글ID']] = r['기관ID']; });
-    rows.forEach(function (r) { r._o = q.tab === '댓글' ? posts[r['글ID']] : r['기관ID']; r['기관이름'] = names[r._o] || ''; r['작성자이름'] = staffBy_(r['작성자ID'], r['작성자이름']); r['종류'] = r['비밀글'] === '예' ? '비밀글' : ''; r['처리'] = !secret_(r) || r['작성자ID'] ? '' : r['목회자확인'] === '예' ? '확인함' : '미확인'; });
+    rows.forEach(function (r) { r._o = q.tab === '댓글' ? posts[r['글ID']] : r['기관ID']; r['기관이름'] = names[r._o] || ''; r['작성자이름'] = staffBy_(r['작성자ID'], r['작성자이름']); r['종류'] = (r['비밀글'] === '예' ? '비밀글' : '') + (r['나눔'] === 'QT' ? ' QT나눔' : ''); r['처리'] = !secret_(r) || r['작성자ID'] ? '' : r['목회자확인'] === '예' ? '확인함' : '미확인'; });
     rows = rows.filter(function (r) { return all_(me) || me.org && r._o === me.org; });
   } else rows = rows.filter(function (r) { return all_(me) || r[f.id] === me.org; });
   var keep = [f.id, f.state, f.title].concat(f.sub, f.fields.map(function (x) { return x.k; }), f.board ? ['작성자ID'] : [], me.role === CARE ? ['처리'] : []).filter(Boolean);
