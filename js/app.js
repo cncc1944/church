@@ -412,7 +412,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=83" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div id="livetop">' + (L.live ? liveBar() : '') + '</div><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=84" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div id="livetop">' + (L.live ? liveBar() : '') + '</div><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -712,8 +712,16 @@
      방송이 시작되면 띠가 빨갛게 바뀌고, 이 화면을 열어 두었으면 저절로 재생돼요 */
   var L = { live: null, next: null, at: 0, known: false, busy: false, seen: null, over: false };
   function liveBar() {
-    var v = L.live;
-    return '<a class="livebar' + (v ? ' on' : '') + '" href="#/live" data-livebar>' + icon(LIVE[2]) + '<span><strong>' + (v ? '지금 방송 중' : '실시간 예배 보기') + '</strong><small>' + esc(v ? v.title : liveWhen() || '방송이 시작되면 바로 볼 수 있습니다') + '</small></span>' + (v ? '<b>보기</b>' : '') + '</a>';
+    var v = L.live, t = liveNext();
+    return '<a class="livebar' + (v ? ' on' : '') + '" href="#/live" data-livebar><span class="lt">' + icon(LIVE[2]) + '<strong>' + (v ? '지금 방송 중' : '실시간 예배 보기') + '</strong>' + (v ? '<b>보기</b>' : '') + '</span>' +
+      (v || t ? '<span class="lw">' + (v ? '<span>' + esc(v.title) + '</span>' : '<small>' + t[0] + '</small><span>' + esc(t[1]) + '</span>') + '</span>' : '') + '</a>';
+  }
+  /** 띠에 한 줄로 들어가게 짧게: ['다음 예배', '내일 오후 11:00'] */
+  function liveNext() {
+    var n = L.next, w, near = function (k, d) { return (['오늘', '내일', '모레'][k] || day(d)) + ' '; };
+    if (n) { var h = +n.at.slice(11, 13), d = n.at.slice(0, 10); return ['방송 예정', near(gap(d), d) + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + n.at.slice(14)]; }
+    w = nextWorship(false);
+    return w ? (w.live ? ['지금은', '예배 시간입니다'] : ['다음 예배', near(w.n, w.date) + w.x.time]) : null;
   }
   function liveWhen() {
     var n = L.next, w;
@@ -724,7 +732,7 @@
   function liveView() {
     var v = L.live, tube = web(set('유튜브')) ? out(set('유튜브').replace(/\/$/, '') + '/streams', '유튜브 채널에서 보기', 'line') : '', again = '<a class="btn line" href="#/video">지난 예배 다시보기</a>';
     if (v) L.seen = v.id;
-    if (v) return page('실시간 예배', '<p class="onair"><b>방송 중</b><strong>' + esc(v.title) + '</strong></p>' +
+    if (v) return page('실시간 예배', '<p class="liveon"><b>방송 중</b><strong>' + esc(v.title) + '</strong></p>' +
       (v.embed ? player(v.id, v.title, true) + '<p class="meta">소리가 나지 않거나 멈춰 있으면 화면 가운데를 한 번 눌러 주세요.</p>' : '<p class="card">이 방송은 유튜브에서만 볼 수 있습니다.</p>') +
       '<div id="liveend" role="status"></div>' + out('https://www.youtube.com/watch?v=' + v.id, '유튜브에서 보기', v.embed ? 'line' : '') + again);
     return page('실시간 예배', '<div class="card livewait"><span aria-hidden="true">' + icon(LIVE[2]) + '</span><h2>' + (L.known ? '지금은 방송이 없습니다' : L.at ? '방송을 확인하지 못했습니다' : '방송을 찾고 있습니다') + '</h2><p>' + esc(liveWhen()) + '</p><p class="meta">이 화면을 열어 두시면 방송이 시작될 때 저절로 나옵니다.</p><button type="button" class="btn" id="liveask">방송 다시 확인하기</button></div>' +
