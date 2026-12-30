@@ -146,7 +146,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .fs svg{width:1.3rem;height:1.3rem}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=79) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=80) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
@@ -1002,3 +1002,13 @@ html.big .hop .size-btn{padding:0 .55rem;font-size:.86rem}
 .hubg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr));gap:.6rem}.hubg.o3{grid-template-columns:repeat(auto-fill,minmax(min(100%,8.6rem),1fr))}
 .hubg .btn{width:100%;min-width:0;padding-inline:.6rem;text-align:center;word-break:keep-all}
 .orgside .top{--blue:#1D4F9C}
+a.tkey{text-decoration:none}
+/* 주보 사진으로 한 번에 올리기 */
+.quad{position:relative;margin:.8rem;touch-action:none}.quad canvas{display:block;width:100%;height:auto;border-radius:4px}
+.quad svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.quad polygon{fill:none;stroke:#FFC400;stroke-width:3;vector-effect:non-scaling-stroke}
+.quad button{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:none;touch-action:none;cursor:grab}
+.quad button::before{content:'';position:absolute;inset:9px;border:3px solid #14202F;border-radius:50%;background:rgba(255,196,0,.75)}
+.ppages{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:0;padding:0;list-style:none}.ppages li{display:flex;flex-direction:column;gap:.35rem}.ppages img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff}
+.ppages span{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}.ppages button{min-height:44px;border:1.5px solid var(--edge);border-radius:10px;background:#fff;color:var(--blue);font-size:.95rem;font-weight:600}.ppages button:disabled{opacity:.35}
+.pon{display:flex;align-items:center;gap:.6rem;min-height:48px;font-size:1.05rem}.pon input{width:1.5rem;height:1.5rem;min-height:0;margin:0;accent-color:var(--blue);flex:none}.pitem:has(.pon input[name^=on]:not(:checked)) .field{opacity:.45}
+@media (min-width:700px){.ppages{grid-template-columns:repeat(4,1fr)}}

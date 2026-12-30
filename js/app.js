@@ -406,7 +406,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=79" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=80" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu(MENU) + '</div><div class="cols"><div class="col">' +
@@ -1157,7 +1157,7 @@
     if (item) h = '<h2 class="ytitle">' + esc(item.title) + '</h2>' + newsBody(item) + '<a class="btn line" href="' + orgHash(id, at) + '">' + { notice: '공지 목록 보기', note: '묵상 노트 더보기', paper: '주보 목록 보기', '': esc(o.name) + ' 홈으로' }[at] + '</a>';
     else if (/^D/.test(sub)) h = '<p class="empty">' + (d.news ? '글이 내려갔거나 볼 수 없는 글입니다.' : none) + '</p>';
     else if (at === 'notice') h = news.length ? newsRows(id, news) : empty;
-    else if (at === 'paper') h = papers.length ? covers(id, papers) : empty;
+    else if (at === 'paper') h = (id === 'O02' || id === 'O03' ? '<a class="tkey" href="admin.html#/paper/' + esc(id) + '">주보 올리기</a>' : '') + (papers.length ? covers(id, papers) : empty);
     else if (at === 'note') h = '<button type="button" class="tkey" data-tadmin="' + esc(id) + '" data-what="notes">제출 확인</button><h2 class="ytitle">오늘의 묵상 노트</h2>' + (notes.length ? noteRows(id, notes) : empty);
     else if (at === 'talent') h = o.talent ? talentHtml(o, d) : '<p class="empty">지금은 점수판을 쓰지 않습니다.</p>';
     else if (at === 'qt') h = qtWord() + boardPart(id, 0, 'qt');

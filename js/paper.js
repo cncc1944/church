@@ -22,18 +22,18 @@
   function corners(c) {
     var full = [[0, 0], [1, 0], [1, 1], [0, 1]], k = 360 / Math.max(c.width, c.height), s = canvas(c.width * k, c.height * k), w = s.width, h = s.height;
     ctx(s).drawImage(c, 0, 0, w, h);
-    var G = gray(s), H = new Array(256).fill(0), i, sum = 0, n = G.length;
-    for (i = 0; i < n; i++) { H[G[i]]++; sum += G[i]; }
-    for (var t = 0, wb = 0, sb = 0, best = -1, T = 128; t < 256; t++) { wb += H[t]; if (!wb || wb === n) continue; sb += t * H[t]; var m = sb / wb - (sum - sb) / (n - wb), v = wb * (n - wb) * m * m; if (v > best) { best = v; T = t; } }
-    var rim = [], x, y, b = 3;
+    var G = gray(s), H = new Array(256).fill(0), i, sum = 0, all = 0, n = G.length;
+        var rim = [], x, y, b = 3;
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (x < b || y < b || x >= w - b || y >= h - b) rim.push(G[y * w + x]);
     rim.sort(function (a, b) { return a - b; });
     var edge = rim[rim.length >> 1]; if (edge > 225) return full;
     // 테두리(책상)보다 밝은 곳을 가장자리에서부터 이어 보며, 책상이 아닌 덩어리를 종이로 봐요
     // 종이의 색 있는 머리띠까지 책상으로 보지 않게, 책상과 색이 많이 다르면 종이로 쳐요
-    var lim = Math.max(edge + 14, T), out = new Uint8Array(n), st = [], D = ctx(s).getImageData(0, 0, w, h).data, cr = [], cb = [], mid = function (a) { a.sort(function (p, q) { return p - q; }); return a[a.length >> 1]; };
+    var out = new Uint8Array(n), st = [], D = ctx(s).getImageData(0, 0, w, h).data, cr = [], cb = [], mid = function (a) { a.sort(function (p, q) { return p - q; }); return a[a.length >> 1]; };
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (x < b || y < b || x >= w - b || y >= h - b) { i = y * w + x; cr.push(D[i * 4] - G[i]); cb.push(D[i * 4 + 2] - G[i]); }
-    var mr = mid(cr), mb = mid(cb); for (i = 0; i < n; i++) if (Math.abs(D[i * 4] - G[i] - mr) + Math.abs(D[i * 4 + 2] - G[i] - mb) > 30) G[i] = 255;
+    var mr = mid(cr), mb = mid(cb); for (i = 0; i < n; i++) if (Math.abs(D[i * 4] - G[i] - mr) + Math.abs(D[i * 4 + 2] - G[i] - mb) > 30) G[i] = 255; else { H[G[i]]++; sum += G[i]; all++; }
+    for (var t = 0, wb = 0, sb = 0, best = -1, T = 128, hi = 255; t < 256; t++) { wb += H[t]; if (!wb || wb === all) continue; sb += t * H[t]; var m = sb / wb - (sum - sb) / (all - wb), v = wb * (all - wb) * m * m; if (v > best) { best = v; T = t; hi = (sum - sb) / (all - wb); } }
+    var lim = Math.max(edge + 14, T + (hi - T) * .4);
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) if ((x < 1 || y < 1 || x >= w - 1 || y >= h - 1) && G[y * w + x] < lim) { out[y * w + x] = 1; st.push(y * w + x); }
     while (st.length) { i = st.pop(); x = i % w; [i - 1, i + 1, i - w, i + w].forEach(function (j, q) { if (j < 0 || j >= n || q === 0 && !x || q === 1 && x === w - 1 || out[j] || G[j] >= lim) return; out[j] = 1; st.push(j); }); }
     var row = [], col = new Array(w).fill(0), P = [[1e9], [-1e9], [-1e9], [1e9]], area = 0;
@@ -120,5 +120,93 @@
     return o;
   }
   function jpeg(c, q) { return new Promise(function (ok, no) { c.toBlob(function (b) { if (b) ok(b); else no({ code: 'bad_file' }); }, 'image/jpeg', q || .86); }); }
-  window.CHURCH_PAPER = { load: load, turn: turn, corners: corners, flat: flat, halves: halves, lines: lines, jpeg: jpeg };
+
+  /* ---------- 읽은 글 나누기 ---------- */
+  var ALONE = /^(그|이|저|한|두|세|네|더|잘|꼭|수|것|때|및|새|온|주|또|즉|총|약|곧|다|안|못|왜|좀|큰|첫|매|각|전|후|내|제|우리)$/;
+  var TAIL = /^(요|다|니다|습니다|입니다|합니다|됩니다|은|는|을|를|이|가|에|의|도|로|와|과|며|고|서|게|지|에서|에게|까지|부터|으로|이라|하고|하며|해요|예요|이에요|세요|시다|어요|아요)([.,!?~)\s]|$)/;
+  /** 줄이 바뀌며 끊긴 낱말을 이어요 (누리는 시 + 간 되길 -> 시간 되길) */
+  function glue(a, b) {
+    var x = (a.match(/(\S+)$/) || ['', ''])[1], y = (b.match(/^(\S+)/) || ['', ''])[1];
+    var cut = /[가-힣]$/.test(a) && /^[가-힣]/.test(b) && (x.length === 1 && !ALONE.test(x) || y.length === 1 && !ALONE.test(y) || TAIL.test(b) && !/[은는을를에의며고]$/.test(x));
+    return a + (cut ? '' : ' ') + b;
+  }
+  var STOP = /[.!?~。:]["')\]]*$/, ITEM = /^(일정|일시|날짜|시간|때|장소|곳|주제|말씀|대상|회비|준비물|준비|강사|신청|문의|내용|참가비|\d{1,2}월 ?\d{1,2}일)\s*:/;
+  function tidy(l) { return l.replace(/[\u2020\u271D\u271E\u2606\u2605*]+/g, ' ').replace(/^[\s\u25B6\u25B8\u25BA\u2023\u2022\u25AA\u25CF\u25A0\u25A1\u25C6\u25C7\u00B7\-\u1100-\u11FF]+/, '').replace(/[\s\u1100-\u11FF]+$/, '').replace(/\s+/g, ' ').replace(/\s+:/g, ':').trim().split(' ').reduce(function (o, w) { var p = o[o.length - 1]; if (p && p.length === 1 && /[가-힣]/.test(p) && !ALONE.test(p) && (TAIL.test(w) || p === '예' && /^정/.test(w))) o[o.length - 1] = p + w; else o.push(w); return o; }, []).join(' '); }
+  function join(L) { var o = []; L.forEach(function (l) { if (o.length && !STOP.test(o[o.length - 1]) && !ITEM.test(l) && !ITEM.test(o[o.length - 1])) o[o.length - 1] = glue(o[o.length - 1], l); else o.push(l); }); return o; }
+  function kind(L) {
+    var t = L.join('\n'), n = [/발행일|예배 ?(&|와|및)? ?(예배 )?안내|예배 ?시간|예배 ?장소|TEL|이름 ?:/g, /예배 ?순서|사도신경|신앙고백|대표기도|봉헌|축도|성경봉독|주기도문/g, /묵상 ?노트|큐티|QT|말씀 (이해|나누)|실천하기|\[ *\]|\( {2,}\)/g, /News|소식|광고|알림|안내드|환영합니다|뭐 ?하나요|^\d{1,2}[.)] /gim].map(function (r) { return (t.match(r) || []).length; });
+    var m = Math.max.apply(null, n); return m < 2 ? '' : ['표지', '예배순서', '묵상노트', '광고'][n.indexOf(m)];
+  }
+  var LABEL = /^(묵 ?상|예배 ?부름|입 ?례(송)?|경배와 ?찬양|찬 ?양|찬 ?송|신앙 ?고백|사도 ?신경|대표 ?기도|기 ?도|광 ?고|교회 ?소식|성경 ?봉독|성 ?경|말 ?씀|설 ?교|봉헌 ?찬양|봉헌 ?기도|봉 ?헌|헌 ?금( ?기도)?|결단 ?찬양|축 ?도|주기도문?|주 ?기도|반별 ?(모임|활동)|공과 ?공부|폐 ?회|암송|성시 ?교독|특 ?송|율동|인 ?사)\s*:?\s+(.+)$/;
+  function orderOf(L) { var o = []; L.forEach(function (l) { var m = LABEL.exec(l); if (m && !/현금위원|헌금위원|일자/.test(l)) o.push(m[1].replace(/ /g, '') + ': ' + m[m.length - 1].trim()); }); return o.length > 2 ? '예배 순서\n' + o.join('\n') : ''; }
+  function dutyOf(L, date) {
+    var at = L.findIndex(function (l) { return /(일자|날짜).*(기도|설교)/.test(l); }), rows = [], all = '', months = {};
+    if (at < 0) return null;
+    L.slice(at + 1).forEach(function (l) {
+      var parts = l.split(/(?=(?:^|\s)\d{1,2}\s?\/\s?\d{1,2}(?:\s|$))/);
+      parts.forEach(function (p) {
+        p = p.trim(); var m = /^(\d{1,2})\s?\/\s?(\d{1,2})\s*(.*)$/.exec(p); if (/추후 ?공지|미정/.test(p)) { all = '추후 공지'; p = p.replace(/.*(추후 ?공지|미정)/, ''); if (!m) return; m[3] = m[3].replace(/추후 ?공지|미정/, ''); }
+        if (!m) return;
+        var c = ['', '', ''], w = (m[3].match(/\S+(?: ?통합 ?예배| ?연합 ?예배)|[가-힣]{2,4} ?(?:부장 ?|부감 ?|총무 ?|담임 ?|부 ?)?(?:선생님|목사님|전도사님|강도사님|교사|학생|어린이|집사님?|권사님?|장로님?|목사|전도사)|[가-힣]+/g) || []).map(function (x) { return x.trim(); });
+        w.forEach(function (x) { var k = /목사|전도사|강도사/.test(x) ? 2 : /학생|어린이/.test(x) ? 1 : 0; if (c[k]) k = [0, 1, 2].filter(function (z) { return !c[z]; })[0]; if (k !== undefined) c[k] = x; });
+        months[m[1]] = 1; rows.push([m[1] + '/' + m[2]].concat(c));
+      });
+    });
+    if (rows.length < 2) return null;
+    rows.forEach(function (r) { if (!r[3] && all) r[3] = all; });
+    var mo = +Object.keys(months)[0], y = +date.slice(0, 4) + (mo < +date.slice(5, 7) - 6 ? 1 : 0);
+    return { title: y + '년 ' + mo + '월 예배위원', body: ['일자 | 대표기도 | 헌금위원 | 설교'].concat(rows.map(function (r) { return r.join(' | '); })).join('\n') };
+  }
+  function verse(t) { return t.replace(/[\s+*xX]+$/, '').replace(/\s*\[\s*([^\]]*?)\s*\]\s*/, function (_, v) { return ' (' + v + ')'; }).replace(/(\d+)장 ?(\d+)(절?) ?([~-]) ?(\d+)절/, '$1:$2~$5').replace(/(\d+)장 ?(\d+)절/, '$1:$2').trim(); }
+  function noteOf(L) {
+    var title = '', o = [], buf = [], num = 0, asked = false;
+    var flush = function () { if (buf.length) { var j = join(buf); o = o.concat(j); buf = []; } };
+    var space = function () { if (num && asked) { flush(); o.push('[적기]'); } asked = false; };
+    for (var i = 0; i < L.length; i++) {
+      var l = tidy(L[i]).replace(/\[\s*\]|\(\s{2,}\)|_{3,}/g, '[ ]').replace(/\[ \](?=[가-힣])/g, '[ ]').replace(/\s+\[ \]/g, ' [ ]'), m;
+      if (!l || /^(오늘의 )?묵상 ?노트$/.test(l)) continue;
+      if (/^(봉헌|헌금|결단|파송) ?찬양/.test(l)) break; // 가사는 옮기지 않아요
+      if (!title && (m = /^(?:제목|말씀 제목) ?: ?(.+)$/.exec(l))) { title = verse(m[1]); continue; }
+      if ((m = /^(\d{1,2})[.)] ?(.+)$/.exec(l))) { space(); flush(); num++; o.push(m[1] + '. ' + m[2]); asked = !/\[ \]/.test(m[2]); if (/^\d{1,2}절/.test((L[i + 1] || '').replace(/^[^\d가-힣]+/, ''))) asked = false; continue; }
+      if (/\[ \]/.test(l)) asked = false;
+      if (/제목 ?:$/.test(l)) l = l.replace(/ ?:$/, '');
+      if (/^나의 /.test(l)) { flush(); }
+      buf.push(l);
+    }
+    flush();
+    // 빈칸이 있는 문제는 빈칸이 답이고, 나머지는 길게 적는 칸을 둬요
+    var out = [], has = false, open = false; o.forEach(function (l) { if (/^\d{1,2}\. /.test(l)) { if (open && !has) out.push('[적기]'); open = true; has = false; } if (l === '[적기]') return; if (/\[ \]/.test(l)) has = true; out.push(l); }); if (open && !has) out.push('[적기]');
+    return num || /\[ \]/.test(out.join('')) ? { title: title, body: out.join('\n') } : null;
+  }
+  function newsOf(L) {
+    var o = [], cur = null, plan = [], ptitle = '';
+    L.map(tidy).forEach(function (l) {
+      var m; if (!l || /^(중고등부|어린이부|청소년부|유치부|초등부)?('s)?( ?weekly)?( ?news)?$/i.test(l) || /^(교회 ?소식|광고|알림)$/.test(l)) return;
+      if (/^\d{1,2}월에? ?뭐 ?하나요/.test(l)) { ptitle = l; return; }
+      if ((m = /^[\[|\s]*(\d{1,2})일[\s\[|\]]+(.+?)[\s\]|]*$/.exec(l)) && m[2].length < 30) { plan.push(m[1] + '일: ' + m[2]); return; }
+      if ((m = /^(\d{1,2})[.)] ?(\D.*)$/.exec(l)) && +m[1] <= 20 && (!o.length || +m[1] > o[o.length - 1].no)) { cur = { no: +m[1], title: m[2], b: [] }; o.push(cur); return; }
+      if (!cur) return;
+      if (!cur.b.length && !/[.!?~]$|안내$|공지$|모임$|예배$/.test(cur.title) && l.length < 26 && /[!?~]$/.test(l)) { cur.title += ' ' + l; return; }
+      cur.b.push(l.replace(/^\S (?=(일정|일시|장소|주제|말씀|대상|회비|준비물|문의)\s*:)/, ''));
+    });
+    o = o.map(function (n) { return { title: n.title, body: join(n.b).join('\n'), hello: /환영(합니다|해요)/.test(n.title) }; });
+    if (plan.length > 2) o.push({ title: ptitle || '이달에 뭐하나요?', body: plan.join('\n') });
+    return o;
+  }
+  function sunday(d) { var t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + (7 - t.getUTCDay()) % 7); return t.toISOString().slice(0, 10); }
+  /** 쪽마다 읽은 줄들 -> 앱에 올릴 글 */
+  function sort(pages, org, today) {
+    var P = pages.map(function (L, i) { return { i: i, lines: L, kind: kind(L) }; }), rank = { '표지': 0, '예배순서': 1, '묵상노트': 2, '광고': 3, '': 4 };
+    // 이름을 못 찾은 쪽은 원래 자리(앞면 왼쪽 광고, 오른쪽 표지, 안쪽 왼쪽 순서, 오른쪽 묵상)를 따라요
+    var used = {}; P.forEach(function (p) { if (used[p.kind]) p.kind = ''; else if (p.kind) used[p.kind] = 1; });
+    P.forEach(function (p) { if (!p.kind && P.length === 4) { var k = ['광고', '표지', '예배순서', '묵상노트'].filter(function (x) { return !used[x]; }); if (k.length === 1) { p.kind = k[0]; used[k[0]] = 1; } } });
+    var by = function (k) { var p = P.filter(function (x) { return x.kind === k; })[0]; return p ? p.lines : []; }, every = [].concat.apply([], P.map(function (p) { return p.lines; }));
+    var cover = by('표지'), t = (cover.length ? cover : every).join('\n'), m = /(20\d\d)\s?[.년/-]\s?(\d{1,2})\s?[.월/-]\s?(\d{1,2})/.exec(t), two = function (n) { return ('0' + n).slice(-2); };
+    var date = m && +m[2] < 13 && +m[3] < 32 ? m[1] + '-' + two(m[2]) + '-' + two(m[3]) : sunday(today), when = +date.slice(5, 7) + '월 ' + +date.slice(8) + '일 ';
+    var one = P.length < 3; // 한두 쪽짜리 주보는 한 쪽에 여러 가지가 함께 있어요
+    return { found: !!m, date: date, title: when + (/통합 ?예배/.test(cover.join(' ')) ? '교회부서 통합예배 주보' : org + ' 주보'), order: orderOf(by('예배순서').length ? by('예배순서') : every), duty: dutyOf(every, date),
+      note: noteOf(by('묵상노트').length ? by('묵상노트') : one ? every : []), news: newsOf(by('광고').length ? by('광고') : one ? every : []),
+      pages: P.slice().sort(function (a, b) { return rank[a.kind] - rank[b.kind] || a.i - b.i; }).map(function (p) { return { i: p.i, kind: p.kind }; }) };
+  }
+  window.CHURCH_PAPER = { sort: sort, load: load, turn: turn, corners: corners, flat: flat, halves: halves, lines: lines, jpeg: jpeg };
 })();

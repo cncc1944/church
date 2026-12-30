@@ -87,7 +87,7 @@
   /** 지금 화면이 한 기관의 일인지(기관별), 교회 전체의 일인지 */
   function orgSide() {
     var p = location.hash.slice(2).split('/').map(decodeURIComponent), f = S.forms[p[1]];
-    return p[0] === 'org' || p[0] === 'orgs' || p[0] === 'score' || p[0] === 'view' && !only || p[0] === 'notes' && p[1] !== 'CH' || (p[0] === 'list' || p[0] === 'edit') && (p[1] === '기관' || !!f && !!f.board);
+    return p[0] === 'org' || p[0] === 'orgs' || p[0] === 'paper' || p[0] === 'score' || p[0] === 'view' && !only || p[0] === 'notes' && p[1] !== 'CH' || (p[0] === 'list' || p[0] === 'edit') && (p[1] === '기관' || !!f && !!f.board);
   }
   function err(e) { var b = $('#err'); if (b) { b.innerHTML = '<p class="error">' + esc(say(e)) + '</p>'; b.scrollIntoView({ block: 'center' }); } }
   function busy(form, on, text) {
@@ -106,12 +106,12 @@
       show((IN === 'CH' ? '목사님이나 전체관리자' : SCHOOL[IN] ? SCHOOL[IN] + ' 선생님' : '기관관리자') + (SCHOOL[IN] ? '으로' : '로') + ' 로그인해 주세요', '<p>' + (INP === 'notes' ? '제출한 묵상 노트는' : '달란트는') + ' ' + (IN === 'CH' ? '목사님과 전체관리자가 ' : (SCHOOL[IN] ? SCHOOL[IN] + ' 선생님' : '이 기관의 관리자') + (SCHOOL[IN] ? '과' : '와') + ' 목사님, 전체관리자가 ') + (INP === 'notes' ? '봅니다' : '관리합니다') + '.</p><form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') + input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form><a class="btn line" href="#/join">초대 코드로 시작하기</a>');
       return submit(function (v) { return api('login', { id: v.id, pw: v.pw }).then(function (d) { enter(d); go('#/'); }); });
     }
-    var at = location.hash === '#/pastor' ? 'pastor' : /^#\/org(\/|$)/.test(location.hash) ? 'org' : '', oid = at === 'org' ? decodeURIComponent(location.hash.split('/')[2] || '') : '', part = SCHOOL[oid], other = oid && !part && FROM.org === oid ? FROM.name : '';
+    var at = location.hash === '#/pastor' ? 'pastor' : /^#\/(org|paper)(\/|$)/.test(location.hash) ? 'org' : '', oid = at === 'org' ? decodeURIComponent(location.hash.split('/')[2] || '') : '', part = SCHOOL[oid], other = oid && !part && FROM.org === oid ? FROM.name : '';
     show({ pastor: (SCHOOL[FROM.org] ? '목사님' : '목회자') + ' 로그인', org: part ? part + ' 선생님 로그인' : (other ? other + ' 관리자' : '기관관리자') + ' 로그인', '': '전체관리자 로그인' }[at], '<nav class="doors" aria-label="로그인 고르기">' + [['', part ? '관리자' : '전체관리자'], ['org', part ? '선생님' : '기관관리자'], ['pastor', part || SCHOOL[FROM.org] ? '목사님' : '목회자']].map(function (d) { return '<a class="btn ' + (d[0] === at ? '' : 'line') + '" href="#/' + d[0] + '"' + (d[0] === at ? ' aria-current="page"' : '') + '>' + d[1] + '</a>'; }).join('') + '</nav>' +
       '<p>' + { pastor: '기도·심방 부탁과 비밀글을 읽고, 교회 소식과 일정, 게시판을 관리하실 수 있습니다.', org: part ? part + ' 선생님이 공지, 온라인 주보, 게시판과 달란트를 관리하는 곳입니다.' : '맡은 기관의 공지, 온라인 주보, 게시판과 달란트 점수판을 관리합니다. 유치부, 어린이부, 청소년부 선생님도 여기에서 로그인합니다.', '': '교회 앱의 모든 내용과 관리자를 관리합니다.' }[at] + '</p>' + '<form class="stack" id="f">' + input('id', '아이디', 'text', 'autocomplete="username" autocapitalize="none" required') +
       input('pw', '비밀번호', 'password', 'autocomplete="current-password" required') + '<button class="btn" type="submit">로그인</button></form>' +
       '<a class="btn line" href="#/join">초대 코드로 시작하기</a><p class="meta">처음이시거나 비밀번호를 잊으셨으면 전체관리자에게 초대 코드를 받아 주세요.</p>');
-    submit(function (v) { return api('login', { id: v.id, pw: v.pw }).then(function (d) { enter(d); go(oid ? '#/org/' + encodeURIComponent(oid) : '#/'); }); });
+    submit(function (v) { return api('login', { id: v.id, pw: v.pw }).then(function (d) { enter(d); go(oid ? (/^#\/paper/.test(location.hash) ? '#/paper/' : '#/org/') + encodeURIComponent(oid) : '#/'); }); });
   }
   function join() {
     show('초대 코드로 시작하기', '<form class="stack" id="f">' + input('code', '초대 코드', 'text', 'autocomplete="one-time-code" inputmode="numeric" maxlength="6" required', '숫자 여섯 자리') +
@@ -199,7 +199,7 @@
     show(o.name + ' 관리', '<p>' + esc(S.me.title) + ', 환영합니다.</p>' +
       (o.score ? '<section><h2>' + esc(o.name) + ' 달란트 점수판</h2>' + a('#/score/' + encodeURIComponent(o.id), '달란트 주기') + a('#/score/' + encodeURIComponent(o.id) + '/log', '부여 일지', 'line') + a('#/score/' + encodeURIComponent(o.id) + '/sum', '집계 보기', 'line') + a('./#/community/' + encodeURIComponent(o.id) + '/talent', '누구나 보는 현황판', 'line') + '</section>' : '') +
       (o.note ? '<section><h2>' + esc(o.name) + ' 묵상 노트</h2>' + a('#/notes/' + encodeURIComponent(o.id), '제출한 노트 보기') + '</section>' : '') +
-      '<section><h2>' + esc(o.name) + ' ' + news(o) + '</h2>' + a(L('기관소식', 'edit'), '새로 올리기') + a(L('기관소식'), '올린 글 보기·고치기', 'line') + '</section>' +
+      '<section><h2>' + esc(o.name) + ' ' + news(o) + '</h2>' + (paper(o) ? a('#/paper/' + encodeURIComponent(o.id), '주보 사진으로 한 번에 올리기') + '<p class="meta">사진만 고르면 온라인 주보, 공지, 묵상 노트, 예배위원으로 나눠 줍니다.</p>' : '') + a(L('기관소식', 'edit'), paper(o) ? '하나씩 직접 쓰기' : '새로 올리기', paper(o) ? 'line' : '') + a(L('기관소식'), '올린 글 보기·고치기', 'line') + '</section>' +
       '<section><h2>' + esc(o.name) + ' 게시판</h2>' + a(L('게시글'), '게시판 글 관리', 'line') + a(L('댓글'), '댓글 관리', 'line') + '</section>' +
       '<section><h2>' + esc(o.name) + ' 화면</h2>' + (o.id ? a(L('기관', 'edit') + '/' + encodeURIComponent(o.id), '소개, 연결 사이트, 점수판 그림 고치기', 'line') + a('./#/community/' + encodeURIComponent(o.id), '앱에서 보기', 'line') : '') + '</section>' +
       '<div class="stack">' + (boss ? '<a class="btn line" href="#/orgs">다른 기관 고르기</a>' : '<a class="btn line" href="#/password">비밀번호 바꾸기</a>') + '<button class="btn line" type="button" id="bye">로그아웃</button></div>');
@@ -633,6 +633,106 @@
     return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = function () { no({ code: 'bad_file' }); }; r.readAsDataURL(b); });
   }
 
+  /* ---------- 주보 사진으로 한 번에 올리기 (어린이부, 청소년부) ---------- */
+  function paperUp(org) {
+    var o = S.orgs.filter(function (x) { return x.id === org; })[0], K = window.CHURCH_PAPER, my = ++seq, pics = [], tab = '기관소식';
+    if (!o || !paper(o)) return go('#/');
+    var back = ['#/org/' + encodeURIComponent(org), '올리지 않고 돌아가기'], alive = function () { return my === seq && $('#pp'); };
+    var bad = function (e) { if (my !== seq) return; if (!S.token) login(); err(e && e.code ? e : { code: '' }); };
+    if (S.me.role === '기관') back[0] = '#/';
+    show(o.name + ' 주보 한 번에 올리기', '<div id="pp" class="stack"></div>', back);
+    pick();
+
+    function pick() {
+      $('#pp').innerHTML = '<p>주보 앞면과 안쪽 면 사진을 고르면 글을 읽어 온라인 주보, 공지, 묵상 노트, 예배위원으로 나눠 드립니다. 올리기 전에 한 번 확인하실 수 있습니다.</p>' +
+        '<div class="field"><label for="ph">주보 사진 고르기 (두 장, 많으면 네 장까지)</label><input id="ph" type="file" accept="image/*" multiple><small class="meta">종이 네 모서리가 다 나오게 바로 위에서 찍거나 스캔해 주세요. 사진은 실제 주보 그대로 올라갑니다.</small></div><div id="shots" class="stack"></div>' +
+        (pics.length ? '<button type="button" class="btn" id="read">글 읽고 정리하기</button>' : '');
+      pics.forEach(shot);
+      $('#ph').onchange = function () {
+        var F = Array.prototype.slice.call(this.files).sort(function (a, b) { return a.name.localeCompare(b.name, 'ko', { numeric: true }); }); if (!F.length) return;
+        if (F.length + pics.length > 4) return err({ code: 'bad_value', detail: '사진은 네 장까지입니다' });
+        this.disabled = true; dirty = true; $('#err').innerHTML = '';
+        F.reduce(function (p, f) { return p.then(function () { return K.load(f); }).then(function (c) { pics.push({ c: c, q: K.corners(c), two: c.width > c.height * 1.1 }); }); }, Promise.resolve()).then(function () { if (alive()) pick(); }).catch(function (e) { if (alive()) pick(); bad(e); });
+      };
+      if ($('#read')) $('#read').onclick = read;
+    }
+    /** 사진 한 장: 모서리를 끌어 맞추고, 돌리고, 뺄 수 있어요 */
+    function shot(p, i) {
+      var d = document.createElement('section'), full = p.q.every(function (z, k) { return z[0] === [0, 1, 1, 0][k] && z[1] === [0, 0, 1, 1][k]; });
+      d.className = 'card stack shot'; d.innerHTML = '<h2>' + (i + 1) + '번째 사진</h2><div class="quad"><canvas></canvas><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon></polygon></svg>' + [0, 1, 2, 3].map(function (k) { return '<button type="button" data-k="' + k + '" aria-label="' + ['왼쪽 위', '오른쪽 위', '오른쪽 아래', '왼쪽 아래'][k] + ' 모서리"></button>'; }).join('') + '</div><p class="meta">' + (full ? '사진 전체를 주보로 씁니다. 둘레에 책상이 보이면 동그라미를 종이 모서리로 끌어 주세요.' : '노란 선이 종이 가장자리와 맞는지 보고, 다르면 동그라미를 끌어 맞춰 주세요.') + '</p>' +
+        '<div class="radios"><label><input type="radio" name="two' + i + '" value="1"' + (p.two ? ' checked' : '') + '>두 쪽이 나온 사진</label><label><input type="radio" name="two' + i + '" value=""' + (p.two ? '' : ' checked') + '>한 쪽만 나온 사진</label></div><div class="two"><button type="button" class="btn line" data-turn>옆으로 돌리기</button><button type="button" class="btn danger" data-out>이 사진 빼기</button></div>';
+      $('#shots').appendChild(d);
+      var c = d.querySelector('canvas'), z = Math.min(1, 900 / Math.max(p.c.width, p.c.height)), box = d.querySelector('.quad'), dots = d.querySelectorAll('[data-k]');
+      c.width = p.c.width * z; c.height = p.c.height * z; c.getContext('2d').drawImage(p.c, 0, 0, c.width, c.height);
+      var paint = function () { d.querySelector('polygon').setAttribute('points', p.q.map(function (a) { return a[0] * 100 + ',' + a[1] * 100; }).join(' ')); dots.forEach(function (b, k) { b.style.left = p.q[k][0] * 100 + '%'; b.style.top = p.q[k][1] * 100 + '%'; }); };
+      paint();
+      var set = function (k, x, y) { p.q[k] = [Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y))]; paint(); };
+      dots.forEach(function (b, k) {
+        b.onpointerdown = function (e) { e.preventDefault(); b.setPointerCapture(e.pointerId); b.onpointermove = function (v) { var r = box.getBoundingClientRect(); set(k, (v.clientX - r.left) / r.width, (v.clientY - r.top) / r.height); }; };
+        b.onpointerup = b.onpointercancel = function () { b.onpointermove = null; };
+        b.onkeydown = function (e) { var m = { ArrowLeft: [-.005, 0], ArrowRight: [.005, 0], ArrowUp: [0, -.005], ArrowDown: [0, .005] }[e.key]; if (m) { e.preventDefault(); set(k, p.q[k][0] + m[0], p.q[k][1] + m[1]); } };
+      });
+      d.querySelectorAll('input').forEach(function (r) { r.onchange = function () { p.two = !!r.value; }; });
+      d.querySelector('[data-turn]').onclick = function () { p.c = K.turn(p.c); p.q = K.corners(p.c); p.two = p.c.width > p.c.height * 1.1; pick(); };
+      d.querySelector('[data-out]').onclick = function () { pics.splice(i, 1); pick(); };
+    }
+    function wait(t) { var e = $('#pp'); if (e) e.innerHTML = '<p class="card" role="status"><strong>' + esc(t) + '</strong><br>1분쯤 걸릴 수 있습니다. 화면을 닫지 말아 주세요.</p>'; }
+    function pause() { return new Promise(function (ok) { setTimeout(ok, 40); }); }
+    function read() {
+      var pages = [], text = [], old = []; $('#err').innerHTML = ''; wait('사진을 펴고 있습니다.'); window.scrollTo(0, 0);
+      pics.reduce(function (p, x) { return p.then(pause).then(function () { var f = K.flat(x.c, x.q, x.two); pages = pages.concat(x.two ? K.halves(f) : [f]); }); }, Promise.resolve())
+        .then(function () { return api('list', { tab: tab }); }).then(function (d) { old = d.rows.filter(function (r) { return r['기관ID'] === org && r['상태'] === '게시'; }); })
+        .then(function () {
+          return pages.reduce(function (p, c, i) {
+            return p.then(function () { if (!alive()) throw { code: 'gone' }; wait(pages.length + '쪽 가운데 ' + (i + 1) + '번째 쪽을 읽고 있습니다.'); return pause(); })
+              .then(function () { return K.jpeg(K.lines(c)); }).then(base64).then(function (b) { return api('paperRead', { org: org, data: b }); }).then(function (d) { text.push(d.lines); });
+          }, Promise.resolve());
+        }).then(function () { if (alive()) check(pages, K.sort(text, o.name, today()), old); }).catch(function (e) { if (e.code === 'gone' || my !== seq) return; if (alive()) pick(); bad(e); });
+    }
+    function same(a, b) { var f = function (t) { return String(t || '').replace(/[^가-힣a-z0-9]/gi, ''); }; return f(a) === f(b); }
+    /** 나눈 글을 보여 드리고, 고친 뒤 올려요 */
+    function check(pages, D, old) {
+      var P = D.pages.slice(), items = [], find = function (kind, f) { return old.filter(function (r) { return r['구분'] === kind && f(r); })[0]; };
+      var was = find('온라인 주보', function (r) { return r['날짜'] === D.date; }), n0 = D.note && find('묵상 노트', function (r) { return r['날짜'] === D.date; }), d0 = D.duty && find('예배위원', function (r) { return same(r['제목'], D.duty.title); });
+      if (D.note) items.push({ kind: '묵상 노트', title: D.note.title, body: D.note.body, on: !n0, say: n0 ? '이 날짜의 묵상 노트가 이미 있습니다. 학생들이 낸 답이 어긋나지 않게 빼 두었습니다.' : '[ ] 는 빈칸, [적기] 는 길게 쓰는 칸이 됩니다.' });
+      if (D.duty) items.push({ kind: '예배위원', title: D.duty.title, body: D.duty.body, on: !(d0 && same(d0['본문'], D.duty.body)), id: d0 && d0['기관소식ID'], say: !d0 ? '한 줄에 한 주씩, 칸은 | 로 나눕니다.' : same(d0['본문'], D.duty.body) ? '이미 올라가 있는 표와 같아 빼 두었습니다.' : '이미 올린 표를 이 내용으로 바꿉니다.' });
+      D.news.forEach(function (n) { var key = function (t) { return String(t || '').replace(/[^가-힣a-z0-9]/gi, ''); }, had = find('공지', function (r) { var a = key(r['제목']), b = key(n.title); return a === b || Math.min(a.length, b.length) > 5 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0); }); items.push({ kind: '공지', title: n.title, body: n.body, on: !had && !n.hello, say: had ? '이미 올린 공지와 같아 보여 빼 두었습니다.' : n.hello ? '환영 인사라 빼 두었습니다.' : '' }); });
+      $('#pp').innerHTML = '<form class="stack" id="f" novalidate><p class="card"><strong>다 읽었습니다.</strong><br>기계가 읽은 글이라 틀린 글자가 있을 수 있습니다. 이름과 날짜를 꼭 확인해 주세요.</p>' + (was ? '<p class="card">이 날짜의 온라인 주보가 이미 있어, 올리면 새 주보로 바뀝니다.</p>' : '') +
+        '<section><h2>온라인 주보</h2><p class="meta">앱에서는 이 순서대로 책장을 넘겨 봅니다.</p><ol class="ppages" id="pg"></ol>' +
+        input('pd', '주보 날짜', 'date', 'required value="' + D.date + '"', D.found ? '' : '주보에서 날짜를 찾지 못해 다가오는 주일로 적었습니다.') + input('pt', '제목', 'text', 'maxlength="80" required value="' + esc(D.title) + '"') +
+        '<div class="field"><label for="po">예배 순서</label><textarea id="po" name="po" maxlength="5000">' + esc(D.order) + '</textarea></div></section>' +
+        items.map(function (x, i) { return '<section class="card stack pitem"><label class="pon"><input type="checkbox" name="on' + i + '"' + (x.on ? ' checked' : '') + '><strong>' + x.kind + ' 올리기</strong></label>' + (x.say ? '<p class="meta">' + esc(x.say) + '</p>' : '') + '<div class="field"><label for="it' + i + '">제목</label><input id="it' + i + '" name="it' + i + '" maxlength="80" value="' + esc(x.title) + '"></div><div class="field"><label for="ib' + i + '">내용</label><textarea id="ib' + i + '" name="ib' + i + '" maxlength="5000" rows="' + Math.min(14, Math.max(3, Math.ceil(x.body.length / 24) + x.body.split('\n').length / 2 | 0)) + '">' + esc(x.body) + '</textarea></div>' + (x.kind === '공지' ? '<label class="pon"><input type="checkbox" name="ip' + i + '">맨 위에 고정하기</label>' : '') + '</section>'; }).join('') +
+        (D.news.length ? '' : '<p class="meta">공지로 나눌 글을 찾지 못했습니다. 필요하면 나중에 하나씩 직접 쓰기로 올려 주세요.</p>') +
+        '<p class="card">앱은 누구나 봅니다. 주보 그림에 전화번호, 아픈 분 이야기, 헌금하신 분 이름이 있으면 올리기 전에 빼고 다시 찍어 주세요.</p><button class="btn" type="submit">앱에 올리기</button><button class="btn line" type="button" id="again">사진 다시 고르기</button></form>';
+      window.scrollTo(0, 0);
+      var small = pages.map(function (c) { var t = document.createElement('canvas'); t.width = 360; t.height = Math.round(360 * c.height / c.width); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', .8); });
+      var drawP = function () { $('#pg').innerHTML = P.map(function (p, i) { return '<li><img alt="' + (i + 1) + '번째 쪽" src="' + small[p.i] + '"><strong>' + (i + 1) + '쪽' + (p.kind ? ' ' + p.kind : '') + '</strong><span><button type="button" data-mv="' + i + ',-1" aria-label="' + (i + 1) + '번째 쪽을 앞으로"' + (i ? '' : ' disabled') + '>앞으로</button><button type="button" data-mv="' + i + ',1" aria-label="' + (i + 1) + '번째 쪽을 뒤로"' + (i < P.length - 1 ? '' : ' disabled') + '>뒤로</button></span></li>'; }).join(''); };
+      drawP(); $('#pg').onclick = function (e) { var b = e.target.closest('[data-mv]'); if (!b) return; var m = b.dataset.mv.split(','), i = +m[0], j = i + +m[1], t = P[i]; P[i] = P[j]; P[j] = t; drawP(); };
+      $('#again').onclick = function () { pick(); window.scrollTo(0, 0); };
+      var ids = [], done = {};
+      submit(function (v) {
+        if (!v.pd || !v.pt.trim()) return Promise.reject({ code: 'need', detail: '날짜와 제목' });
+        var L = items.map(function (x, i) { return { x: x, i: i, title: (v['it' + i] || '').trim(), body: (v['ib' + i] || '').trim(), pin: !!v['ip' + i], on: !!v['on' + i] }; }).filter(function (x) { return x.on; });
+        var no = L.filter(function (x) { return !x.title; })[0]; if (no) return Promise.reject({ code: 'need', detail: no.x.kind + ' 제목' });
+        var risky = CAREFUL.exec([v.po].concat(L.map(function (x) { return x.title + '\n' + x.body; })).join('\n'));
+        if (risky && !window.confirm("'" + risky[0] + "'이(가) 들어 있습니다. 누구나 보는 글이니 그대로 올려도 되는지 확인해 주세요. 그대로 올릴까요?")) return;
+        var btn = $('#f [type=submit]'), tell = function (t) { if (btn.isConnected) btn.textContent = t; };
+        var row = function (kind, t, b, pic, pin) { return { '기관ID': org, '구분': kind, '제목': t, '날짜': v.pd, '본문': b, '자료사진': pic || '', '상단고정': pin ? '예' : '아니오' }; };
+        var put1 = function (key, id, r) { return done[key] ? Promise.resolve() : api('save', { tab: tab, id: id || '', row: r }).then(function () { done[key] = 1; }); };
+        var now = old.filter(function (r) { return r['구분'] === '온라인 주보' && r['날짜'] === v.pd; })[0];
+        // 중간에 끊기면 다시 눌러 남은 것만 이어서 올려요
+        return P.reduce(function (q, p, k) { return q.then(function () { if (ids[p.i]) return; tell('주보 그림을 올리고 있습니다 (' + (k + 1) + '/' + P.length + ')'); return K.jpeg(pages[p.i]).then(base64).then(function (b) { return api('upload', { kind: 'photo', name: 'bulletin-' + v.pd + '-' + (k + 1) + '.jpg', data: b }); }).then(function (d) { ids[p.i] = d.id; }); }); }, Promise.resolve())
+          .then(function () { tell('글을 올리고 있습니다'); return L.filter(function (x) { return x.x.kind === '예배위원'; }).reduce(function (q, x) { return q.then(function () { return put1(x.i, x.x.id, row('예배위원', x.title, x.body)); }); }, Promise.resolve()); })
+          .then(function () { return put1('paper', now && now['기관소식ID'], row('온라인 주보', v.pt.trim(), v.po.trim(), P.map(function (p) { return ids[p.i]; }).join(','))); })
+          .then(function () { return L.filter(function (x) { return x.x.kind !== '예배위원'; }).reduce(function (q, x, k, all) { return q.then(function () { tell('글을 올리고 있습니다 (' + (k + 1) + '/' + all.length + ')'); return put1(x.i, '', row(x.x.kind, x.title, x.body, '', x.pin)); }); }, Promise.resolve()); })
+          .then(function () {
+            var n = L.filter(function (x) { return x.x.kind === '공지'; }).length, more = L.filter(function (x) { return x.x.kind !== '공지'; }).map(function (x) { return x.x.kind; });
+            flash = '올렸습니다: ' + o.name + ' 주보 ' + P.length + '쪽' + more.map(function (t) { return ', ' + t; }).join('') + (n ? ', 공지 ' + n + '개' : '') + '. 앱에는 1~2분 안에 나타납니다.'; delete rows[tab]; hidden = false; go('#/list/' + encodeURIComponent(tab));
+          });
+      });
+    }
+  }
+
   /* ---------- 관리자, 비밀번호 ---------- */
   function admins() {
     if (S.me.role !== '전체') return go('#/');
@@ -717,7 +817,7 @@
       return api('me').then(function (d) { enter(d); render(); }).catch(function (e) { if (!S.token) login(); err(e); });
     }
     if (IN) return INP === 'notes' ? notes(IN, p[0] === 'notes' ? p[2] : '') : score(IN, p[0] === 'score' ? p[2] : '');
-    if ((p[0] === 'notes' || p[0] === 'score') && S.me.role !== '기관' && S.orgs.some(function (o) { return o.id === p[1]; })) S.dept = p[1];
+    if ((p[0] === 'notes' || p[0] === 'score' || p[0] === 'paper') && S.me.role !== '기관' && S.orgs.some(function (o) { return o.id === p[1]; })) S.dept = p[1];
     if (p[0] === 'notes') return notes(p[1], p[2]);
     if (p[0] === 'more') return home(true);
     if (p[0] === 'orgs' && S.me.role !== '기관') return orgsHome();
@@ -727,6 +827,7 @@
     if (p[0] === 'quick' && Object.prototype.hasOwnProperty.call(QUICK, p[1])) return edit(QUICK[p[1]].tab, '', QUICK[p[1]]);
     if (p[0] === 'org' && p[1] && S.orgs.some(function (o) { return o.id === p[1]; })) return orgHome(p[1]);
     if (p[0] === 'pastor' || p[0] === 'org' || p[0] === 'orgs') return go('#/');
+    if (p[0] === 'paper') return paperUp(p[1]);
     if (p[0] === 'score') return score(p[1], p[2]);
     if (p[0] === 'admins') return admins();
     if (p[0] === 'password') return password();
