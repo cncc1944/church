@@ -412,12 +412,12 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=84" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div id="livetop">' + (L.live ? liveBar() : '') + '</div><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=85" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div id="livetop">' + (L.live ? liveBar() : '') + '</div><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
-        menu(MENU) + '</div><div class="cols"><div class="col">' +
+        menu([MENU[0], MENU[2], MENU[3], MENU[5], MENU[4], NOTE]) + '</div><div class="cols"><div class="col">' +
         '<section><h2>교회 소식</h2>' + newsList(news.slice(0, 3)) + '<a class="btn line" href="#/news">소식 모두 보기</a></section>' +
-        liveBar() + (data.video ? '<section><h2>최근 예배</h2><ul class="videos">' + videoCard(data.video) + '</ul></section>' : '') +
+        '<section><h2>예배드리기</h2>' + duo() + (data.video ? '<ul class="videos">' + videoCard(data.video) + '</ul>' : '') + '</section>' +
         '<div class="stack">' + (b ? '<a class="paper" href="#/bulletin/' + encodeURIComponent(b.id) + '"><span><strong>주보 보기</strong><small>' + esc([day(b.date), b.title].filter(Boolean).join(', ')) + '</small></span>' + icon(PAPER) + '</a>' : '') + album() + '</div></div><div class="col side-b">' +
         '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
         '<section><h2>교회력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() + '</div><div class="col last">' +
@@ -714,14 +714,20 @@
   function liveBar() {
     var v = L.live, t = liveNext();
     return '<a class="livebar' + (v ? ' on' : '') + '" href="#/live" data-livebar><span class="lt">' + icon(LIVE[2]) + '<strong>' + (v ? '지금 방송 중' : '실시간 예배 보기') + '</strong>' + (v ? '<b>보기</b>' : '') + '</span>' +
-      (v || t ? '<span class="lw">' + (v ? '<span>' + esc(v.title) + '</span>' : '<small>' + t[0] + '</small><span>' + esc(t[1]) + '</span>') + '</span>' : '') + '</a>';
+      (v || t ? '<span class="lw">' + (v ? '<span>' + esc(v.title) + '</span>' : '<small>' + t[0] + '</small><span>' + esc(t[1] + ' ' + t[2]) + '</span>') + '</span>' : '') + '</a>';
   }
-  /** 띠에 한 줄로 들어가게 짧게: ['다음 예배', '내일 오후 11:00'] */
+  /** 첫 화면의 '예배드리기': 실시간 예배와 지난 예배를 나란히 둬요 */
+  function duo() {
+    var v = L.live, t = liveNext(), nb = function (x) { return '<span>' + esc(x) + '</span> '; };
+    return '<div class="duo" id="duo"><a href="#/live"' + (v ? ' class="on"' : '') + '>' + icon(LIVE[2]) + '<strong>' + (v ? '지금 방송 중' : '실시간 예배') + '</strong><small>' + (v ? esc(v.title) : t ? nb(t[1]) + nb(t[2]) : '방송 보기') + '</small></a>' +
+      '<a href="#/video">' + icon(MENU[1][2]) + '<strong>지난 예배</strong><small>다시보기</small></a></div>';
+  }
+  /** 짧게 적은 다음 방송: ['다음 예배', '내일', '오후 11:00'] */
   function liveNext() {
-    var n = L.next, w, near = function (k, d) { return (['오늘', '내일', '모레'][k] || day(d)) + ' '; };
-    if (n) { var h = +n.at.slice(11, 13), d = n.at.slice(0, 10); return ['방송 예정', near(gap(d), d) + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + n.at.slice(14)]; }
+    var n = L.next, w, near = function (k, d) { return ['오늘', '내일', '모레'][k] || day(d); };
+    if (n) { var h = +n.at.slice(11, 13), d = n.at.slice(0, 10); return ['방송 예정', near(gap(d), d), (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + n.at.slice(14)]; }
     w = nextWorship(false);
-    return w ? (w.live ? ['지금은', '예배 시간입니다'] : ['다음 예배', near(w.n, w.date) + w.x.time]) : null;
+    return w ? (w.live ? ['지금은', '예배', '시간입니다'] : ['다음 예배', near(w.n, w.date), w.x.time]) : null;
   }
   function liveWhen() {
     var n = L.next, w;
@@ -748,7 +754,7 @@
   }
   function paintLive() {
     var top = document.getElementById('livetop'); // 첫 화면에서는 방송 중일 때 맨 위로 올라와요
-    if (top) top.innerHTML = L.live ? liveBar() : '';
+    if (top) { top.innerHTML = L.live ? liveBar() : ''; document.getElementById('duo').outerHTML = duo(); }
     document.querySelectorAll('[data-livebar]').forEach(function (b) { b.outerHTML = liveBar(); });
     navLive();
     if (!here(/^#\/live/)) return;
