@@ -27,7 +27,7 @@ var FORMS = {
   '주보': { id: '주보ID', prefix: 'B', state: '상태', on: '게시', off: '숨김', title: '날짜', sub: ['제목'], newest: '날짜', fields: [
     { k: '날짜', label: '주일 날짜', type: 'date', req: true, today: true },
     { k: '제목', label: '절기·주일 이름', type: 'text', max: 60, help: '예: 대림절 둘째 주일' },
-    { k: '주일오전', label: '주일오전예배 순서', type: 'long', max: 4000, copy: true, help: "한 줄에 하나씩, 칸은 | 로 나눕니다. 예: 찬송 | 99장 | 다같이",
+    { k: '주일오전', label: '주일오전예배 순서', type: 'long', max: 4000, copy: true, help: "한 줄에 하나씩, 칸은 | 로 나눕니다. 예: 찬송 | 99장 | 다같이. 특별한 예배는 '## 송구예배'처럼 적은 줄부터 그 이름으로 따로 묶입니다.",
       def: '입례송 | |\n예배부름 | | 인도자\n기원 | | 인도자\n찬송 | | 다같이\n성시교독 | | 다같이\n신앙고백 | 사도신경 | 다같이\n대표기도 | |\n교회소식 | | 인도자\n봉헌특송 | |\n봉헌기도 | | 인도자\n찬양 | | 할렐루야 성가대\n성경봉독 | | 인도자\n설교 | |\n찬송 | | 다같이\n축복기도 | |' },
     { k: '주일오후', label: '주일오후예배 순서', type: 'long', max: 4000, copy: true },
     { k: '수요저녁', label: '수요저녁예배 순서', type: 'long', max: 4000, copy: true },

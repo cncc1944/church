@@ -5,7 +5,7 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 15개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-30.17';
+var SERVER_VER = '2026-12-31.1';
 var DB_KEY = 'DB_ID';
 var CACHE_KEY = 'home_v12';
 var CACHE_SEC = 60;
@@ -130,11 +130,22 @@ function words_(ss) {
   });
 }
 
+/** 순서 칸 하나를 화면의 묶음으로. '## 이름' 줄이 있으면 거기부터 그 이름의 묶음으로 나눠요. (송구영신예배 같은 특별 예배) */
+function parts_(name, text) {
+  var out = [], cur = [name, []];
+  String(text || '').split('\n').forEach(function (l) {
+    var m = /^##\s*(.+)$/.exec(l);
+    if (m) { out.push(cur); cur = [m[1].trim(), []]; } else cur[1].push(l);
+  });
+  out.push(cur);
+  return out.map(function (p) { return [p[0], p[1].join('\n').trim()]; }).filter(function (p) { return p[1]; });
+}
+
 /** 주보 */
 function bulletinRows_(ss) {
   return rows_(ss, '주보').map(withId_('주보ID')).filter(function (r) { return r['상태'] === '게시' && ymd_(r['날짜']); }).map(function (r) {
     return { id: r['주보ID'], date: ymd_(r['날짜']), title: r['제목'],
-      parts: [['주일오전예배', r['주일오전']], ['주일오후예배', r['주일오후']], ['수요저녁예배', r['수요저녁']]].filter(function (p) { return p[1]; }), news: r['교회소식'] };
+      parts: parts_('주일오전예배', r['주일오전']).concat(parts_('주일오후예배', r['주일오후']), parts_('수요저녁예배', r['수요저녁'])), news: r['교회소식'] };
   }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
 }
 
