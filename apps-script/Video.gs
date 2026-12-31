@@ -9,7 +9,7 @@ var VIDEO_PAGE = 20;
 
 /* ---------- 앱이 읽어 가는 곳 ---------- */
 
-/** w: 예배ID, 'all'(모든 예배), 'etc'(행사·기타) */
+/** w: 예배ID, 'all'(모든 예배와 방송한 영상), 'etc'(행사·기타) */
 function videos_(p) {
   if (!dbId_()) return { ok: false, error: 'not_ready' };
   var ss = SpreadsheetApp.openById(dbId_());
@@ -20,7 +20,7 @@ function videos_(p) {
     .map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; });
   var w = String(p.w || 'all');
   var from = Math.max(0, Math.floor(Number(p.from) || 0));
-  var hit = rows.filter(function (r) { return w === 'all' ? r.wid : w === 'etc' ? !r.wid : r.wid === w; });
+  var hit = rows.filter(function (r) { return w === 'all' ? r.wid || r.aired : w === 'etc' ? !r.wid : r.wid === w; });
   return { ok: true, cats: cats, etc: !!count.etc, rows: hit.slice(from, from + VIDEO_PAGE), more: hit.length > from + VIDEO_PAGE };
 }
 
@@ -36,9 +36,9 @@ function video_(id) {
 function videoRows_(ss) {
   var names = {};
   rows_(ss, '예배').forEach(function (r) { names[r['예배ID']] = r['예배명']; });
-  return rows_(ss, '영상').filter(function (r) { return shown_(r) && /^[\w-]{11}$/.test(r['영상ID']); }).map(function (r) {
+  return rows_(ss, '영상').filter(function (r) { return shown_(r) && r['방송'] !== '중' && /^[\w-]{11}$/.test(r['영상ID']); }).map(function (r) {
     var wid = names[r['예배ID']] ? r['예배ID'] : '';
-    return { id: r['영상ID'], title: cleanTitle_(r['제목']), date: ymd_(r['예배일']), wid: wid, worship: names[wid] || '' };
+    return { id: r['영상ID'], title: cleanTitle_(r['제목']), date: ymd_(r['예배일']), wid: wid, worship: names[wid] || '', aired: r['방송'] === '예' };
   });
 }
 
@@ -49,16 +49,30 @@ function cleanTitle_(t) {
 
 /**
  * 지금 하고 있는 방송. 앱이 자주 물어도 유튜브에는 낮 45초, 밤 3분에 한 번만 물어요.
- * live: 방송 중, next: 예약해 둔 방송, unknown: 유튜브에 물어보지 못함
+ * live: 방송 중, next: 예약해 둔 방송, done: 가장 최근에 끝난 방송, unknown: 유튜브에 물어보지 못함
  */
 function onAir_() {
   if (!dbId_()) return { ok: false, error: 'not_ready' };
   var c = CacheService.getScriptCache(), hit = c.get('LIVE'), out;
   if (hit) return JSON.parse(hit);
-  try { out = liveNow_(); } catch (e) { console.error(e); out = { ok: true, live: null, next: null, unknown: true }; }
+  try { out = liveNow_(); ended_(out.done); } catch (e) { console.error(e); out = { ok: true, live: null, next: null, unknown: true }; }
   var h = Number(Utilities.formatDate(new Date(), 'Asia/Seoul', 'H'));
   c.put('LIVE', JSON.stringify(out), out.live || h >= 4 && h < 23 ? 45 : 180);
   return out;
+}
+
+/** 방송이 끝난 영상이 새로 보이면 10분을 기다리지 않고 바로 예배 다시보기에 올려요. */
+function ended_(id) {
+  var props = PropertiesService.getScriptProperties();
+  if (!id || props.getProperty('ENDED') === id) return;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return; // 다른 분이 가져오는 중이면 다음에 확인해요
+  lockDepth_++;
+  try {
+    pull_(false); SpreadsheetApp.flush();
+    CacheService.getScriptCache().remove(CACHE_KEY);
+    props.setProperty('ENDED', id);
+  } finally { lockDepth_--; lock.releaseLock(); }
 }
 
 function liveNow_() {
@@ -87,6 +101,9 @@ function liveNow_() {
   var from = new Date(Date.now() - 3600 * 1000).toISOString();
   var wait = list.filter(function (v) { return v.snippet.liveBroadcastContent === 'upcoming' && at(v, 'scheduledStartTime') > from; })
     .sort(function (a, b) { return at(a, 'scheduledStartTime') < at(b, 'scheduledStartTime') ? -1 : 1; })[0];
+  var done = list.filter(function (v) { return v.snippet.liveBroadcastContent === 'none' && at(v, 'actualEndTime'); })
+    .sort(function (a, b) { return at(a, 'actualEndTime') < at(b, 'actualEndTime') ? 1 : -1; })[0];
+  if (done) out.done = done.id;
   if (wait) out.next = { title: cleanTitle_(wait.snippet.title), at: Utilities.formatDate(new Date(at(wait, 'scheduledStartTime')), 'Asia/Seoul', 'yyyy-MM-dd HH:mm') };
   return out;
 }
@@ -105,9 +122,9 @@ function sync_() {
   try {
     if (!due()) return { ok: true, changed: false };
     props.setProperty('SYNC_AT', String(Date.now())); // 실패해도 10분은 쉬어요
-    var full = Date.now() - Number(props.getProperty('SYNC_ALL_AT') || 0) > SYNC_ALL;
+    var full = Date.now() - Number(props.getProperty('SYNC_ALL_AT') || 0) > SYNC_ALL || props.getProperty('VIDEO_VER') !== '2'; // 칸이 바뀌면 한 번 전체를 다시 받아요
     var changed = pull_(full);
-    if (full) props.setProperty('SYNC_ALL_AT', String(Date.now()));
+    if (full) { props.setProperty('SYNC_ALL_AT', String(Date.now())); props.setProperty('VIDEO_VER', '2'); }
     SpreadsheetApp.flush();
     return { ok: true, changed: changed };
   } finally { lockDepth_--; lock.releaseLock(); }
@@ -151,13 +168,13 @@ function pull_(full) {
     return v.status.privacyStatus === 'public' && v.snippet.channelId === CHANNEL_ID && v.snippet.liveBroadcastContent !== 'upcoming';
   }).map(function (v) {
     var was = byId[v.id], title = v.snippet.title;
-    var same = was && was['제목'] === title.trim();
+    var same = was && was['제목'] === title.trim(), air = !v.liveStreamingDetails ? '' : v.snippet.liveBroadcastContent === 'live' ? '중' : '예';
     return {
       '영상ID': v.id, '제목': title, '예배일': videoDay_(v),
       '예배ID': same ? was['예배ID'] : kind_(title, worship), // 관리자가 바꾼 분류는 그대로 둬요
       '썸네일주소': 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg',
-      '표시': was ? was['표시'] : cut_(v) ? '아니오' : '예',
-      '가져온시각': was ? was['가져온시각'] : now_()
+      '표시': was && (was['방송'] !== '중' || was['표시'] === '아니오') ? was['표시'] : cut_(v) ? '아니오' : '예',
+      '가져온시각': was ? was['가져온시각'] : now_(), '방송': air
     };
   });
   if (!full) old.forEach(function (r) { if (!seen[r['영상ID']]) rows.push(r); });
@@ -167,7 +184,7 @@ function pull_(full) {
   var flat = function (list) { return list.map(function (r) { return head.map(function (h) { return String(r[h] || '').trim(); }); }); };
   var next = flat(rows);
   if (JSON.stringify(next) === JSON.stringify(flat(old))) return false;
-  var sh = sheet_('영상');
+  var sh = sheet_('영상'); head_(sh, '영상');
   var need = next.length + 1 - sh.getMaxRows();
   if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need + 50);
   if (next.length) sh.getRange(2, 1, next.length, head.length).setNumberFormat('@').setValues(next.map(function (r) { return r.map(cell_); }));

@@ -5,7 +5,7 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 15개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2026-12-31.1';
+var SERVER_VER = '2027-01-01.1';
 var DB_KEY = 'DB_ID';
 var CACHE_KEY = 'home_v12';
 var CACHE_SEC = 60;
@@ -14,7 +14,7 @@ var TABS = {
   '설정': ['항목', '값', '설명'],
   '소개': ['소개ID', '구분', '제목', '본문', '사진파일ID', '순서', '표시'],
   '예배': ['예배ID', '예배명', '요일', '시간', '장소', '순서', '표시'],
-  '영상': ['영상ID', '제목', '예배ID', '예배일', '썸네일주소', '표시', '가져온시각'],
+  '영상': ['영상ID', '제목', '예배ID', '예배일', '썸네일주소', '표시', '가져온시각', '방송'],
   '설교칼럼': ['글ID', '구분', '예배ID', '제목', '성경본문', '설교자', '날짜', '본문', '첨부파일ID', '영상ID', '상태', '수정시각', '자료사진'],
   '소식': ['소식ID', '구분', '제목', '본문', '사진파일ID', '행사일', '게시시작일', '게시종료일', '상단고정', '공개범위', '상태', '작성자ID', '작성시각'],
   '주보': ['주보ID', '날짜', '제목', '주일오전', '주일오후', '수요저녁', '교회소식', '상태', '작성자ID', '수정시각'],
@@ -78,7 +78,7 @@ function home_() {
     ok: true,
     ver: SERVER_VER,
     settings: settings,
-    video: videoRows_(ss).filter(function (v) { return v.wid; })[0] || null,
+    video: videoRows_(ss).filter(function (v) { return v.wid || v.aired; })[0] || null,
     intro: rows_(ss, '소개').filter(shown_).sort(byOrder_).map(function (r) {
       return { type: r['구분'], title: r['제목'], body: r['본문'], photo: r['사진파일ID'] };
     }),
