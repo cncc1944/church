@@ -1,9 +1,9 @@
 /* 새 파일을 먼저 받고, 인터넷이 끊겼을 때만 저장해 둔 파일을 보여 줘요. */
-self.window = self; importScripts('js/api-url.js?v=94');
-var CACHE = 'church-v94';
+self.window = self; importScripts('js/api-url.js?v=95');
+var CACHE = 'church-v95';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return c.addAll(['./', 'index.html', 'css/style.css?v=94', 'js/api-url.js?v=94', 'js/season.js?v=94', 'js/words.js?v=94', 'js/orgs.js?v=94', 'js/book.js?v=94', 'js/app.js?v=94', 'img/hero.jpg?v=94', 'manifest.json', 'icons/icon-192.png']);
+    return c.addAll(['./', 'index.html', 'css/style.css?v=95', 'js/api-url.js?v=95', 'js/season.js?v=95', 'js/words.js?v=95', 'js/orgs.js?v=95', 'js/book.js?v=95', 'js/app.js?v=95', 'img/hero.jpg?v=95', 'manifest.json', 'icons/icon-192.png']);
   }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
