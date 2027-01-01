@@ -1,7 +1,7 @@
 /**
  * 이웃사랑·나눔: 교회의 나눔을 전한 신문 기사 모음 ('나눔' 탭)
  * 누구나 앱에서 '기사 업데이트'를 누르면 그때 찾아요. 10분 안에 다시 누르면 찾지 않아요.
- * 기사 본문과 사진은 가져오지 않아요. 제목, 신문사, 날짜, 주소만 적고 누르면 신문사로 가요.
+ * 기사 본문과 사진은 복사해 두지 않아요. 제목, 신문사, 날짜, 기사와 사진의 주소만 적고 누르면 신문사로 가요.
  */
 var LOVE_WAIT = 10 * 60 * 1000;
 var LOVE_KINDS = [['연탄 나눔', /연탄/], ['쌀 나눔', /쌀|백미/], ['겨울나기 나눔', /내복|내의|이불|전기매트|겨울나기/], ['표창', /표창/], ['성금 기탁', /성금|산불|코로나/]];
@@ -26,12 +26,17 @@ function love_() {
   return out;
 }
 
+function lovePicked_(r) {
+  var k = loveKey_(r['주소']), v = LOVE_PICKS.hasOwnProperty(k) ? LOVE_PICKS[k] : r['사진'];
+  return /^https:\/\//.test(v) ? v : '';
+}
+
 /** 같은 나눔을 여러 신문이 쓴 것은 하나로 묶어요(종류가 같고 14일 안). */
 function loveGroups_(rows) {
   var groups = [], day = function (d) { return Date.parse(d + 'T00:00:00Z') / 864e5; };
   rows.filter(function (r) { return shown_(r) && r['제목'] && /^https?:\/\//.test(r['주소']) && /^\d{4}-\d\d-\d\d$/.test(ymd_(r['날짜'])); })
     .map(function (r) { return { date: ymd_(r['날짜']), kind: r['종류'] || '이웃 나눔', title: r['제목'], big: r['큰제목'], paper: r['신문사'], url: r['주소'],
-      pic: r['사진보이기'] !== '아니오' && /^https:\/\//.test(r['사진']) ? r['사진'] : '', own: r['교회사진'] }; })
+      pic: r['사진보이기'] !== '아니오' ? lovePicked_(r) : '', own: r['교회사진'] }; })
     .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; })
     .forEach(function (a) {
       var g = groups.filter(function (x) { return x.kind === a.kind && day(a.date) - day(x.date) <= 14; }).pop();
@@ -49,7 +54,7 @@ function loveGroups_(rows) {
 }
 
 /* ---------- 대표 사진 ----------
-   신문사가 미리보기용으로 정해 둔 사진의 주소만 적어요. 사진을 복사해 두지 않아요. '사진' 칸: 주소, 없음, 다시(한 번 실패) */
+   기사 속 우리 교회 사진의 주소만 적어요. 사진을 복사해 두지 않아요. '사진' 칸: 주소, 없음, 다시(한 번 실패) */
 function lovePicDue_(r) { return shown_(r) && (!r['사진'] || r['사진'] === '다시') && /^https?:\/\//.test(r['주소']); }
 
 function lovePics_() {
@@ -73,23 +78,57 @@ function lovePics_() {
   return love_();
 }
 
-/** 사진 설명에 우리 교회가 있으면 그 사진, 없으면 기사의 대표 사진. 여러 단체를 모은 기사는 설명이 맞을 때만 써요. */
+/** 눈으로 보고 고른 사진. 여러 단체를 모은 기사거나 신문사가 사진 설명을 바꿔 단 기사예요. 빈 글이면 그 기사의 사진은 쓰지 않아요. */
+var LOVE_PICKS = {
+  'kpinews.kr/newsView/1065576501629059': 'https://www.kpinews.kr/data/upi/image/2025/11/19/p1065576501629059_663_thum.jpg',
+  'gukjenews.com/3252569': 'https://cdn.gukjenews.com/news/photo/202504/3252569_3363263_1438.jpg', // 신문에는 두 사진의 설명이 서로 바뀌어 있어요
+  'kpinews.kr/newsView/1065595455904937': '',
+  'newsgn.com/477609': '',
+  'kpinews.kr/newsView/1065578537666889': ''
+};
+var LOVE_OURS = /창녕\s*중앙\s*교회|임석민/;
+
+/**
+ * 기사에서 우리 교회 사진을 골라요. 사진 설명에 우리 교회가 있는 사진이 먼저이고, 여러 장이면 가장 크고 선명한 것을 써요.
+ * 맞는 설명이 없으면 우리 교회만 다룬 기사일 때만 대표 사진을 써요. 여러 단체를 모은 기사는 사진 없이 둬요.
+ */
 function lovePic_(t, title, kind, page) {
-  var src = '', re = /<figcaption[^>]*>([\s\S]*?)<\/figcaption>/g, m;
-  while (!src && (m = re.exec(t))) {
-    if (!LOVE_NAME.test(loveText_(m[1]))) continue;
-    var before = t.slice(Math.max(0, m.index - 2500), m.index).match(/<img[^>]+?src=["'][^"']+["']/g);
-    if (before) src = /src=["']([^"']+)["']$/.exec(before.pop())[1];
-  }
-  if (!src && (LOVE_NAME.test(title) || kind === '표창')) {
-    var tag = (t.match(/<meta[^>]+>/g) || []).filter(function (x) { return /(property|name)=["']og:image["']/.test(x); })[0] || '';
-    src = (/content=["']([^"']+)["']/.exec(tag) || ['', ''])[1];
-  }
+  var og = function (k) { var tag = (t.match(/<meta[^>]+>/g) || []).filter(function (x) { return new RegExp('(property|name)=["\']og:' + k + '["\']').test(x); })[0] || ''; return (/content="([^"]*)"/.exec(tag) || /content='([^']*)'/.exec(tag) || ['', ''])[1]; };
+  var list = loveShots_(t).map(function (x) { x.src = loveSrc_(x.src, page); return x; }).filter(function (x) { return x.src; });
+  var top = Math.max.apply(null, [0].concat(list.map(function (x) { return x.score; }))), best = top ? list.filter(function (x) { return x.score === top; }) : [];
+  if (best.length) return loveSharp_(best.map(function (x) { return x.src; }));
+  var real = loveText_(og('title')), many = /^\s*\[[^\]]*(소식|단신|브리핑|종합)/;
+  var only = LOVE_NAME.test(title) && (!real || LOVE_NAME.test(real)) && !many.test(title) && !many.test(real);
+  return only || kind === '표창' ? loveSrc_(og('image'), page) : '';
+}
+
+/** 기사 속 사진마다 설명을 읽고 점수를 매겨요. 0점은 우리 교회 사진이라고 볼 수 없는 것이에요. */
+function loveShots_(t) {
+  var a = t.search(/article-view-content-div|itemprop=["']articleBody["']/), re = /<img\b[^>]*>/gi, body = (a > 0 ? t.slice(a) : t).replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' '), at = [], m;
+  while ((m = re.exec(body))) at.push({ tag: m[0], end: m.index + m[0].length, from: m.index });
+  return at.map(function (x, i) {
+    var gap = body.slice(x.end, Math.min(at[i + 1] ? at[i + 1].from : body.length, x.end + 2500)), cap = /<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i.exec(gap), text = loveText_(gap), said = '';
+    if (cap) said = loveText_(cap[1]);
+    else if (/^\s*([▲△▶◀▼]|[\[(<]?\s*사진)/.test(text)) said = loveText_(gap.replace(/<\/(p|div|td|li|h\d)>|<br[^>]*>/gi, '\n').split('\n').filter(function (l) { return loveText_(l); })[0]);
+    var ours = LOVE_OURS.test(said), score = !ours ? 0 : LOVE_GIVE.test(said) ? 3 : 2;
+    if (!said && LOVE_OURS.test(text.slice(0, 120))) score = 1; // 설명 없이 바로 뒤에 우리 교회 이야기가 이어지는 사진
+    return { src: (/\ssrc=["']([^"']+)["']/i.exec(x.tag) || ['', ''])[1], score: score };
+  });
+}
+
+function loveSrc_(src, page) {
   src = loveText_(src);
   if (/^\/\//.test(src)) src = 'https:' + src;
   else if (/^\//.test(src)) src = /^https?:\/\/[^\/]+/.exec(page)[0] + src;
   src = src.replace(/^http:/, 'https:');
   return /^https:\/\/[^\s"'<>]+$/.test(src) && src.length < 400 && !/logo|default|no_?image|googleusercontent|gstatic/i.test(src) ? src : '';
+}
+
+/** 똑같이 잘 맞는 사진이 여러 장이면 가장 큰 것 */
+function loveSharp_(urls) {
+  if (urls.length < 2) return urls[0] || '';
+  var size = urls.slice(0, 5).map(function (u) { try { var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); return r.getResponseCode() === 200 ? r.getContent().length : 0; } catch (e) { return 0; } });
+  return urls[size.indexOf(Math.max.apply(null, size))];
 }
 
 /** '기사 업데이트'를 눌렀을 때 */
