@@ -135,9 +135,9 @@ function sync_() {
   try {
     if (!due()) return { ok: true, changed: false };
     props.setProperty('SYNC_AT', String(Date.now())); // 실패해도 10분은 쉬어요
-    var full = Date.now() - Number(props.getProperty('SYNC_ALL_AT') || 0) > SYNC_ALL || props.getProperty('VIDEO_VER') !== '3'; // 칸이 바뀌면 한 번 전체를 다시 받아요
+    var full = Date.now() - Number(props.getProperty('SYNC_ALL_AT') || 0) > SYNC_ALL || props.getProperty('VIDEO_VER') !== '4'; // 칸이 바뀌면 한 번 전체를 다시 받아요
     var changed = pull_(full);
-    if (full) { props.setProperty('SYNC_ALL_AT', String(Date.now())); props.setProperty('VIDEO_VER', '3'); }
+    if (full) { props.setProperty('SYNC_ALL_AT', String(Date.now())); props.setProperty('VIDEO_VER', '4'); }
     SpreadsheetApp.flush();
     return { ok: true, changed: changed };
   } finally { lockDepth_--; lock.releaseLock(); }
@@ -171,6 +171,8 @@ function pull_(full) {
     found = found.concat(v.items || []);
   }
   if (!found.length) return false;
+  var when = function (v) { return String((v.liveStreamingDetails || {}).actualStartTime || v.snippet.publishedAt || ''); };
+  found.sort(function (a, b) { return when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0; }); // 같은 날 올린 영상도 나중에 공개한 것이 앞에 와요
 
   var worship = read_('예배').filter(function (r) { return r['예배ID'] && r['예배명']; });
   var reels = reels_(full);
@@ -193,7 +195,10 @@ function pull_(full) {
       '쇼츠자리': was ? was['쇼츠자리'] : '' // 관리자가 고른 자리는 그대로 둬요
     };
   });
-  if (!full) old.forEach(function (r) { if (!seen[r['영상ID']]) rows.push(r); });
+  if (!full) {
+    var rest = old.filter(function (r) { return !seen[r['영상ID']]; }), gone = gone_(rest);
+    rest.forEach(function (r) { if (!gone[r['영상ID']]) rows.push(r); });
+  }
   rows.sort(function (a, b) { var x = ymd_(a['예배일']), y = ymd_(b['예배일']); return x < y ? 1 : x > y ? -1 : 0; });
 
   var head = TABS['영상'];
@@ -208,6 +213,19 @@ function pull_(full) {
   if (extra > 0) sh.getRange(2 + next.length, 1, extra, head.length).clearContent();
   CacheService.getScriptCache().remove(CACHE_KEY);
   return true;
+}
+
+/** 유튜브에서 지웠거나 비공개로 바꾼 최근 영상. 하루 한 번의 전체 확인을 기다리지 않고 바로 빼요. 묻지 못하면 아무것도 빼지 않아요. */
+function gone_(rest) {
+  var out = {}, ids = rest.slice(0, 50).map(function (r) { return r['영상ID']; }).filter(String);
+  if (!ids.length) return out;
+  try {
+    var items = YouTube.Videos.list('status', { id: ids.join(','), maxResults: 50 }).items || [], on = {};
+    if (!items.length) return out;
+    items.forEach(function (v) { if (v.status.privacyStatus === 'public') on[v.id] = true; });
+    ids.forEach(function (id) { if (!on[id]) out[id] = true; });
+  } catch (e) { console.error(e); }
+  return out;
 }
 
 /** 유튜브가 쇼츠로 나눠 둔 영상들. 목록을 받지 못했으면 sure가 없고, 적혀 있던 구분을 그대로 둬요. */
