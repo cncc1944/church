@@ -21,7 +21,7 @@ function love_() {
   if (hit) return JSON.parse(hit);
   var rows = read_('나눔');
   if (!rows.length) { loveSeed_(); rows = read_('나눔'); }
-  var out = { ok: true, at: PropertiesService.getScriptProperties().getProperty('LOVE_SEEN') || '', rows: loveGroups_(rows) };
+  var out = { ok: true, at: PropertiesService.getScriptProperties().getProperty('LOVE_SEEN') || '', rows: loveGroups_(rows), more: rows.some(lovePicDue_) };
   try { c.put('LOVE', JSON.stringify(out), 60); } catch (ignore) {}
   return out;
 }
@@ -30,7 +30,8 @@ function love_() {
 function loveGroups_(rows) {
   var groups = [], day = function (d) { return Date.parse(d + 'T00:00:00Z') / 864e5; };
   rows.filter(function (r) { return shown_(r) && r['제목'] && /^https?:\/\//.test(r['주소']) && /^\d{4}-\d\d-\d\d$/.test(ymd_(r['날짜'])); })
-    .map(function (r) { return { date: ymd_(r['날짜']), kind: r['종류'] || '이웃 나눔', title: r['제목'], big: r['큰제목'], paper: r['신문사'], url: r['주소'] }; })
+    .map(function (r) { return { date: ymd_(r['날짜']), kind: r['종류'] || '이웃 나눔', title: r['제목'], big: r['큰제목'], paper: r['신문사'], url: r['주소'],
+      pic: r['사진보이기'] !== '아니오' && /^https:\/\//.test(r['사진']) ? r['사진'] : '', own: r['교회사진'] }; })
     .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; })
     .forEach(function (a) {
       var g = groups.filter(function (x) { return x.kind === a.kind && day(a.date) - day(x.date) <= 14; }).pop();
@@ -40,9 +41,52 @@ function loveGroups_(rows) {
   return groups.map(function (g) {
     var best = g.all.filter(function (a) { return a.big; })[0], seen = {};
     var named = g.all.filter(function (a) { return LOVE_NAME.test(a.title); })[0];
-    return { date: g.date, kind: g.kind, title: best ? best.big : (named || g.all[0]).title,
+    var own = g.all.filter(function (a) { return a.own; })[0];
+    return { own: own ? own.own : '', pics: own ? [] : g.all.filter(function (a) { return a.pic; }).map(function (a) { return { src: a.pic, url: a.url, name: a.paper }; }),
+      date: g.date, kind: g.kind, title: best ? best.big : (named || g.all[0]).title,
       links: g.all.filter(function (a) { var k = a.paper; if (seen[k]) return false; return seen[k] = true; }).map(function (a) { return { name: a.paper, url: a.url }; }) };
   }).reverse();
+}
+
+/* ---------- 대표 사진 ----------
+   신문사가 미리보기용으로 정해 둔 사진의 주소만 적어요. 사진을 복사해 두지 않아요. '사진' 칸: 주소, 없음, 다시(한 번 실패) */
+function lovePicDue_(r) { return shown_(r) && (!r['사진'] || r['사진'] === '다시') && /^https?:\/\//.test(r['주소']); }
+
+function lovePics_() {
+  if (!dbId_()) return { ok: false, error: 'not_ready' };
+  var cache = CacheService.getScriptCache();
+  if (cache.get('LOVE_PIC')) return love_();
+  cache.put('LOVE_PIC', '1', 45); // 여러 분이 함께 열어도 한 번만 찾아요
+  var todo = read_('나눔').filter(lovePicDue_).slice(0, 12);
+  if (todo.length) {
+    var got = loveGet_(todo.map(function (r) { return r['주소']; })), found = {};
+    todo.forEach(function (r, i) { found[r['기사ID']] = got[i] ? lovePic_(got[i], r['제목'], r['종류'], r['주소']) || '없음' : r['사진'] === '다시' ? '없음' : '다시'; });
+    locked_(function () {
+      read_('나눔').forEach(function (r) { if (found[r['기사ID']] && lovePicDue_(r)) writeCells_('나눔', r._row, { '사진': found[r['기사ID']] }); });
+    });
+    cache.remove('LOVE');
+  }
+  cache.remove('LOVE_PIC');
+  return love_();
+}
+
+/** 사진 설명에 우리 교회가 있으면 그 사진, 없으면 기사의 대표 사진. 여러 단체를 모은 기사는 설명이 맞을 때만 써요. */
+function lovePic_(t, title, kind, page) {
+  var src = '', re = /<figcaption[^>]*>([\s\S]*?)<\/figcaption>/g, m;
+  while (!src && (m = re.exec(t))) {
+    if (!LOVE_NAME.test(loveText_(m[1]))) continue;
+    var before = t.slice(Math.max(0, m.index - 2500), m.index).match(/<img[^>]+?src=["'][^"']+["']/g);
+    if (before) src = /src=["']([^"']+)["']$/.exec(before.pop())[1];
+  }
+  if (!src && (LOVE_NAME.test(title) || kind === '표창')) {
+    var tag = (t.match(/<meta[^>]+>/g) || []).filter(function (x) { return /(property|name)=["']og:image["']/.test(x); })[0] || '';
+    src = (/content=["']([^"']+)["']/.exec(tag) || ['', ''])[1];
+  }
+  src = loveText_(src);
+  if (/^\/\//.test(src)) src = 'https:' + src;
+  else if (/^\//.test(src)) src = /^https?:\/\/[^\/]+/.exec(page)[0] + src;
+  src = src.replace(/^http:/, 'https:');
+  return /^https:\/\/[^\s"'<>]+$/.test(src) && src.length < 400 && !/logo|default|no_?image|googleusercontent|gstatic/i.test(src) ? src : '';
 }
 
 /** '기사 업데이트'를 눌렀을 때 */

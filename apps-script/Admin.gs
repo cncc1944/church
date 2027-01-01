@@ -65,7 +65,9 @@ var FORMS = {
     { k: '날짜', label: '기사 날짜', type: 'date', req: true, today: true },
     { k: '주소', label: '기사 주소', type: 'url', req: true },
     { k: '종류', type: 'choice', opts: ['이웃 나눔', '연탄 나눔', '쌀 나눔', '겨울나기 나눔', '성금 기탁', '표창'], req: true, help: '종류가 같고 2주 안에 나온 기사는 앱에서 하나로 묶입니다.' },
-    { k: '큰제목', label: '앱에 크게 보일 제목', type: 'text', max: 80, help: '여러 소식을 모은 기사처럼 제목에 우리 교회가 없을 때만 적습니다. 비우면 기사 제목이 보입니다.' }] },
+    { k: '큰제목', label: '앱에 크게 보일 제목', type: 'text', max: 80, help: '여러 소식을 모은 기사처럼 제목에 우리 교회가 없을 때만 적습니다. 비우면 기사 제목이 보입니다.' },
+    { k: '사진보이기', label: '기사 대표 사진 보이기', type: 'choice', opts: ['예', '아니오'], help: '사진은 신문사에 있는 것을 불러와 작게 보여 주고, 누르면 그 기사로 갑니다.' },
+    { k: '교회사진', label: '교회가 찍은 사진', type: 'photo', help: '올리면 기사 사진 대신 이 사진이 보입니다.' }] },
   '소개': { id: '소개ID', prefix: 'I', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['구분'], fields: [
     { k: '구분', type: 'text', max: 20, req: true, help: "예: 인사말, 교회 역사, 섬기는 분. '새가족 안내'로 적으면 처음 오셨나요 화면에 나옵니다." },
     { k: '제목', type: 'text', max: 60, req: true, help: "'섬기는 분'이면 직분을 적습니다." },
