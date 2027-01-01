@@ -39,7 +39,7 @@ function videoRows_(ss) { return clips_(ss).filter(function (r) { return !r.shor
 /** 쇼츠를 새것부터. where: '스토리'(기관별 커뮤니티), '설교'(설교 화면의 1분 설교). 제목의 #꼬리표와 '[1분 설교]'는 빼요. */
 function stories_(ss, where) {
   return clips_(ss).filter(function (r) { return r.short === where; }).slice(0, 60).map(function (r) {
-    return { id: r.id, title: r.title.replace(/\s*#[^\s#]+/g, '').replace(/^\s*\[?\s*1\s*분\s*설교\s*\]?\s*[:|,-]?\s*/, '').trim() || r.title, date: r.date };
+    return { id: r.id, title: r.title.replace(/\s*#[^\s#]+/g, '').replace(/^\s*\[?\s*1\s*분\s*설교\s*\]?\s*[:|,-]?\s*/, '').trim() || r.title, date: r.preach || r.date, up: r.date };
   });
 }
 
@@ -51,7 +51,7 @@ function clips_(ss) {
   rows_(ss, '예배').forEach(function (r) { names[r['예배ID']] = r['예배명']; });
   return rows_(ss, '영상').filter(function (r) { return shown_(r) && r['방송'] !== '중' && /^[\w-]{11}$/.test(r['영상ID']); }).map(function (r) {
     var wid = names[r['예배ID']] ? r['예배ID'] : '';
-    return { id: r['영상ID'], title: cleanTitle_(r['제목']), date: ymd_(r['예배일']), wid: wid, worship: names[wid] || '', aired: r['방송'] === '예', short: !r['쇼츠'] ? '' : { '중앙교회 스토리': '스토리', '1분 설교': '설교' }[r['쇼츠자리']] || r['쇼츠'] };
+    return { id: r['영상ID'], title: cleanTitle_(r['제목']), date: ymd_(r['예배일']), wid: wid, worship: names[wid] || '', aired: r['방송'] === '예', preach: ymd_(r['설교일']), short: !r['쇼츠'] ? '' : { '중앙교회 스토리': '스토리', '1분 설교': '설교' }[r['쇼츠자리']] || r['쇼츠'] };
   });
 }
 
@@ -192,7 +192,8 @@ function pull_(full) {
       '표시': was && (was['방송'] !== '중' || was['표시'] === '아니오') ? was['표시'] : cut_(v) ? '아니오' : '예',
       '가져온시각': was ? was['가져온시각'] : now_(), '방송': air,
       '쇼츠': reels[v.id] || !reels.sure && was && was['쇼츠'] ? reelKind_(v) : '',
-      '쇼츠자리': was ? was['쇼츠자리'] : '' // 관리자가 고른 자리는 그대로 둬요
+      '쇼츠자리': was ? was['쇼츠자리'] : '', // 관리자가 고른 자리는 그대로 둬요
+      '설교일': preachDay_(v) // 쇼츠 설명란 첫 날짜(설교한 날). 없으면 비워 두고 올린 날을 보여 줘요
     };
   });
   if (!full) {
@@ -240,6 +241,14 @@ function reels_(full) {
     out.sure = full;
   } catch (e) { console.error(e); }
   return out;
+}
+
+/** 설명란에 적힌 첫 날짜(예: 2026. 12. 20. 창녕중앙교회 주일예배). 올린 날보다 뒤이거나 이상한 날짜는 쓰지 않아요. */
+function preachDay_(v) {
+  var m = /(20\d\d)\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/.exec(v.snippet.description || '');
+  if (!m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) return '';
+  var d = m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  return d <= videoDay_(v) ? d : '';
 }
 
 /** 방송은 실제 시작한 날, 올린 영상은 올린 날 (한국 시간) */
