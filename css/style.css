@@ -1092,3 +1092,6 @@ html.big .lvbar>span{flex-basis:100%}html.big .lvbar .btn{width:100%}
 .reels.all ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.4rem,1fr));gap:1rem .75rem;margin:0;padding:.3rem 0;overflow:visible}
 html.big .reels li{flex-basis:9rem}
 .reel small.rsvc{margin-top:.05rem;color:var(--brand,#1D4E9C);font-weight:600}
+/* 1분 설교 날짜는 가장 긴 '2026년 12월 27일(주일)'도 한 줄. 글자 크기를 카드 폭에 맞춰요 */
+.reels li{container-type:inline-size}
+.reel small:not(.rsvc){white-space:nowrap;letter-spacing:-.045em;font-size:.76rem;font-size:min(.8rem,10.1cqw)}
