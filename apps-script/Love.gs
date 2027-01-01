@@ -28,8 +28,11 @@ function love_() {
 
 function lovePicked_(r) {
   var k = loveKey_(r['주소']), v = LOVE_PICKS.hasOwnProperty(k) ? LOVE_PICKS[k] : r['사진'];
-  return /^https:\/\//.test(v) ? v : '';
+  return !/^https:\/\//.test(v) ? '' : loveWide_(v) ? v : loveBig_(v); // 너비를 잰 주소는 이미 가장 좋은 것이에요
 }
+/** 신문사가 목록에 쓰려고 줄여 둔 사진(너비 150) 대신 기사에 실린 큰 사진 */
+function loveBig_(u) { return u.replace(/\/news\/thumbnail\/(.+)_v\d+(\.\w+)/, '/news/photo/$1$2'); }
+function loveWide_(u) { return Number((/#w(\d+)$/.exec(u) || [0, 0])[1]); } // 주소 끝에 적어 둔 너비
 
 /** 같은 나눔을 여러 신문이 쓴 것은 하나로 묶어요(종류가 같고 14일 안). */
 function loveGroups_(rows) {
@@ -47,7 +50,7 @@ function loveGroups_(rows) {
     var best = g.all.filter(function (a) { return a.big; })[0], seen = {};
     var named = g.all.filter(function (a) { return LOVE_NAME.test(a.title); })[0];
     var own = g.all.filter(function (a) { return a.own; })[0];
-    return { own: own ? own.own : '', pics: own ? [] : g.all.filter(function (a) { return a.pic; }).map(function (a) { return { src: a.pic, url: a.url, name: a.paper }; }),
+    return { own: own ? own.own : '', pics: own ? [] : g.all.filter(function (a) { return a.pic; }).sort(function (a, b) { return loveWide_(b.pic) - loveWide_(a.pic); }).map(function (a) { return { src: a.pic.replace(/#w\d+$/, ''), url: a.url, name: a.paper }; }),
       date: g.date, kind: g.kind, title: best ? best.big : (named || g.all[0]).title,
       links: g.all.filter(function (a) { var k = a.paper; if (seen[k]) return false; return seen[k] = true; }).map(function (a) { return { name: a.paper, url: a.url }; }) };
   }).reverse();
@@ -78,13 +81,19 @@ function lovePics_() {
   return love_();
 }
 
-/** 눈으로 보고 고른 사진. 여러 단체를 모은 기사거나 신문사가 사진 설명을 바꿔 단 기사예요. 빈 글이면 그 기사의 사진은 쓰지 않아요. */
+/** 눈으로 보고 고른 사진. 끝의 #w는 사진 너비이고, 같은 나눔을 여러 신문이 실었으면 넓은 것이 먼저 나와요. 빈 글이면 그 기사의 사진은 쓰지 않아요. */
 var LOVE_PICKS = {
-  'kpinews.kr/newsView/1065576501629059': 'https://www.kpinews.kr/data/upi/image/2025/11/19/p1065576501629059_663_thum.jpg',
+  'kpinews.kr/newsView/1065576501629059': 'https://www.kpinews.kr/data/upi/image/2025/11/19/p1065576501629059_663_thum.jpg#w1079',
   'gukjenews.com/3252569': 'https://cdn.gukjenews.com/news/photo/202504/3252569_3363263_1438.jpg', // 신문에는 두 사진의 설명이 서로 바뀌어 있어요
   'kpinews.kr/newsView/1065595455904937': '',
   'newsgn.com/477609': '',
-  'kpinews.kr/newsView/1065578537666889': ''
+  'kpinews.kr/newsView/1065578537666889': '',
+  'newsgn.com/591506': 'https://cdn.newsgn.com/news/photo/202612/591506_400433_4352.jpg#w640',
+  'newsgn.com/454827': 'https://cdn.newsgn.com/news/photo/202412/454827_256981_19.jpg#w640',
+  'christiandaily.co.kr/news/130636': 'https://images.christiandaily.co.kr/data/images/full/112091/image.jpg#w1024',
+  'asiatoday.co.kr/kn/view.php?key=20211207010004363': 'https://img.asiatoday.co.kr/file/2021y/12m/07d/2021120701000769100043631.jpg#w658',
+  'newsgn.com/107373': 'https://cdn.newsgn.com/news/photo/201511/107373_1.jpg#w600', // 한국뉴스통신 사진은 크기가 같지만 가운데에 신문사 표시가 있어요
+  'newsgn.com/81254': 'https://cdn.newsgn.com/news/photo/201412/81254_1.jpg#w600'
 };
 var LOVE_OURS = /창녕\s*중앙\s*교회|임석민/;
 
@@ -99,7 +108,7 @@ function lovePic_(t, title, kind, page) {
   if (best.length) return loveSharp_(best.map(function (x) { return x.src; }));
   var real = loveText_(og('title')), many = /^\s*\[[^\]]*(소식|단신|브리핑|종합)/;
   var only = LOVE_NAME.test(title) && (!real || LOVE_NAME.test(real)) && !many.test(title) && !many.test(real);
-  return only || kind === '표창' ? loveSrc_(og('image'), page) : '';
+  return only || kind === '표창' ? loveSharp_([loveSrc_(og('image'), page)]) : '';
 }
 
 /** 기사 속 사진마다 설명을 읽고 점수를 매겨요. 0점은 우리 교회 사진이라고 볼 수 없는 것이에요. */
@@ -124,11 +133,30 @@ function loveSrc_(src, page) {
   return /^https:\/\/[^\s"'<>]+$/.test(src) && src.length < 400 && !/logo|default|no_?image|googleusercontent|gstatic/i.test(src) ? src : '';
 }
 
-/** 똑같이 잘 맞는 사진이 여러 장이면 가장 큰 것 */
+/** 똑같이 잘 맞는 사진이 여러 장이면 가장 넓은 것. 너비를 주소 끝에 적어 둬요. 큰 사진이 없는 곳은 받은 주소를 그대로 써요. */
 function loveSharp_(urls) {
-  if (urls.length < 2) return urls[0] || '';
-  var size = urls.slice(0, 5).map(function (u) { try { var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); return r.getResponseCode() === 200 ? r.getContent().length : 0; } catch (e) { return 0; } });
-  return urls[size.indexOf(Math.max.apply(null, size))];
+  var best = '', wide = -1;
+  urls.filter(Boolean).slice(0, 5).forEach(function (u) {
+    [loveBig_(u), u].some(function (v) { var w = loveWidth_(v); if (w > wide) { wide = w; best = v; } return w; });
+  });
+  return wide > 0 ? best + '#w' + wide : best;
+}
+
+/** 사진 파일 앞부분에서 너비를 읽어요. 모르면 0 */
+function loveWidth_(u) {
+  try {
+    var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return 0;
+    var b = r.getContent(), at = function (i) { return b[i] & 255; }, i = 2;
+    if (at(0) === 137 && at(1) === 80) return at(18) * 256 + at(19);
+    if (at(0) !== 255 || at(1) !== 216) return 0;
+    while (i + 9 < b.length && at(i) === 255) {
+      var m = at(i + 1);
+      if (m >= 192 && m <= 207 && m !== 196 && m !== 200 && m !== 204) return at(i + 7) * 256 + at(i + 8);
+      i += 2 + at(i + 2) * 256 + at(i + 3);
+    }
+  } catch (e) { console.error(u + ' ' + e); }
+  return 0;
 }
 
 /** '기사 업데이트'를 눌렀을 때 */
