@@ -33,12 +33,25 @@ function video_(id) {
   return { ok: true, row: r };
 }
 
-function videoRows_(ss) {
+/** 예배 영상만. 쇼츠는 '중앙교회 스토리'와 '1분 설교'에 따로 보여요. */
+function videoRows_(ss) { return clips_(ss).filter(function (r) { return !r.short; }); }
+
+/** 쇼츠를 새것부터. where: '스토리'(기관별 커뮤니티), '설교'(설교 화면의 1분 설교). 제목의 #꼬리표와 '[1분 설교]'는 빼요. */
+function stories_(ss, where) {
+  return clips_(ss).filter(function (r) { return r.short === where; }).slice(0, 60).map(function (r) {
+    return { id: r.id, title: r.title.replace(/\s*#[^\s#]+/g, '').replace(/^\s*\[?\s*1\s*분\s*설교\s*\]?\s*[:|,-]?\s*/, '').trim() || r.title, date: r.date };
+  });
+}
+
+/** 제목에 '설교'가 있거나 설명에 #1분설교 같은 꼬리표가 있으면 1분 설교예요. */
+function reelKind_(v) { return /설교/.test(v.snippet.title) || /#\S*설교/.test(v.snippet.description || '') ? '설교' : '스토리'; }
+
+function clips_(ss) {
   var names = {};
   rows_(ss, '예배').forEach(function (r) { names[r['예배ID']] = r['예배명']; });
   return rows_(ss, '영상').filter(function (r) { return shown_(r) && r['방송'] !== '중' && /^[\w-]{11}$/.test(r['영상ID']); }).map(function (r) {
     var wid = names[r['예배ID']] ? r['예배ID'] : '';
-    return { id: r['영상ID'], title: cleanTitle_(r['제목']), date: ymd_(r['예배일']), wid: wid, worship: names[wid] || '', aired: r['방송'] === '예' };
+    return { id: r['영상ID'], title: cleanTitle_(r['제목']), date: ymd_(r['예배일']), wid: wid, worship: names[wid] || '', aired: r['방송'] === '예', short: !r['쇼츠'] ? '' : { '중앙교회 스토리': '스토리', '1분 설교': '설교' }[r['쇼츠자리']] || r['쇼츠'] };
   });
 }
 
@@ -122,9 +135,9 @@ function sync_() {
   try {
     if (!due()) return { ok: true, changed: false };
     props.setProperty('SYNC_AT', String(Date.now())); // 실패해도 10분은 쉬어요
-    var full = Date.now() - Number(props.getProperty('SYNC_ALL_AT') || 0) > SYNC_ALL || props.getProperty('VIDEO_VER') !== '2'; // 칸이 바뀌면 한 번 전체를 다시 받아요
+    var full = Date.now() - Number(props.getProperty('SYNC_ALL_AT') || 0) > SYNC_ALL || props.getProperty('VIDEO_VER') !== '3'; // 칸이 바뀌면 한 번 전체를 다시 받아요
     var changed = pull_(full);
-    if (full) { props.setProperty('SYNC_ALL_AT', String(Date.now())); props.setProperty('VIDEO_VER', '2'); }
+    if (full) { props.setProperty('SYNC_ALL_AT', String(Date.now())); props.setProperty('VIDEO_VER', '3'); }
     SpreadsheetApp.flush();
     return { ok: true, changed: changed };
   } finally { lockDepth_--; lock.releaseLock(); }
@@ -160,6 +173,7 @@ function pull_(full) {
   if (!found.length) return false;
 
   var worship = read_('예배').filter(function (r) { return r['예배ID'] && r['예배명']; });
+  var reels = reels_(full);
   var old = read_('영상'), byId = {}, seen = {};
   old.forEach(function (r) { byId[r['영상ID']] = r; });
   ids.forEach(function (id) { seen[id] = true; });
@@ -174,7 +188,9 @@ function pull_(full) {
       '예배ID': same ? was['예배ID'] : kind_(title, worship), // 관리자가 바꾼 분류는 그대로 둬요
       '썸네일주소': 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg',
       '표시': was && (was['방송'] !== '중' || was['표시'] === '아니오') ? was['표시'] : cut_(v) ? '아니오' : '예',
-      '가져온시각': was ? was['가져온시각'] : now_(), '방송': air
+      '가져온시각': was ? was['가져온시각'] : now_(), '방송': air,
+      '쇼츠': reels[v.id] || !reels.sure && was && was['쇼츠'] ? reelKind_(v) : '',
+      '쇼츠자리': was ? was['쇼츠자리'] : '' // 관리자가 고른 자리는 그대로 둬요
     };
   });
   if (!full) old.forEach(function (r) { if (!seen[r['영상ID']]) rows.push(r); });
@@ -192,6 +208,20 @@ function pull_(full) {
   if (extra > 0) sh.getRange(2 + next.length, 1, extra, head.length).clearContent();
   CacheService.getScriptCache().remove(CACHE_KEY);
   return true;
+}
+
+/** 유튜브가 쇼츠로 나눠 둔 영상들. 목록을 받지 못했으면 sure가 없고, 적혀 있던 구분을 그대로 둬요. */
+function reels_(full) {
+  var out = {}, page = '';
+  try {
+    do {
+      var r = YouTube.PlaylistItems.list('contentDetails', { playlistId: 'UUSH' + CHANNEL_ID.slice(2), maxResults: 50, pageToken: page });
+      (r.items || []).forEach(function (x) { out[x.contentDetails.videoId] = true; });
+      page = full ? r.nextPageToken : '';
+    } while (page);
+    out.sure = full;
+  } catch (e) { console.error(e); }
+  return out;
 }
 
 /** 방송은 실제 시작한 날, 올린 영상은 올린 날 (한국 시간) */

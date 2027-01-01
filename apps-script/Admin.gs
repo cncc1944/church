@@ -57,7 +57,8 @@ var FORMS = {
     { k: '첨부파일ID', label: '설교 원고 PDF', type: 'pdf' },
     { k: '영상ID', label: '예배 영상', type: 'video', help: "영상은 '예배 다시보기'에만 나옵니다. 그 영상 아래에 이 글로 가는 버튼이 생깁니다. 고르지 않으면 날짜와 예배가 같은 영상을 찾습니다." }] },
   '영상': { id: '영상ID', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['예배일'], newest: '예배일', noNew: true, fields: [
-    { k: '예배ID', label: '예배 구분', type: 'worship', help: "고르지 않으면 '행사·기타'에 보입니다. 제목은 유튜브에서 고쳐 주세요." }] },
+    { k: '예배ID', label: '예배 구분', type: 'worship', help: "고르지 않으면 '행사·기타'에 보입니다. 제목은 유튜브에서 고쳐 주세요." },
+    { k: '쇼츠자리', label: '쇼츠가 보이는 곳', type: 'choice', opts: ['자동', '중앙교회 스토리', '1분 설교'], help: "쇼츠에만 쓰입니다. '자동'은 제목에 '설교'가 있거나 설명에 #1분설교 가 있으면 설교 화면의 '1분 설교'에, 아니면 기관별 커뮤니티의 '중앙교회 스토리'에 보입니다." }] },
   '소개': { id: '소개ID', prefix: 'I', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['구분'], fields: [
     { k: '구분', type: 'text', max: 20, req: true, help: "예: 인사말, 교회 역사, 섬기는 분. '새가족 안내'로 적으면 처음 오셨나요 화면에 나옵니다." },
     { k: '제목', type: 'text', max: 60, req: true, help: "'섬기는 분'이면 직분을 적습니다." },
@@ -242,7 +243,7 @@ function me_(q, me) {
     waiting: me.role === ALL && !careOn_(SpreadsheetApp.openById(dbId_())) ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0, // 목회자가 없을 때 쌓인 수만
     ok: true, me: { id: me.id, name: me.name, title: staffName_(me), role: me.role, org: me.org }, forms: forms, fresh: me.role === CARE ? read_('부탁').filter(function (r) { return r['처리'] === '새 부탁'; }).length : 0,
     worship: read_('예배').map(function (r) { return { id: r['예배ID'], name: r['예배명'] }; }),
-    videos: all_(me) ? read_('영상').slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
+    videos: all_(me) ? read_('영상').filter(function (r) { return !r['쇼츠']; }).slice(0, 60).map(function (r) { return { id: r['영상ID'], name: r['예배일'] + ' ' + cleanTitle_(r['제목']) }; }) : [],
     orgs: read_('기관').filter(function (r) { return r['기관ID'] && (all_(me) || r['기관ID'] === me.org); }).map(function (r) { return { id: r['기관ID'], name: r['기관명'], group: r['묶음'], score: r['점수판'] === '사용', rules: rules_(r['점수규칙']), note: !!noted[r['기관ID']] }; })
   };
 }
