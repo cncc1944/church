@@ -70,7 +70,7 @@ function loveNow_() {
   });
   props.setProperty('LOVE_AT', String(Date.now())); props.setProperty('LOVE_SEEN', now_());
   cache.remove('LOVE'); cache.remove('LOVE_TRY');
-  var out = love_(); out.added = added;
+  var out = love_(); out.added = added; out.hits = found.hits;
   return out;
 }
 
@@ -97,17 +97,16 @@ function loveGet_(urls) {
   catch (e) { return req.map(function (q) { try { return read(UrlFetchApp.fetch(q.url, q)); } catch (x) { console.error(q.url + ' ' + x); return ''; } }); }
 }
 
-/** 아무 데서도 답을 받지 못했으면 null */
+/** 우리 교회 기사를 한 건도 보지 못했으면 null */
 function loveFind_(old) {
-  var q = function (w) { return encodeURIComponent('"창녕중앙교회"' + w); }, known = {}, out = [], open = {};
+  var q = function (w) { return encodeURIComponent('"창녕중앙교회"' + w); }, known = {}, out = [], open = {}, got, hits;
   old.forEach(function (r) { known[loveKey_(r['주소'])] = true; });
   var feeds = ['', ' 기탁', ' 나눔', ' 성금'].map(function (w) { return 'https://www.bing.com/news/search?format=rss&setlang=ko&cc=KR&q=' + q(w); })
     .concat(['https://news.google.com/rss/search?hl=ko&gl=KR&ceid=KR:ko&q=' + q('')]);
-  var got = loveGet_(feeds.concat(LOVE_SITES.map(function (s) { return s + '/news/articleList.html?sc_area=A&view_type=sm&sc_word=' + encodeURIComponent('창녕중앙교회'); })));
-  console.log('나눔 기사 답: ' + got.map(function (t) { return t.length; }).join(' '));
-  if (!got.some(String)) return null;
+  got = loveGet_(feeds.concat(LOVE_SITES.map(function (s) { return s + '/news/articleList.html?sc_area=A&view_type=sm&sc_word=' + encodeURIComponent('창녕중앙교회'); })));
+  hits = got.map(function () { return 0; }); // 곳마다 우리 교회 기사가 몇 건 보였는지
 
-  got.slice(0, feeds.length).forEach(function (t) {
+  got.slice(0, feeds.length).forEach(function (t, k) {
     (t.match(/<item>[\s\S]*?<\/item>/g) || []).forEach(function (i) {
       var g = function (k) { return (new RegExp('<' + k + '[^>]*>([\\s\\S]*?)</' + k + '>').exec(i) || ['', ''])[1]; };
       var url = loveText_(g('link')), title = loveText_(g('title')), paper = loveText_(g('source') || g('News:Source')), text = loveText_(g('description'));
@@ -117,18 +116,23 @@ function loveFind_(old) {
       if (isNaN(t0) || !/^https?:\/\//.test(url)) return;
       var date = Utilities.formatDate(t0, 'Asia/Seoul', 'yyyy-MM-dd'), m = /\/(20\d\d)([01]\d)([0-3]\d)/.exec(url);
       if (m && m.slice(1).join('-') < date) date = m.slice(1).join('-'); // 다시 올린 기사는 늦은 날짜로 나와요
-      if (LOVE_NAME.test(title + ' ' + text)) out.push({ url: url, title: title, paper: LOVE_PAPERS[loveHost_(url)] || paper || loveHost_(url), date: date, text: text });
+      if (!LOVE_NAME.test(title + ' ' + text)) return;
+      hits[k]++;
+      out.push({ url: url, title: title, paper: LOVE_PAPERS[loveHost_(url)] || paper || loveHost_(url), date: date, text: text });
     });
   });
 
   got.slice(feeds.length).forEach(function (t, i) { // 지역 신문은 처음 보는 기사만 열어서 교회 이름이 있는지 확인해요
     var re = /<a href="([^"]*articleView\.html\?idxno=\d+)[^"]*"[^>]*>([\s\S]*?)<\/a>/g, m, n = 0;
     while ((m = re.exec(t)) && n < 8) {
+      if (LOVE_NAME.test(loveText_(m[2]))) hits[feeds.length + i]++;
       var title = loveText_(m[2]), url = /^https?:/.test(m[1]) ? m[1] : LOVE_SITES[i] + m[1];
       if (!(LOVE_NAME.test(title) || /창녕/.test(title) && LOVE_GIVE.test(title)) || known[loveKey_(url)] || open[url]) continue;
       open[url] = title; n++;
     }
   });
+  console.log('나눔 기사 답: ' + hits.join(' '));
+  if (!hits.some(Boolean)) return null; // 지난 기사도 안 보이면 답을 제대로 받지 못한 거예요
   var urls = Object.keys(open).slice(0, 24);
   if (urls.length) loveGet_(urls).forEach(function (t, i) {
     if (!t) return;
@@ -137,7 +141,9 @@ function loveFind_(old) {
     if (!/^\d{4}-\d\d-\d\d$/.test(date) || at < 0 && !LOVE_NAME.test(open[urls[i]])) return;
     out.push({ url: urls[i], title: meta('og:title') || open[urls[i]], paper: LOVE_PAPERS[loveHost_(urls[i])] || loveHost_(urls[i]), date: date, text: at < 0 ? '' : body.slice(Math.max(0, at - 30), at + 170) });
   });
-  return out.filter(function (a) { return LOVE_GIVE.test(a.title) && !LOVE_BAD.test(a.title.replace('희생자', '')); });
+  out = out.filter(function (a) { return LOVE_GIVE.test(a.title) && !LOVE_BAD.test(a.title.replace('희생자', '')); });
+  out.hits = hits;
+  return out;
 }
 
 function loveSeed_() {
