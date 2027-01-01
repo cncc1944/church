@@ -144,7 +144,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .player iframe{display:block;width:100%;height:100%;border:0}
 
 /* ---------- 안쪽 화면 ---------- */
-.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=100) 50% 60%/cover;isolation:isolate}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:14rem;padding:calc(5.2rem + env(safe-area-inset-top)) .9rem 2.4rem;color:#fff;background:#0B2453 url(../img/hero.jpg?v=101) 50% 60%/cover;isolation:isolate}
 .banner::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,20,56,.62),rgba(5,20,56,.30) 45%,rgba(5,20,56,.58))}
 .banner h1{font-size:1.95rem;line-height:1.2;letter-spacing:-.03em;text-shadow:0 1px 12px rgba(0,16,48,.45)}
 .banner.long h1{font-size:1.5rem;line-height:1.3}
@@ -315,7 +315,7 @@ html:not(.big) .place strong{white-space:nowrap;font-size:min(1rem,4.55vw);lette
 .songs{counter-reset:s;display:flex;flex-direction:column;margin:.1rem 0 .3rem}
 .songs li{counter-increment:s;display:flex;align-items:baseline;gap:.8rem;padding:.55rem 0;font-weight:600;line-height:1.35}
 .songs li+li{border-top:1px solid var(--line)}
-.songs li::before{content:counter(s);min-width:1.2rem;font-size:1.2rem;font-weight:700;color:var(--blue)}
+.songs li::before{content:attr(data-n);min-width:1.2rem;white-space:nowrap;font-size:1.2rem;font-weight:700;color:var(--blue)}
 button.row{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left}
 .onair{align-self:flex-start;padding:.35rem .8rem;border-radius:14px;background:#FBE1DD;color:#8E1F14;font-weight:600;line-height:1.4}
 .btn.live{background:#B5281B}
@@ -1072,3 +1072,4 @@ body.telling{overflow:hidden}
 html.big .lvbar>span{flex-basis:100%}html.big .lvbar .btn{width:100%}
 .lvyear small span{display:inline-block;white-space:nowrap}
 @media (max-width:350px){.lvyear li:not(.bare){grid-template-columns:5rem minmax(0,1fr);column-gap:.7rem}.lvpic{width:5rem;height:3.6rem}.lvyear strong{font-size:1.02rem;letter-spacing:-.04em}}
+.songs:has(.mixed) li::before{min-width:2.3rem}.songs .mixed{border-top-color:transparent!important;padding-top:.1rem}
