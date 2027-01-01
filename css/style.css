@@ -1091,3 +1091,4 @@ html.big .lvbar>span{flex-basis:100%}html.big .lvbar .btn{width:100%}
 .rall b{display:block;margin-top:.3rem;font-size:.85rem;font-weight:600;opacity:.85}
 .reels.all ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.4rem,1fr));gap:1rem .75rem;margin:0;padding:.3rem 0;overflow:visible}
 html.big .reels li{flex-basis:9rem}
+.reel small.rsvc{margin-top:.05rem;color:var(--brand,#1D4E9C);font-weight:600}

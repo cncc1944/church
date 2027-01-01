@@ -39,7 +39,7 @@ function videoRows_(ss) { return clips_(ss).filter(function (r) { return !r.shor
 /** 쇼츠를 새것부터. where: '스토리'(기관별 커뮤니티), '설교'(설교 화면의 1분 설교). 제목의 #꼬리표와 '[1분 설교]'는 빼요. */
 function stories_(ss, where) {
   return clips_(ss).filter(function (r) { return r.short === where; }).slice(0, 60).map(function (r) {
-    return { id: r.id, title: r.title.replace(/\s*#[^\s#]+/g, '').replace(/^\s*\[?\s*1\s*분\s*설교\s*\]?\s*[:|,-]?\s*/, '').trim() || r.title, date: r.preach || r.date, up: r.date };
+    return { id: r.id, title: r.title.replace(/\s*#[^\s#]+/g, '').replace(/^\s*\[?\s*1\s*분\s*설교\s*\]?\s*[:|,-]?\s*/, '').trim() || r.title, date: r.preach || r.date, up: r.date, service: r.preach ? r.service : '' };
   });
 }
 
@@ -51,7 +51,7 @@ function clips_(ss) {
   rows_(ss, '예배').forEach(function (r) { names[r['예배ID']] = r['예배명']; });
   return rows_(ss, '영상').filter(function (r) { return shown_(r) && r['방송'] !== '중' && /^[\w-]{11}$/.test(r['영상ID']); }).map(function (r) {
     var wid = names[r['예배ID']] ? r['예배ID'] : '';
-    return { id: r['영상ID'], title: cleanTitle_(r['제목']), date: ymd_(r['예배일']), wid: wid, worship: names[wid] || '', aired: r['방송'] === '예', preach: ymd_(r['설교일']), short: !r['쇼츠'] ? '' : { '중앙교회 스토리': '스토리', '1분 설교': '설교' }[r['쇼츠자리']] || r['쇼츠'] };
+    return { id: r['영상ID'], title: cleanTitle_(r['제목']), date: ymd_(r['예배일']), wid: wid, worship: names[wid] || '', aired: r['방송'] === '예', preach: ymd_(r['설교일']), service: String(r['설교예배'] || '').trim(), short: !r['쇼츠'] ? '' : { '중앙교회 스토리': '스토리', '1분 설교': '설교' }[r['쇼츠자리']] || r['쇼츠'] };
   });
 }
 
@@ -193,7 +193,8 @@ function pull_(full) {
       '가져온시각': was ? was['가져온시각'] : now_(), '방송': air,
       '쇼츠': reels[v.id] || !reels.sure && was && was['쇼츠'] ? reelKind_(v) : '',
       '쇼츠자리': was ? was['쇼츠자리'] : '', // 관리자가 고른 자리는 그대로 둬요
-      '설교일': preachDay_(v) // 쇼츠 설명란 첫 날짜(설교한 날). 없으면 비워 두고 올린 날을 보여 줘요
+      '설교일': preachDay_(v), // 쇼츠 설명란 첫 날짜(설교한 날). 없으면 비워 두고 올린 날을 보여 줘요
+      '설교예배': preachDay_(v) ? preachName_(v) : '' // 날짜 뒤에 적힌 예배 이름(주일 오전예배, 송구영신예배 등)
     };
   });
   if (!full) {
@@ -249,6 +250,14 @@ function preachDay_(v) {
   if (!m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) return '';
   var d = m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
   return d <= videoDay_(v) ? d : '';
+}
+
+/** 설명란 날짜 바로 뒤, 같은 줄에 적힌 예배 이름. 교회 이름과 꾸밈표는 빼요. */
+function preachName_(v) {
+  var m = /20\d\d\s*[.\-\/년]\s*\d{1,2}\s*[.\-\/월]\s*\d{1,2}\s*[.일]?([^\n]*)/.exec(v.snippet.description || '');
+  if (!m) return '';
+  var t = m[1].replace(/\([^)]*\)/, '').replace(/창녕\s*중앙\s*교회/g, '').replace(/#\S+/g, '').split(/\s[|·/-]\s|[,:"“”'‘’「『<《]/)[0].replace(/^[\s.·|-]+|[\s.·|-]+$/g, '');
+  return t.length > 24 ? '' : t;
 }
 
 /** 방송은 실제 시작한 날, 올린 영상은 올린 날 (한국 시간) */
