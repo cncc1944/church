@@ -56,16 +56,19 @@ function lovePics_() {
   if (!dbId_()) return { ok: false, error: 'not_ready' };
   var cache = CacheService.getScriptCache();
   if (cache.get('LOVE_PIC')) return love_();
-  cache.put('LOVE_PIC', '1', 45); // 여러 분이 함께 열어도 한 번만 찾아요
-  var todo = read_('나눔').filter(lovePicDue_).slice(0, 12);
-  if (todo.length) {
-    var got = loveGet_(todo.map(function (r) { return r['주소']; })), found = {};
-    todo.forEach(function (r, i) { found[r['기사ID']] = got[i] ? lovePic_(got[i], r['제목'], r['종류'], r['주소']) || '없음' : r['사진'] === '다시' ? '없음' : '다시'; });
-    locked_(function () {
-      read_('나눔').forEach(function (r) { if (found[r['기사ID']] && lovePicDue_(r)) writeCells_('나눔', r._row, { '사진': found[r['기사ID']] }); });
-    });
-    cache.remove('LOVE');
-  }
+  cache.put('LOVE_PIC', '1', 120); // 여러 분이 함께 열어도 한 번만 찾아요
+  var from = Date.now(), put = function (id, v) {
+    locked_(function () { var r = read_('나눔').filter(function (x) { return x['기사ID'] === id; })[0]; if (r) writeCells_('나눔', r._row, { '사진': v }); });
+  };
+  // 답이 없는 신문사 하나가 나머지를 막지 않게 한 곳씩, 한 번 실패한 곳은 맨 나중에 해요
+  read_('나눔').filter(lovePicDue_).sort(function (a, b) { return (a['사진'] ? 1 : 0) - (b['사진'] ? 1 : 0); }).slice(0, 12).forEach(function (r) {
+    if (Date.now() - from > 20000) return;
+    put(r['기사ID'], r['사진'] ? '없음' : '다시');
+    var t = '';
+    try { var x = UrlFetchApp.fetch(r['주소'], { muteHttpExceptions: true, headers: { 'Accept-Language': 'ko' } }); if (x.getResponseCode() === 200) t = x.getContentText('UTF-8'); } catch (e) { console.error(r['주소'] + ' ' + e); }
+    if (t) put(r['기사ID'], lovePic_(t, r['제목'], r['종류'], r['주소']) || '없음');
+  });
+  cache.remove('LOVE');
   cache.remove('LOVE_PIC');
   return love_();
 }
