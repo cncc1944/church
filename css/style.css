@@ -381,7 +381,7 @@ button.row{width:100%;border:0;background:none;font:inherit;color:inherit;text-a
 .swrow:disabled{cursor:default}
 .swrow:disabled .sw i{opacity:.5}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.menu small{font-size:.92rem;font-weight:500;color:var(--soft)}
+.menu small{display:block;line-height:1.35;font-size:.92rem;font-weight:500;color:var(--soft)}
 button.film{width:100%;border:0;padding:0 0 .7rem;text-align:left;font-size:1rem}
 .gospel{display:flex;flex-direction:column;gap:.8rem}
 .gospel>p,.gospel>h2,.gospel>h3{margin:0}
