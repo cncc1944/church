@@ -59,6 +59,13 @@ var FORMS = {
   '영상': { id: '영상ID', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['예배일'], newest: '예배일', noNew: true, fields: [
     { k: '예배ID', label: '예배 구분', type: 'worship', help: "고르지 않으면 '행사·기타'에 보입니다. 제목은 유튜브에서 고쳐 주세요." },
     { k: '쇼츠자리', label: '쇼츠가 보이는 곳', type: 'choice', opts: ['자동', '중앙교회 스토리', '1분 설교'], help: "쇼츠에만 쓰입니다. '자동'은 제목에 '설교'가 있거나 설명에 #1분설교 가 있으면 설교 화면의 '1분 설교'에, 아니면 기관별 커뮤니티의 '중앙교회 스토리'에 보입니다." }] },
+  '나눔': { id: '기사ID', prefix: 'L', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['날짜', '신문사'], newest: '날짜', fields: [
+    { k: '제목', label: '기사 제목', type: 'text', max: 120, req: true },
+    { k: '신문사', type: 'text', max: 30, req: true },
+    { k: '날짜', label: '기사 날짜', type: 'date', req: true, today: true },
+    { k: '주소', label: '기사 주소', type: 'url', req: true },
+    { k: '종류', type: 'choice', opts: ['이웃 나눔', '연탄 나눔', '쌀 나눔', '겨울나기 나눔', '성금 기탁', '표창'], req: true, help: '종류가 같고 2주 안에 나온 기사는 앱에서 하나로 묶입니다.' },
+    { k: '큰제목', label: '앱에 크게 보일 제목', type: 'text', max: 80, help: '여러 소식을 모은 기사처럼 제목에 우리 교회가 없을 때만 적습니다. 비우면 기사 제목이 보입니다.' }] },
   '소개': { id: '소개ID', prefix: 'I', state: '표시', on: '예', off: '아니오', title: '제목', sub: ['구분'], fields: [
     { k: '구분', type: 'text', max: 20, req: true, help: "예: 인사말, 교회 역사, 섬기는 분. '새가족 안내'로 적으면 처음 오셨나요 화면에 나옵니다." },
     { k: '제목', type: 'text', max: 60, req: true, help: "'섬기는 분'이면 직분을 적습니다." },

@@ -80,7 +80,8 @@
     ['#/calendar', '교회력', '<rect x="4" y="8" width="34" height="30" rx="4"/><path d="M4 17H38M13 4V11M29 4V11"/>'],
     ['#/ask', '기도·심방 부탁', '<path d="M21 36C8 27 4 21 4 15A8.500 8.500 0 0 1 21 12 8.500 8.500 0 0 1 38 15C38 21 34 27 21 36Z"/>'],
     ['#/help', '돕는 교회·기관', '<path d="M5 24H11L18 28H25C28 28 28 33 25 33H18M25 31 34 25C37 23 39 26 37 28L27 37H11L5 34ZM22 19C16 15 13 12 13 9A4.500 4.500 0 0 1 22 8 4.500 4.500 0 0 1 31 9C31 12 28 15 22 19Z"/>'],
-    ['#/welcome', '처음 오셨나요? <small>(예배 시간 안내)</small>', '<path d="M8 38V6H28V38M4 38H38M28 12H33V38M22 21V24"/>']
+    ['#/welcome', '처음 오셨나요? <small>(예배 시간 안내)</small>', '<path d="M8 38V6H28V38M4 38H38M28 12H33V38M22 21V24"/>'],
+    ['#/love', '이웃사랑·나눔', '<path d="M4 20 21 6 38 20M8 18V37H34V18M21 32C15 28 13 26 13 23A4 4 0 0 1 21 22 4 4 0 0 1 29 23C29 26 27 28 21 32Z"/>']
   ];
   var NOTE = ['#/note', '묵상 노트', '<path d="M33 20V8A3 3 0 0 0 30 5H10A3 3 0 0 0 7 8V34A3 3 0 0 0 10 37H20M13 13H27M13 20H24M13 27H19M24 37 25.500 31 35 21.500 39 25.500 29.500 35Z"/>'];
   var PAPER = '<rect x="8" y="4" width="26" height="34" rx="3"/><path d="M14 13H28M14 20H28M14 27H22"/>';
@@ -399,7 +400,7 @@
   }
   var cur = 'home', SUB = {
     intro: '', wed: '수요예배 강해 자료', video: '지난 예배를 다시 드릴 수 있습니다', live: '어디서나 함께 예배드립니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
-    community: '어느 집이든 편하게 들어오세요', help: '함께 기도하며 섬깁니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', bulletins: '날짜를 누르면 그 주의 주보가 열립니다', ask: '함께 기도하겠습니다', welcome: '사영리, 예배 시간 안내, 오시는 길', all: '', note: '말씀을 읽고 빈칸을 채우고 생각을 적어 보세요', share: '주변 분들께 교회 앱을 알려 주세요'
+    community: '어느 집이든 편하게 들어오세요', help: '함께 기도하며 섬깁니다', love: '사랑으로 이웃과 함께 걷습니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', bulletins: '날짜를 누르면 그 주의 주보가 열립니다', ask: '함께 기도하겠습니다', welcome: '사영리, 예배 시간 안내, 오시는 길', all: '', note: '말씀을 읽고 빈칸을 채우고 생각을 적어 보세요', share: '주변 분들께 교회 앱을 알려 주세요'
   };
   function page(title, html, sub) {
     var text = sub === undefined ? (location.hash.split('/').length < 3 ? SUB[cur] : '') : sub;
@@ -412,7 +413,7 @@
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
       var b = data.bulletin;
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=96" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div id="livetop">' + (L.live ? liveBar() : '') + '</div><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=97" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div id="livetop">' + (L.live ? liveBar() : '') + '</div><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu([MENU[0], MENU[2], MENU[3], MENU[5], MENU[4], NOTE]) + '</div><div class="cols"><div class="col">' +
@@ -433,7 +434,7 @@
       }), '이전 말씀', '다음 말씀') + '<button type="button" class="btn" data-share="now">이 말씀 보내기</button>' +
         '<p class="meta">본문은 성경전서 개역한글판(대한성서공회)입니다. 매일의 구절은 Midvash와 OurManna의 공개 자료를 따릅니다.</p>', day(today, true));
     },
-    all: function () { return page('전체 메뉴', menu([MENU[0], MORE[4]].concat(MENU.slice(1), [MORE[0], NOTE], MORE.slice(1, 4)), 'rows') + '<div class="stack"><a class="paper" href="#/bulletins"><span><strong>주보 보기</strong><small>지난 주보도 날짜별로 봅니다</small></span>' + icon(PAPER) + '</a>' + album() + '</div>' + bellHtml() + '<section><h2>교회 앱 알리기</h2><a class="btn" href="#/share">앱 공유하기</a></section>', set('비전')); },
+    all: function () { return page('전체 메뉴', menu([MENU[0], MORE[4]].concat(MENU.slice(1), [MORE[0], NOTE], MORE.slice(1, 4), [MORE[5]]), 'rows') + '<div class="stack"><a class="paper" href="#/bulletins"><span><strong>주보 보기</strong><small>지난 주보도 날짜별로 봅니다</small></span>' + icon(PAPER) + '</a>' + album() + '</div>' + bellHtml() + '<section><h2>교회 앱 알리기</h2><a class="btn" href="#/share">앱 공유하기</a></section>', set('비전')); },
     share: function () { return shareView(); },
     /* 교회 전체 묵상 노트. 적고 제출하는 방법은 청소년부 묵상 노트와 같아요 */
     note: function (id) {
@@ -538,7 +539,7 @@
       return page('수요성경강해', wed && wed.length ? wedList(wed) : '<p class="empty">자료를 불러오고 있습니다.</p>');
     },
     praise: function () {
-      return page('찬양·악보', '<section class="song"><img alt="" src="img/hero.jpg?v=96"><svg class="staff" aria-hidden="true" viewBox="0 0 495 132"><defs><linearGradient id="stL" x1="0" x2="495" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE6C2" stop-opacity="0"/><stop offset=".15" stop-color="#FFE6C2" stop-opacity="0.75"/><stop offset=".85" stop-color="#FFE6C2" stop-opacity="0.75"/><stop offset="1" stop-color="#FFE6C2" stop-opacity="0"/></linearGradient><linearGradient id="stN" x1="0" x2="0" y1="0" y2="132" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE9C9"/><stop offset="1" stop-color="#FFC98A"/></linearGradient></defs><g fill="url(#stN)"><path d="M0.0 88.8L12.4 91.3L24.8 93.8L37.1 96.0L49.5 97.9L61.9 99.6L74.2 101.0L86.6 101.9L99.0 102.6L111.4 102.8L123.8 102.6L136.1 102.1L148.5 101.2L160.9 100.0L173.2 98.5L185.6 96.7L198.0 94.7L210.4 92.5L222.8 90.2L235.1 87.9L247.5 85.6L259.9 83.4L272.2 81.3L284.6 79.3L297.0 77.6L309.4 76.1L321.8 75.0L334.1 74.1L346.5 73.6L358.9 73.4L371.2 73.6L383.6 74.1L396.0 74.9L408.4 76.1L420.8 77.5L433.1 79.1L445.5 80.9L457.9 82.8L470.2 84.8L482.6 86.8L495.0 88.8M0.0 79.3L12.4 81.7L24.8 83.9L37.1 86.0L49.5 87.8L61.9 89.3L74.2 90.5L86.6 91.3L99.0 91.8L111.4 91.9L123.8 91.6L136.1 90.9L148.5 89.9L160.9 88.6L173.2 87.0L185.6 85.1L198.0 83.1L210.4 80.9L222.8 78.6L235.1 76.2L247.5 73.9L259.9 71.7L272.2 69.6L284.6 67.7L297.0 66.0L309.4 64.6L321.8 63.5L334.1 62.7L346.5 62.3L358.9 62.2L371.2 62.5L383.6 63.2L396.0 64.1L408.4 65.4L420.8 67.0L433.1 68.7L445.5 70.7L457.9 72.8L470.2 74.9L482.6 77.1L495.0 79.3M0.0 69.8L12.4 72.0L24.8 74.1L37.1 75.9L49.5 77.6L61.9 78.9L74.2 80.0L86.6 80.6L99.0 81.0L111.4 80.9L123.8 80.5L136.1 79.8L148.5 78.6L160.9 77.2L173.2 75.5L185.6 73.6L198.0 71.5L210.4 69.2L222.8 66.9L235.1 64.6L247.5 62.2L259.9 60.0L272.2 57.9L284.6 56.1L297.0 54.4L309.4 53.1L321.8 52.0L334.1 51.4L346.5 51.0L358.9 51.1L371.2 51.5L383.6 52.2L396.0 53.4L408.4 54.8L420.8 56.5L433.1 58.4L445.5 60.5L457.9 62.8L470.2 65.1L482.6 67.4L495.0 69.8M0.0 60.3L12.4 62.3L24.8 64.2L37.1 65.9L49.5 67.4L61.9 68.6L74.2 69.5L86.6 70.0L99.0 70.2L111.4 70.0L123.8 69.5L136.1 68.6L148.5 67.4L160.9 65.9L173.2 64.1L185.6 62.1L198.0 59.9L210.4 57.6L222.8 55.2L235.1 52.9L247.5 50.5L259.9 48.3L272.2 46.3L284.6 44.4L297.0 42.8L309.4 41.5L321.8 40.6L334.1 40.0L346.5 39.7L358.9 39.9L371.2 40.4L383.6 41.3L396.0 42.6L408.4 44.1L420.8 46.0L433.1 48.1L445.5 50.3L457.9 52.8L470.2 55.3L482.6 57.8L495.0 60.3M0.0 50.8L12.4 52.6L24.8 54.4L37.1 55.9L49.5 57.2L61.9 58.2L74.2 59.0L86.6 59.3L99.0 59.4L111.4 59.1L123.8 58.4L136.1 57.4L148.5 56.1L160.9 54.5L173.2 52.6L185.6 50.5L198.0 48.3L210.4 46.0L222.8 43.6L235.1 41.2L247.5 38.8L259.9 36.6L272.2 34.6L284.6 32.8L297.0 31.2L309.4 30.0L321.8 29.1L334.1 28.6L346.5 28.5L358.9 28.7L371.2 29.4L383.6 30.4L396.0 31.8L408.4 33.5L420.8 35.5L433.1 37.7L445.5 40.2L457.9 42.7L470.2 45.4L482.6 48.1L495.0 50.8" fill="none" stroke="url(#stL)" stroke-width="1.05"/><path d="M96.2 91.5C100 91.5 104.6 88 104.6 84.4C104.6 82.2 102.9 80.8 100.5 80.8C95.8 80.8 92 84.3 92 88C92 90.2 93.8 91.5 96.2 91.5Z"/><path d="M103.2 84.5H104.6V49.8H103.2Z"/><path d="M150.4 101.4C154.4 101.4 159.3 97.7 159.3 93.9C159.3 91.6 157.5 90.2 154.9 90.2C150 90.2 146 93.8 146 97.7C146 100 147.9 101.4 150.4 101.4Z"/><path d="M190.5 85.1C194.6 85.1 199.6 81.3 199.6 77.4C199.6 75 197.8 73.5 195.1 73.5C190.1 73.5 186 77.3 186 81.2C186 83.6 188 85.1 190.5 85.1Z"/><path d="M157.8 94.0H159.3V57.1H157.8Z"/><path d="M198.1 77.5H199.6V45.9H198.1Z"/><path d="M157.8 57.1L199.6 45.9V51.5L157.8 62.8Z"/><path d="M244.5 57.8C248.7 57.8 253.8 53.9 253.8 50C253.8 47.6 251.9 46.1 249.3 46.1C244.1 46.1 240 49.9 240 53.9C240 56.3 242 57.8 244.5 57.8Z"/><path d="M240.0 53.8H241.5V91.7H240.0Z"/><path d="M296.5 49.2C300.6 49.2 305.7 45.4 305.7 41.5C305.7 39.1 303.8 37.6 301.2 37.6C296.1 37.6 292 41.4 292 45.4C292 47.8 294 49.2 296.5 49.2Z"/><path d="M336.4 34.4C340.5 34.4 345.4 30.6 345.4 26.7C345.4 24.4 343.6 23 341 23C336 23 332 26.7 332 30.6C332 32.9 334 34.4 336.4 34.4Z"/><path d="M292.0 45.3H293.5V79.0H292.0Z"/><path d="M332.0 30.5H333.5V67.4H332.0Z"/><path d="M292.0 79.0L333.5 67.4V61.6L292.0 73.2Z"/><path d="M394.2 69.1C398.1 69.1 402.8 65.5 402.8 61.8C402.8 59.6 401.1 58.2 398.6 58.2C393.8 58.2 390 61.7 390 65.5C390 67.7 391.9 69.1 394.2 69.1Z"/><path d="M401.4 61.9H402.8V26.7H401.4Z"/></g></svg>' +
+      return page('찬양·악보', '<section class="song"><img alt="" src="img/hero.jpg?v=97"><svg class="staff" aria-hidden="true" viewBox="0 0 495 132"><defs><linearGradient id="stL" x1="0" x2="495" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE6C2" stop-opacity="0"/><stop offset=".15" stop-color="#FFE6C2" stop-opacity="0.75"/><stop offset=".85" stop-color="#FFE6C2" stop-opacity="0.75"/><stop offset="1" stop-color="#FFE6C2" stop-opacity="0"/></linearGradient><linearGradient id="stN" x1="0" x2="0" y1="0" y2="132" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE9C9"/><stop offset="1" stop-color="#FFC98A"/></linearGradient></defs><g fill="url(#stN)"><path d="M0.0 88.8L12.4 91.3L24.8 93.8L37.1 96.0L49.5 97.9L61.9 99.6L74.2 101.0L86.6 101.9L99.0 102.6L111.4 102.8L123.8 102.6L136.1 102.1L148.5 101.2L160.9 100.0L173.2 98.5L185.6 96.7L198.0 94.7L210.4 92.5L222.8 90.2L235.1 87.9L247.5 85.6L259.9 83.4L272.2 81.3L284.6 79.3L297.0 77.6L309.4 76.1L321.8 75.0L334.1 74.1L346.5 73.6L358.9 73.4L371.2 73.6L383.6 74.1L396.0 74.9L408.4 76.1L420.8 77.5L433.1 79.1L445.5 80.9L457.9 82.8L470.2 84.8L482.6 86.8L495.0 88.8M0.0 79.3L12.4 81.7L24.8 83.9L37.1 86.0L49.5 87.8L61.9 89.3L74.2 90.5L86.6 91.3L99.0 91.8L111.4 91.9L123.8 91.6L136.1 90.9L148.5 89.9L160.9 88.6L173.2 87.0L185.6 85.1L198.0 83.1L210.4 80.9L222.8 78.6L235.1 76.2L247.5 73.9L259.9 71.7L272.2 69.6L284.6 67.7L297.0 66.0L309.4 64.6L321.8 63.5L334.1 62.7L346.5 62.3L358.9 62.2L371.2 62.5L383.6 63.2L396.0 64.1L408.4 65.4L420.8 67.0L433.1 68.7L445.5 70.7L457.9 72.8L470.2 74.9L482.6 77.1L495.0 79.3M0.0 69.8L12.4 72.0L24.8 74.1L37.1 75.9L49.5 77.6L61.9 78.9L74.2 80.0L86.6 80.6L99.0 81.0L111.4 80.9L123.8 80.5L136.1 79.8L148.5 78.6L160.9 77.2L173.2 75.5L185.6 73.6L198.0 71.5L210.4 69.2L222.8 66.9L235.1 64.6L247.5 62.2L259.9 60.0L272.2 57.9L284.6 56.1L297.0 54.4L309.4 53.1L321.8 52.0L334.1 51.4L346.5 51.0L358.9 51.1L371.2 51.5L383.6 52.2L396.0 53.4L408.4 54.8L420.8 56.5L433.1 58.4L445.5 60.5L457.9 62.8L470.2 65.1L482.6 67.4L495.0 69.8M0.0 60.3L12.4 62.3L24.8 64.2L37.1 65.9L49.5 67.4L61.9 68.6L74.2 69.5L86.6 70.0L99.0 70.2L111.4 70.0L123.8 69.5L136.1 68.6L148.5 67.4L160.9 65.9L173.2 64.1L185.6 62.1L198.0 59.9L210.4 57.6L222.8 55.2L235.1 52.9L247.5 50.5L259.9 48.3L272.2 46.3L284.6 44.4L297.0 42.8L309.4 41.5L321.8 40.6L334.1 40.0L346.5 39.7L358.9 39.9L371.2 40.4L383.6 41.3L396.0 42.6L408.4 44.1L420.8 46.0L433.1 48.1L445.5 50.3L457.9 52.8L470.2 55.3L482.6 57.8L495.0 60.3M0.0 50.8L12.4 52.6L24.8 54.4L37.1 55.9L49.5 57.2L61.9 58.2L74.2 59.0L86.6 59.3L99.0 59.4L111.4 59.1L123.8 58.4L136.1 57.4L148.5 56.1L160.9 54.5L173.2 52.6L185.6 50.5L198.0 48.3L210.4 46.0L222.8 43.6L235.1 41.2L247.5 38.8L259.9 36.6L272.2 34.6L284.6 32.8L297.0 31.2L309.4 30.0L321.8 29.1L334.1 28.6L346.5 28.5L358.9 28.7L371.2 29.4L383.6 30.4L396.0 31.8L408.4 33.5L420.8 35.5L433.1 37.7L445.5 40.2L457.9 42.7L470.2 45.4L482.6 48.1L495.0 50.8" fill="none" stroke="url(#stL)" stroke-width="1.05"/><path d="M96.2 91.5C100 91.5 104.6 88 104.6 84.4C104.6 82.2 102.9 80.8 100.5 80.8C95.8 80.8 92 84.3 92 88C92 90.2 93.8 91.5 96.2 91.5Z"/><path d="M103.2 84.5H104.6V49.8H103.2Z"/><path d="M150.4 101.4C154.4 101.4 159.3 97.7 159.3 93.9C159.3 91.6 157.5 90.2 154.9 90.2C150 90.2 146 93.8 146 97.7C146 100 147.9 101.4 150.4 101.4Z"/><path d="M190.5 85.1C194.6 85.1 199.6 81.3 199.6 77.4C199.6 75 197.8 73.5 195.1 73.5C190.1 73.5 186 77.3 186 81.2C186 83.6 188 85.1 190.5 85.1Z"/><path d="M157.8 94.0H159.3V57.1H157.8Z"/><path d="M198.1 77.5H199.6V45.9H198.1Z"/><path d="M157.8 57.1L199.6 45.9V51.5L157.8 62.8Z"/><path d="M244.5 57.8C248.7 57.8 253.8 53.9 253.8 50C253.8 47.6 251.9 46.1 249.3 46.1C244.1 46.1 240 49.9 240 53.9C240 56.3 242 57.8 244.5 57.8Z"/><path d="M240.0 53.8H241.5V91.7H240.0Z"/><path d="M296.5 49.2C300.6 49.2 305.7 45.4 305.7 41.5C305.7 39.1 303.8 37.6 301.2 37.6C296.1 37.6 292 41.4 292 45.4C292 47.8 294 49.2 296.5 49.2Z"/><path d="M336.4 34.4C340.5 34.4 345.4 30.6 345.4 26.7C345.4 24.4 343.6 23 341 23C336 23 332 26.7 332 30.6C332 32.9 334 34.4 336.4 34.4Z"/><path d="M292.0 45.3H293.5V79.0H292.0Z"/><path d="M332.0 30.5H333.5V67.4H332.0Z"/><path d="M292.0 79.0L333.5 67.4V61.6L292.0 73.2Z"/><path d="M394.2 69.1C398.1 69.1 402.8 65.5 402.8 61.8C402.8 59.6 401.1 58.2 398.6 58.2C393.8 58.2 390 61.7 390 65.5C390 67.7 391.9 69.1 394.2 69.1Z"/><path d="M401.4 61.9H402.8V26.7H401.4Z"/></g></svg>' +
         '<h2>셀라찬양단 콘티메이커</h2><p>예배 때 부를 찬양의 순서와 <span>콘티를 볼 수 있습니다.</span></p>' + (web(set('콘티메이커')) ? out(set('콘티메이커'), '콘티메이커 열기', 'light') : '') + '</section><div id="conti" class="contis">' + contiHtml() + '</div>' + songsHtml());
     },
     song: function (id) {
@@ -571,6 +572,7 @@
       }).join(''));
     },
     story: function (id) { return storyView(id); },
+    love: function () { return loveView(); },
     help: function () {
       var g = {}, all = data.helps || [];
       all.forEach(function (h) { (g[h.group] = g[h.group] || []).push(h); });
@@ -582,6 +584,51 @@
     },
     post: function (id, sub) { return sub === 'edit' ? writeView('', id) : postView(id); }
   };
+
+  /* ---------- 이웃사랑·나눔 ----------
+     교회의 나눔을 전한 신문 기사예요. 기사는 신문사 화면에서 읽어요 */
+  var LOVE = { rows: null, at: '', busy: false, fail: false, finding: false, say: '' };
+  var GIFTS = {
+    '연탄 나눔': ['#F1DDD0', '<g fill="#3B3F4A"><rect x="9" y="22" width="30" height="17" rx="5"/><ellipse cx="24" cy="22" rx="15" ry="7" fill="#565C6B"/></g><g fill="#23262E"><circle cx="24" cy="22" r="1.700"/><circle cx="17.500" cy="22" r="1.500"/><circle cx="30.500" cy="22" r="1.500"/><circle cx="21" cy="18.800" r="1.300"/><circle cx="27" cy="18.800" r="1.300"/><circle cx="21" cy="25.300" r="1.300"/><circle cx="27" cy="25.300" r="1.300"/></g><path d="M24 14c-4-3-1-5-1-8 4 2 6 5 1 8Z" fill="#F08A2C"/>'],
+    '쌀 나눔': ['#E3EFD3', '<path d="M13 15c-5 7-6 17-3 23 1 2 3 3 5 3h18c2 0 4-1 5-3 3-6 2-16-3-23Z" fill="#FFF9EA" stroke="#B99B5E" stroke-width="2"/><path d="M14 8h20l-2 7H16Z" fill="#F3E3B8" stroke="#B99B5E" stroke-width="2" stroke-linejoin="round"/><path d="M24 34V23M24 27c-4 0-5-2-5-5 3 0 5 2 5 5Zm0 0c4 0 5-2 5-5-3 0-5 2-5 5Z" stroke="#4F8A3A" stroke-width="2" fill="#7DB55F" stroke-linecap="round"/>'],
+    '겨울나기 나눔': ['#DCE9F8', '<rect x="7" y="30" width="34" height="9" rx="4.500" fill="#3E74BF"/><rect x="7" y="21" width="34" height="9" rx="4.500" fill="#F2C14E"/><rect x="7" y="12" width="34" height="9" rx="4.500" fill="#E4755E"/><path d="M19 12v27M29 12v27" stroke="#fff" stroke-width="2.500"/>'],
+    '성금 기탁': ['#FBE1E1', '<path d="M24 31c-9-6-12-10-12-15a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 5-3 9-12 15Z" fill="#DE4F57"/><path d="M8 38c5-5 9-4 13-2h7c3 0 3 4 0 4h-6M28 39l8-5c3-2 5 1 3 3l-8 6H17l-9-2" fill="none" stroke="#8A5A3C" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>'],
+    '이웃 나눔': ['#E6E0F7', '<path d="M7 23 24 9l17 14" fill="none" stroke="#5A46B0" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 22v18h24V22L24 12Z" fill="#fff"/><path d="M24 35c-6-4-7-6-7-9a3.600 3.600 0 0 1 7-1 3.600 3.600 0 0 1 7 1c0 3-1 5-7 9Z" fill="#E4755E"/>'],
+    '표창': ['#FBEFC9', '<path d="M16 25 11 41l7-2 4 5 3-14M32 25l5 16-7-2-4 5-3-14" fill="#3E74BF"/><circle cx="24" cy="19" r="13" fill="#F2B632"/><path d="m24 11 2.400 5 5.500.700-4 3.800 1 5.500-4.900-2.700-4.900 2.700 1-5.500-4-3.800 5.500-.700Z" fill="#fff"/>']
+  };
+  function loadLove() {
+    if (LOVE.busy || LOVE.rows || LOVE.fail) return;
+    LOVE.busy = true;
+    call('action=love').then(function (d) { if (!d.ok) throw new Error(d.error); LOVE.rows = d.rows; LOVE.at = d.at; })
+      .catch(function () { LOVE.fail = true; })
+      .then(function () { LOVE.busy = false; if (here(/^#\/love/)) render(); LOVE.fail = false; });
+  }
+  function loveView() {
+    loadLove();
+    var years = [], by = {};
+    (LOVE.rows || []).forEach(function (g) { var y = g.date.slice(0, 4); if (!by[y]) { by[y] = []; years.push(y); } by[y].push(g); });
+    var m = /^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(LOVE.at || '');
+    return page('이웃사랑·나눔', '<div class="lvintro"><p>연탄 한 장, 쌀 한 포에 마음을 담아 이웃의 문을 두드려 왔습니다.</p><p>받은 사랑을 나누며 걸어온 창녕중앙교회의 발자취입니다.</p></div>' +
+      (LOVE.rows ? '<div class="lvbar"><span><small>마지막 확인</small>' + (m ? +m[1] + '월 ' + +m[2] + '일 ' + m[3] : '아직 없음') + '</span><button type="button" class="btn" id="loveNow"' + (LOVE.finding ? ' disabled' : '') + '>' +
+        (LOVE.finding ? '찾고 있습니다' : '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg>기사 업데이트') + '</button><p role="status">' + esc(LOVE.say) + '</p></div>' : '') +
+      (years.length ? years.map(function (y) {
+        return '<section class="lvyear"><h2>' + y + '년</h2><ul>' + by[y].map(function (g) {
+          var pic = GIFTS[g.kind] || GIFTS['이웃 나눔'];
+          return '<li><svg aria-hidden="true" viewBox="0 0 48 48" style="background:' + pic[0] + '">' + pic[1] + '</svg><div><small>' + +g.date.slice(5, 7) + '월 ' + +g.date.slice(8) + '일, ' + esc(g.kind) + '</small><strong>' + esc(g.title) + '</strong><p>' +
+            g.links.filter(function (a) { return /^https?:\/\//.test(a.url); }).map(function (a) { return '<a href="' + esc(a.url) + '" target="_blank" rel="noopener" aria-label="' + esc(a.name) + ' 기사 보기">' + esc(a.name) + '</a>'; }).join('') + '</p></div></li>';
+        }).join('') + '</ul></section>';
+      }).join('') + '<p class="meta">신문사 이름을 누르면 그 신문의 기사로 갑니다.</p>' : '<p class="empty">' + (LOVE.fail ? '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' : LOVE.rows ? '아직 모은 기사가 없습니다.' : '불러오고 있습니다.') + '</p>'));
+  }
+  app.addEventListener('click', function (e) {
+    if (!e.target.closest('#loveNow') || LOVE.finding) return;
+    LOVE.finding = true; LOVE.say = '신문 기사를 찾고 있습니다. 조금만 기다려 주세요.'; render();
+    call('action=loveNow').then(function (d) {
+      if (!d.ok) { LOVE.say = d.error === 'busy' ? '지금 다른 분이 찾고 있습니다. 잠시 뒤 다시 눌러 주세요.' : '기사를 찾지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; return; }
+      LOVE.rows = d.rows; LOVE.at = d.at;
+      LOVE.say = d.added ? '새 기사 ' + d.added + '건을 더했습니다.' : d.soon ? '방금 확인했습니다. 새 기사가 없습니다.' : '새로 나온 기사가 없습니다.';
+    }).catch(function () { LOVE.say = '인터넷 연결을 확인하고 다시 눌러 주세요.'; })
+      .then(function () { LOVE.finding = false; if (here(/^#\/love/)) { render(); var b = document.getElementById('loveNow'); if (b) b.focus({ preventScroll: true }); } });
+  });
 
   /* ---------- 주보 불러오기, 부탁 보내기 ---------- */
   var got = {}, askSent = false, askDirty = false;
@@ -715,7 +762,7 @@
   var L = { live: null, next: null, at: 0, known: false, busy: false, seen: null, over: false };
   function liveBar() {
     var v = L.live, t = liveNext();
-    return '<a class="livebar' + (v ? ' on' : '') + '" href="#/live" data-livebar><img alt="" src="' + (v ? 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg' : 'img/hero.jpg?v=96') + '" onerror="this.remove()"><span class="lb">' +
+    return '<a class="livebar' + (v ? ' on' : '') + '" href="#/live" data-livebar><img alt="" src="' + (v ? 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg' : 'img/hero.jpg?v=97') + '" onerror="this.remove()"><span class="lb">' +
       '<small>' + (v ? '방송 중' : t && t[0] !== '지금은' ? '다음 실시간 예배' : '실시간 예배') + '</small><strong>' + esc(v ? v.title : t ? t[3] : '온라인예배') + '</strong>' +
       (v ? '<span>지금 함께 예배드리고 있습니다</span>' : t ? '<span>' + esc(t[0] === '지금은' ? '방송을 기다리고 있습니다' : t[1] + ' ' + t[2]) + '</span>' : '') +
       '<b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500 19.500 12 7 19.500Z" fill="currentColor"/></svg>' + (v ? '바로 보기' : '실시간 예배 보기') + '</b></span></a>';
@@ -1621,7 +1668,7 @@
     loadDaily();
     if (name === 'home') flow();
     document.body.classList.toggle('home', name === 'home');
-    document.getElementById('nav').innerHTML = NAV.slice(0, 5).concat(WIDE, NAV.slice(5)).map(function (n) { return '<a data-n="' + n[0] + '" href="' + n[1] + '"' + (WIDE.indexOf(n) < 0 ? '' : ' class="more"') + (n[0] === ({ live: 'video', wed: 'sermon', song: 'praise', post: 'community', story: taleOf(id) === 'talks' ? 'sermon' : 'community', bulletin: 'bulletins', share: 'all', note: 'all' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join(''); navLive();
+    document.getElementById('nav').innerHTML = NAV.slice(0, 5).concat(WIDE, NAV.slice(5)).map(function (n) { return '<a data-n="' + n[0] + '" href="' + n[1] + '"' + (WIDE.indexOf(n) < 0 ? '' : ' class="more"') + (n[0] === ({ live: 'video', wed: 'sermon', song: 'praise', post: 'community', story: taleOf(id) === 'talks' ? 'sermon' : 'community', bulletin: 'bulletins', share: 'all', note: 'all', love: 'all' }[name] || name) ? ' aria-current="page"' : '') + '>' + icon(n[3]) + '<span>' + n[2] + '</span></a>'; }).join(''); navLive();
     if (moved && name === 'live' && Date.now() - L.at > 15e3) askLive();
     var h = app.querySelector('h1');
     var at = (/^#\/community\/([^/]+)/.exec(location.hash) || [])[1], sc = (data.orgs || []).filter(function (o) { return o.id === at && isSchool(o); })[0], fl = document.querySelectorAll('.foot .admin-link');
