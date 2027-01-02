@@ -91,7 +91,7 @@ var POST = {
 };
 
 /** 아직 옮기지 않은 주보가 있으면 시트에 적어요. 같은 ID가 이미 있으면 건드리지 않아요. */
-function applyPost_() { applySet_(POST, 'POST_DONE'); applySet_(YOUTH_POST, 'YOUTH_DONE'); applyTalent_(); }
+function applyPost_() { applySet_(POST, 'POST_DONE'); applySet_(YOUTH_POST, 'YOUTH_DONE'); }
 function applySet_(set, mark) {
   var props = PropertiesService.getScriptProperties();
   if (!set || props.getProperty(mark) === set.key) return;
