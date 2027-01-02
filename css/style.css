@@ -152,6 +152,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .b-video{background-position:50% 22%}.b-sermon{background-position:50% 88%}.b-news{background-position:50% 74%}.b-praise{background-position:50% 6%}.b-community{background-position:50% 96%}.b-bulletin{background-position:50% 40%}.b-ask{background-position:50% 82%}
 .page{padding-top:1.3rem}
 .sheet h2{letter-spacing:-.02em}
+.hicon{display:flex;align-items:center;gap:.45rem}.hicon svg{flex:none;width:1.7rem;height:1.7rem;color:var(--blue)}
 .btn svg{width:1.45rem;height:1.45rem;margin-right:.45rem;flex-shrink:0}
 .btn.light{background:#fff;color:var(--night)}
 .txt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
@@ -366,7 +367,11 @@ button.row{width:100%;border:0;background:none;font:inherit;color:inherit;text-a
 .helps li:first-child{border-top:0}
 .helps strong{font-weight:600}.helps span{color:var(--soft);font-size:.95rem}
 .helps .body,.helps .btn{flex-basis:100%}
-.paper.album{background:linear-gradient(120deg,#1B2F63,#3F63AE 70%,#C98A4B)}
+.outs{padding:.2rem 1rem;border-radius:20px;background:var(--card)}.outs a{display:flex;align-items:center;gap:.75rem;padding:.85rem 0;color:var(--ink);text-decoration:none;line-height:1.4}.outs a+a{border-top:1px solid var(--line)}
+.outs i{flex:none;display:grid;place-items:center;width:2.7rem;height:2.7rem;border-radius:50%}.outs i svg{width:1.6rem;height:1.6rem}.outs .o-pic{background:#E0F3E6;color:#14753A}.outs .o-tube{background:#FCE4E4;color:#C4262E}
+.outs span{flex:1;min-width:0}.outs strong{display:block;font-size:1.12rem;white-space:nowrap}.outs em{margin-left:.2rem;font-style:normal;font-size:.7rem;font-weight:500;letter-spacing:-.03em;color:var(--soft)}.outs small{display:block;font-size:.9rem;color:var(--soft)}.outs a>svg{flex:none;width:1.1rem;height:1.1rem;color:var(--edge)}.outs a:active strong{color:var(--blue)}
+.big .outs{padding:.2rem .8rem}.big .outs a{gap:.5rem}.big .outs i{width:2.1rem;height:2.1rem}.big .outs strong{font-size:1.05rem;letter-spacing:-.04em}.big .outs em{margin-left:.1rem;font-size:.6rem}.big .outs a>svg{width:.9rem}
+@media(max-width:374px){.outs a{gap:.5rem}.outs i{width:2.3rem;height:2.3rem}.outs em{font-size:.62rem}}
 .swrow{display:flex;align-items:center;justify-content:space-between;gap:.8rem;width:100%;border:0;text-align:left;color:var(--ink);font-size:1rem;line-height:1.45}
 .swrow strong,.swrow small{display:block}
 .swrow strong{font-size:1.1rem}
