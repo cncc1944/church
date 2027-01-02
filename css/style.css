@@ -849,7 +849,7 @@ button.nm,button.pname{border:0;color:inherit;font-family:inherit;line-height:in
 
 .wsum{display:flex;align-items:center;justify-content:space-between;margin:.4rem 1.1rem 0;padding:.7rem 1rem;border-radius:16px;background:#FFE45C;font-weight:800}.wsum b{font-size:2rem;font-weight:900;line-height:1.1}.wsum small{margin-left:.2rem;font-size:.95rem}
 .wclose{display:block;width:calc(100% - 2.2rem);min-height:56px;margin:.8rem 1.1rem 1.1rem;border:0;border-radius:16px;background:#022563;color:#fff;font-size:1.1rem;font-weight:800}
-.tkeys{align-self:stretch;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.5rem;margin-bottom:-.4rem}.tkeys .tkey{margin-bottom:0}.tkeys [data-past]{margin-right:auto}@media (max-width:440px){.tkeys{flex-wrap:nowrap;gap:.4rem}.tkeys .tkey{padding:0 .75rem;font-size:.9rem;white-space:nowrap}}
+.tkeys{align-self:stretch;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.5rem;margin-bottom:-.4rem}.tkeys .tkey{margin-bottom:0}.tkeys [data-past]{margin-right:auto}@media (max-width:440px){.tkeys{flex-wrap:nowrap;gap:.4rem}.tkeys .tkey{padding:0 .55rem;font-size:.86rem;white-space:nowrap}}
 .past1 table{width:calc(100% - 1.4rem);margin:.7rem .7rem 0;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums}
 .past1 thead th{padding:.4rem .1rem;border-bottom:2px solid #0a0a14;font-size:.85rem;font-weight:800;line-height:1.2;white-space:nowrap}
 @media (max-width:389px){.past1 thead th{font-size:.75rem}}
