@@ -539,6 +539,10 @@ html.big .p-video .tabs .btn{padding-inline:.3rem;font-size:.78rem}
 .dots .st svg{position:absolute;inset:-34%;width:168%;height:168%;fill:#EDEBF5;stroke:#77748f;stroke-width:2.4;stroke-linejoin:round}
 .dots .st b{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;letter-spacing:-.04em;font-size:.6rem;font-weight:900;color:#55526b}
 .dots .st.on svg{fill:var(--k);stroke:#0a0a14}.dots .st.on b{color:#111022}
+/* 스티커 안의 받은 날. 글씨는 스티커 너비에 맞춰 커져요. 청소년부만 보여요 */
+.dots .dated{container-type:inline-size}.gd{position:absolute;left:50%;top:50%;z-index:1;transform:translate(-50%,-50%);color:#111022;font-weight:800;line-height:1;letter-spacing:-.05em;white-space:nowrap;font-size:46cqw}.g5{font-size:38cqw;letter-spacing:-.08em}
+.dots .st .gd{top:56%;font-size:40cqw}.dots .st .g5{font-size:33cqw}.dots .st.dated b{display:none}
+.org .gd{display:none}.org .dots .st.dated b{display:block}
 .dots .new{animation:stickon .55s cubic-bezier(.3,1.7,.5,1) both}
 @keyframes stickon{0%{transform:scale(2.6) rotate(-35deg);opacity:0}60%{opacity:1}100%{transform:none}}
 .lap{position:absolute;right:.6rem;bottom:-.1rem;display:none}

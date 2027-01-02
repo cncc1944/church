@@ -49,11 +49,11 @@ function scoreKeep_(org, rows) {
   log.forEach(function (r) { if (r['준날'].slice(0, 7) === month && MOVES.indexOf(r['항목']) < 0) sum[r['점수ID']] = (sum[r['점수ID']] || 0) + Number(r['점수']); });
   var got = {};
   log.forEach(function (r) { (got[r['점수ID']] = got[r['점수ID']] || []).push(r); });
-  rows.forEach(function (r) { r.m = Math.max(0, sum[r.id] || 0); r.c = colors_(got[r.id] || [], r.n); r.s = tally_(got[r.id] || []); name[r.id] = r.name; });
+  rows.forEach(function (r) { r.m = Math.max(0, sum[r.id] || 0); var run = colors_(got[r.id] || [], r.n); r.c = run.c; r.d = run.d; r.s = tally_(got[r.id] || []); name[r.id] = r.name; });
   var feed = log.filter(function (r) { return name[r['점수ID']] && Number(r['점수']) > 0 && MOVES.indexOf(r['항목']) < 0; }).slice(-8).reverse()
     .map(function (r) { return { id: r['기록ID'], name: name[r['점수ID']], item: r['항목'], n: Number(r['점수']), at: r['적은시각'] }; });
   var out = { ok: true, rows: rows, feed: feed };
-  CacheService.getScriptCache().put('SCORE3_' + org, JSON.stringify(out), SCORE_SEC);
+  CacheService.getScriptCache().put('SCORE4_' + org, JSON.stringify(out), SCORE_SEC);
   return out;
 }
 /** 한 사람이 무엇으로 몇 번, 몇 달란트를 받았는지. '새로 시작'을 하면 그 뒤부터 세요. */
@@ -69,25 +69,27 @@ function tally_(log) {
   });
   return order;
 }
-/** 지금 채우는 판(서른 칸)의 스티커 색. 무엇으로 받았는지 규칙 그림 번호(1~5)로, 받은 차례대로 적어요. */
+/** 지금 채우는 판(서른 칸)의 스티커 색. 무엇으로 받았는지 규칙 그림 번호(1~5)로, 받은 차례대로 적어요(c).
+ * d는 그 스티커를 받은 날: [['1/3', 이어진 개수], ...] 차례와 개수가 c와 같아요. 날을 모르면 빈 글이에요. */
 var LAP = 30;
 function talentColor_(t) { return /출석|주보/.test(t) ? '1' : /퀴즈/.test(t) ? '2' : /M\.?O\.?M|오늘의/i.test(t) ? '3' : /새 ?친구|전도/.test(t) ? '4' : '5'; }
 function colors_(log, n) {
-  if (!n) return '';
-  var runs = [], len = 0; // [색, 개수]
+  if (!n) return { c: '', d: [] };
+  var runs = [], len = 0; // [색, 개수, 받은 날]
   var pop = function (k) { while (k > 0 && runs.length) { var a = runs[runs.length - 1], d = Math.min(k, a[1]); a[1] -= d; len -= d; k -= d; if (!a[1]) runs.pop(); } };
-  log.forEach(function (r) { var v = Number(r['점수']) || 0; if (v > 0) { runs.push([talentColor_(r['항목']), v]); len += v; } else pop(-v); });
+  log.forEach(function (r) { var v = Number(r['점수']) || 0; if (v > 0) { runs.push([talentColor_(r['항목']), v, r['항목'] === MOVES[0] ? '' : md_(r['준날'])]); len += v; } else pop(-v); });
   if (len > n) pop(len - n);
-  if (len < n) runs.unshift(['5', n - len]); // 기록이 생기기 전에 받은 것
-  var from = Math.floor((n - 1) / LAP) * LAP, at = 0, out = '';
-  runs.forEach(function (a) { var s = Math.max(0, from - at); if (s < a[1]) out += new Array(a[1] - s + 1).join(a[0]); at += a[1]; });
-  return out;
+  if (len < n) runs.unshift(['5', n - len, '']); // 기록이 생기기 전에 받은 것
+  var from = Math.floor((n - 1) / LAP) * LAP, at = 0, out = '', days = [];
+  runs.forEach(function (a) { var s = Math.max(0, from - at); at += a[1]; if (s >= a[1]) return; var last = days[days.length - 1]; out += new Array(a[1] - s + 1).join(a[0]); if (last && last[0] === a[2]) last[1] += a[1] - s; else days.push([a[2], a[1] - s]); });
+  return { c: out, d: days };
 }
+function md_(d) { var m = /^\d{4}-(\d\d)-(\d\d)/.exec(d || ''); return m ? Number(m[1]) + '/' + Number(m[2]) : ''; }
 var MOVES = ['점수 바로잡기', '새로 시작']; // 상으로 준 것이 아니라 숫자를 맞춘 기록
 
 function scores_(org) {
   org = str_(org, 60);
-  var hit = CacheService.getScriptCache().get('SCORE3_' + org);
+  var hit = CacheService.getScriptCache().get('SCORE4_' + org);
   if (hit) return JSON.parse(hit);
   var o = deptOrg_(org);
   if (!o || o['점수판'] !== '사용') return { ok: false, error: 'not_found' };
@@ -227,7 +229,7 @@ function applyTalent_() {
       SpreadsheetApp.flush();
       var left = talentLog_(S.org).filter(function (r) { return r['적은시각'].slice(0, 10) === S.wipe; }).length;
       props.setProperty('TALENT_SAID', S.key + ' 지움 ' + hits.length + ' 남음 ' + left); // ping에서 봐요. 이름은 없어요
-      CacheService.getScriptCache().remove('SCORE3_' + S.org);
+      CacheService.getScriptCache().remove('SCORE4_' + S.org);
     });
   } catch (e) { console.error(e && e.stack || e); } // 못 해도 앱은 그대로 보여요
 }
