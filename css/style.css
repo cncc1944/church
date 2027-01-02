@@ -1042,6 +1042,8 @@ html.big .tales li{flex-basis:7rem}html.big .orb{margin:auto}
 .tale .tnum{font-size:1rem;font-variant-numeric:tabular-nums}
 body.telling{overflow:hidden}
 .tale.full{display:block;padding:0;background:#000}.app .tale.full .player{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0}.tale.full .screen{width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+.tale.full{overflow:hidden}.app .tale.full .player{overflow:visible}.tpic{position:absolute;left:0;right:0;top:0;width:min(100%,56.25vh);height:100%;margin:auto;object-fit:cover;object-position:center;aspect-ratio:9/16;max-height:177.78vw;bottom:0;background:#000;pointer-events:none}.tpic[hidden]{display:none}.tup{transform:translateY(-100vh)}.tdown{transform:translateY(100vh)}
+.tcover{box-shadow:0 0 0 100vmax #000}.tpad{position:absolute;inset:0 0 72px;display:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.tpad.on{display:block}
 .tale .tclose{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + .5rem);left:.5rem;display:grid;place-items:center;width:2.9rem;height:2.9rem;border-radius:50%;background:rgba(0,0,0,.45);color:#fff}.tclose svg{width:1.5rem;height:1.5rem}
 #nav a{letter-spacing:-.04em}
 @media (orientation:landscape) and (max-height:500px){
