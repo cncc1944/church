@@ -1588,10 +1588,10 @@
   function ruleIcon(n, i) { return /출석|주보/.test(n) ? 1 : /퀴즈/.test(n) ? 2 : /M\.?O\.?M|오늘의/i.test(n) ? 3 : /새친구|새 친구|전도/.test(n) ? 4 : 5; }
   /** 첫 화면에서는 점수판의 윗그림만 보이고, 누르면 펼쳐져요. 다른 화면에 다녀오면 다시 접혀요 */
   var talOpen = false;
-  function openSay() { return talOpen ? '접기 ▲' : '실시간 결과판 펼치기 ▼'; }
+  function openSay() { return talOpen ? '결과판<span>접기 ▲</span>' : '실시간<span>결과판 ▼</span>'; }
   function foldTal(on) {
     var t = document.getElementById('tal'), b = t.querySelector('[data-topen]'); talOpen = on;
-    t.classList.toggle('shut', !on); b.textContent = openSay(); b.setAttribute('aria-expanded', String(on));
+    t.classList.toggle('shut', !on); b.innerHTML = openSay(); b.setAttribute('aria-expanded', String(on));
     if (!on && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: 'center' });
     if (!on) b.focus({ preventScroll: true });
   }
@@ -1599,10 +1599,11 @@
   /** home: 청소년부 첫 화면에도 같은 점수판을 보여 줘요. 규칙과 큰 화면 단추는 달란트 탭에만 있어요 */
   function talentHtml(o, d, home) {
     var t = d.talent || {}, ok = /^[\w-]{10,80}$/.test(t.pic || ''), name = t.title || '달란트 점수판', sub = isYouth(o) ? name.replace(/청소년부|달란트|점수판/g, '').trim() : '';
-    return '<div class="tkeys">' + (PAST[o.id] ? '<button type="button" class="tkey" data-past="' + esc(o.id) + '">' + PAST[o.id].name + ' <span>달란트 결과 보기</span></button>' : '') + '<button type="button" class="tkey" data-tadmin="' + esc(o.id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.900z" fill="currentColor"/></svg>달란트 관리</button></div><div class="tstage' + (home ? ' thome' + (talOpen ? '' : ' shut') : '') + '" id="tal" data-org="' + esc(o.id) + '">' + art(ART) + (isYouth(o) ? '<img class="saeft" alt="" src="img/talent/saeft.webp">' : '') + '<img class="chapel" alt="" src="img/talent/church.webp">' +
+    var star = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.900z" fill="currentColor"/></svg>', keys = (PAST[o.id] ? '<button type="button" class="tkey" data-past="' + esc(o.id) + '">' + PAST[o.id].name + ' <span>달란트 결과 보기</span></button>' : '') + '<button type="button" class="tkey" data-tadmin="' + esc(o.id) + '">' + star + '<span>달란트 관리</span></button>';
+    return (home ? '' : '<div class="tkeys">' + keys + '</div>') + '<div class="tstage' + (home ? ' thome' + (talOpen ? '' : ' shut') : '') + '" id="tal" data-org="' + esc(o.id) + '">' + art(ART) + (isYouth(o) ? '<img class="saeft" alt="" src="img/talent/saeft.webp">' : '') + '<img class="chapel" alt="" src="img/talent/church.webp">' +
       '<h3>' + (isYouth(o) ? '<img src="img/talent/title.webp" width="1200" height="274" alt="창녕중앙교회 청소년부 달란트 점수판, 달란트를 모아라!">' : esc(name)) + '</h3>' +
       '<p class="tbar">' + (sub ? '<strong>' + esc(sub) + '</strong>' : '') + '<strong class="tday">' + kst().m + '월 ' + kst().d + '일 달란트 현황</strong><span class="tlive"><i aria-hidden="true"></i>실시간</span></p>' + (ok ? '<img class="tpic" alt="" src="https://drive.google.com/thumbnail?id=' + t.pic + '&sz=w1200">' : '') +
-      (home ? '<button type="button" class="topen" data-topen aria-controls="talrows" aria-expanded="' + talOpen + '">' + openSay() + '</button>' : '') +
+      (home ? '<div class="thkeys"><button type="button" class="tkey" data-topen aria-controls="talrows" aria-expanded="' + talOpen + '">' + openSay() + '</button>' + keys + '</div>' : '') +
       '<div class="tfeed" id="talfeed" aria-live="off">' + feedHtml(d) + '</div><div class="tcols"><div class="tmain"><div class="tmode" role="group" aria-label="보는 방법">' + [['board', '스티커판'], ['rank', '전체 순위'], ['month', kst().m + '월 순위']].map(function (m) { return '<button type="button" data-mode="' + m[0] + '" aria-pressed="' + (talMode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div><div id="talrows">' + scoreHtml(d.rows) + '</div></div>' +
       (!home && (t.rules || []).length ? '<div class="trule"><h4>달란트 획득 규칙</h4><ul>' + t.rules.map(function (r, i) { return '<li><img alt="" src="img/talent/rule' + ruleIcon(r.name, i) + '.webp?v=2"><span><strong>' + esc(r.name) + '</strong>' + (r.n ? '<em>' + r.n + '달란트 <span class="kd" aria-hidden="true">' + new Array(Math.min(r.n, 10) + 1).join('<i class="k' + ruleIcon(r.name) + '"></i>') + '</span></em>' : '') + (r.note ? '<small>' + esc(r.note) + '</small>' : '') + '</span></li>'; }).join('') + '</ul></div>' : '') +
       '</div>' + (home ? '<button type="button" class="topen tfold" data-topen>접기 ▲</button>' : '') + '<img class="jesus" alt="" src="img/talent/jesus.webp"></div>' +
@@ -1735,7 +1736,7 @@
     }
     var w = e.target.closest('#talrows [data-s]'), at = w && document.getElementById('tal'); // 이름만이 아니라 그 아이의 칸 어디를 눌러도 열려요
     if (at) return openWho(DEPT[at.dataset.org], w.dataset.s);
-    if (e.target.closest('[data-topen],.tstage.shut')) return foldTal(!talOpen);
+    if (e.target.closest('[data-topen],.tstage.shut') && !e.target.closest('[data-past],[data-tadmin]')) return foldTal(!talOpen);
     var pb = e.target.closest('[data-past]'); if (pb) return openPast(pb.dataset.past);
     var ad = e.target.closest('[data-tadmin]'); if (ad) return openKeeper(ad.dataset.tadmin, ad.dataset.what);
     if (!e.target.closest('[data-tv]')) return;
