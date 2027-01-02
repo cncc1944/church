@@ -5,9 +5,9 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 15개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2027-01-02.7';
+var SERVER_VER = '2027-01-02.8';
 var DB_KEY = 'DB_ID';
-var CACHE_KEY = 'home_v13';
+var CACHE_KEY = 'home_v14';
 var CACHE_SEC = 60;
 
 var TABS = {
@@ -19,6 +19,7 @@ var TABS = {
   '소식': ['소식ID', '구분', '제목', '본문', '사진파일ID', '행사일', '게시시작일', '게시종료일', '상단고정', '공개범위', '상태', '작성자ID', '작성시각'],
   '주보': ['주보ID', '날짜', '제목', '주일오전', '주일오후', '수요저녁', '교회소식', '상태', '작성자ID', '수정시각'],
   '일정': ['일정ID', '구분', '제목', '날짜', '시간', '장소', '내용', '예배ID', '상태', '작성자ID', '수정시각'],
+  '사진첩': ['사진ID', '날짜', '설명', '작성자ID', '상태', '올린시각'],
   '묵상': ['묵상ID', '날짜', '한줄묵상', '말씀', '출처', '상태', '작성자ID', '수정시각'],
   '부탁': ['부탁ID', '구분', '이름', '연락처', '내용', '처리', '받은시각', '마친시각', '희망일'],
   '기관': ['기관ID', '묶음', '기관명', '소개', '웹앱주소', '담당자', '순서', '표시', '연결주소', '게시판', '점수판', '점수판제목', '점수판그림', '점수규칙'],
@@ -103,6 +104,7 @@ function home_() {
       return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
     }),
     events: events_(ss),
+    album: albumDays_(ss),
     bulletin: bulletinRows_(ss).slice(0, 1).map(function (b) { return { id: b.id, date: b.date, title: b.title }; })[0] || null,
     words: words_(ss),
     helps: rows_(ss, '돕는곳').filter(function (r) { return r['이름'] && shown_(r); }).sort(byOrder_).map(function (r) {

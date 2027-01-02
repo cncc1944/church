@@ -159,6 +159,7 @@
   }
   function feastTag(f) { return '<span class="feast" style="--f:' + f.color + '">' + esc(f.name) + '</span>'; }
   function gap(date) { return Math.round((Date.parse(date + 'T00:00:00Z') - Date.parse(iso(korea()) + 'T00:00:00Z')) / 864e5); }
+  var CAM = '<path d="M5 13h8l3-5h10l3 5h8v21H5z"/><circle cx="21" cy="23" r="6.500"/>';
   var calM = '', calD = '', calSay = '';
   /** 이 창에서 목사님이나 전체관리자로 로그인해 두었는지. 단추를 보여 줄지만 정하고, 권한은 서버가 다시 확인해요 */
   function planner() { try { return !!sessionStorage.getItem('church_admin') && !!(JSON.parse(sessionStorage.getItem('church_admin_at') || '{}') || {}).all; } catch (e) { return false; } }
@@ -178,19 +179,21 @@
     days.forEach(function (d) {
       var p = plans[d] = specials(d), f = feasts(d), k = (first + +d.slice(8) - 1) % 7;
       var a = p.list.filter(function (x) { return !x.pastor; }).length, b = p.list.length - a;
-      cells += '<button type="button" data-d="' + d + '" class="' + (k ? '' : 'sun') + (d === today ? ' now' : '') + '" aria-pressed="' + (d === calD) + '" aria-label="' + esc(day(d) + (d === today ? ', 오늘' : '') + f.map(function (x) { return ', ' + x.name; }).join('') + (a ? ', 일정 ' + a + '개' : '') + (b ? ', 목사님 일정 ' + b + '개' : '')) + '">' +
+      cells += '<button type="button" data-d="' + d + '" class="' + (k ? '' : 'sun') + (d === today ? ' now' : '') + '" aria-pressed="' + (d === calD) + '" aria-label="' + esc(day(d) + (d === today ? ', 오늘' : '') + f.map(function (x) { return ', ' + x.name; }).join('') + (a ? ', 일정 ' + a + '개' : '') + (b ? ', 목사님 일정 ' + b + '개' : '') + (snapN(d) ? ', 사진 ' + snapN(d) + '장' : '')) + '">' + (snapN(d) ? '<span class="cb">' + icon(CAM) + '</span>' : '') +
         '<b>' + +d.slice(8) + '</b>' + (f[0] ? '<i style="--f:' + f[0].color + '">' + esc(f[0].short) + '</i>' : '') + '<em>' + (a ? '<u></u>' : '') + (b ? '<u class="p"></u>' : '') + '</em></button>';
     });
     var out = '<div class="cal"><div class="calhead"><button type="button" data-m="-1" aria-label="앞 달">' + icon('<path d="M26 8 13 21 26 34"/>') + '</button><p aria-live="polite"><strong>' + +calM.slice(5) + '월</strong><span>' + calM.slice(0, 4) + '년' + '</span></p><button type="button" data-m="1" aria-label="다음 달">' + icon('<path d="M16 8 29 21 16 34"/>') + '</button></div>' +
       '<div class="grid head" aria-hidden="true">' + '일월화수목금토'.split('').map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div><div class="grid">' + cells + '</div>' +
       '<p class="legend"><span><u></u>교회 일정</span><span><u class="p"></u>목사님 일정</span>' + (s ? '<span style="--f:' + s[1] + '" class="sea">' + s[0] + '</span>' : '') + '</p></div>';
     if (calD) {
-      var p = specials(calD), f = feasts(calD), can = planner() && gap(calD) > -60 && gap(calD) < 365;
-      if (can || calD !== today || p.list.length || f.length) out += '<div class="card pick" id="pick"><h3>' + esc(day(calD)) + (calD === today ? ' 오늘' : '') + '</h3>' + f.map(function (x) { return '<p class="fline">' + feastTag(x) + (x.say ? '<span>' + esc(x.say) + '</span>' : '') + '</p>'; }).join('') +
+      var p = specials(calD), f = feasts(calD), staff = planner(), can = staff && gap(calD) > -60 && gap(calD) < 365, shot = snapN(calD);
+      if (staff || shot || calD !== today || p.list.length || f.length) out += '<div class="card pick" id="pick"><h3>' + esc(day(calD)) + (calD === today ? ' 오늘' : '') + '</h3>' + f.map(function (x) { return '<p class="fline">' + feastTag(x) + (x.say ? '<span>' + esc(x.say) + '</span>' : '') + '</p>'; }).join('') +
         (p.list.length ? '<ul>' + p.list.map(function (x) {
           return '<li>' + (x.pastor ? tag('목사님') : '') + '<strong>' + esc(x.title) + '</strong><small>' + esc([x.time, x.place].filter(Boolean).join(', ')) + '</small>' + (x.body ? '<small class="body">' + esc(x.body) + '</small>' : '') + (x.href ? '<a href="' + x.href + '">자세히 보기</a>' : '') + (can && x.id ? '<button type="button" class="planfix" data-plan="' + esc(x.id) + '" aria-label="' + esc(x.title) + ' 고치기">고치기</button>' : '') + '</li>';
-        }).join('') + '</ul>' : f.length ? '' : '<p class="meta">따로 올라온 일정이 없습니다.</p>') + (calSay ? '<p class="plansay" role="status">' + esc(calSay) + '</p>' : '') + (can ? '<button type="button" class="btn" data-plan="">이 날에 일정 추가</button>' : '') + '</div>';
+        }).join('') + '</ul>' : f.length ? '' : '<p class="meta">따로 올라온 일정이 없습니다.</p>') + (calSay ? '<p class="plansay" role="status">' + esc(calSay) + '</p>' : '') + snapHtml(calD) +
+        (staff ? '<div class="' + (can ? 'two' : 'one') + '">' + (can ? '<button type="button" class="btn" data-plan="">일정 추가</button>' : '') + '<button type="button" class="btn" data-snapadd>' + icon(CAM) + '사진</button></div>' : '') + '</div>';
     }
+    if (snapMonths().indexOf(calM) >= 0) out += '<a class="btn line" href="#/album/' + calM + '">' + icon(CAM) + +calM.slice(5) + '월 사진 모아 보기</a>';
     if (full) {
       var list = days.map(function (d) { var q = plans[d]; q.list = q.list.filter(function (x) { return !x.pastor; }); return q; }).filter(function (q) { return q.list.length; });
       var fs = []; days.forEach(function (d) { fs = fs.concat(feasts(d)); });
@@ -211,7 +214,7 @@
     var b = e.target.closest('#cal [data-d],#cal [data-m]'), box = document.getElementById('cal');
     var pl = e.target.closest('#cal [data-plan]'); if (pl) return openKeeper('CAL', 'plan', calD + (pl.dataset.plan ? '/' + encodeURIComponent(pl.dataset.plan) : ''));
     if (!b) return;
-    calSay = '';
+    calSay = ''; var cam = !!e.target.closest('.cb');
     var today = iso(korea()), sel;
     if (b.dataset.m) {
       var t = new Date(calM + '-01T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() + +b.dataset.m);
@@ -220,6 +223,7 @@
     box.innerHTML = calHtml(box.dataset.full === '1');
     box.querySelector(sel).focus({ preventScroll: true });
     var k = document.getElementById('pick');
+    if (cam && document.getElementById('snaps')) return document.getElementById('snaps').scrollIntoView({ block: 'center', behavior: 'smooth' });
     if (!b.dataset.m && k && k.getBoundingClientRect().top > window.innerHeight - 180) k.scrollIntoView({ block: 'center', behavior: 'smooth' });
   });
 
@@ -403,7 +407,7 @@
   }
   var cur = 'home', SUB = {
     intro: '', wed: '수요예배 강해 자료', video: '지난 예배를 다시 드릴 수 있습니다', live: '어디서나 함께 예배드립니다', sermon: '말씀을 다시 읽어 보세요', praise: '셀라찬양단과 함께 부릅니다', news: '교회의 새 소식을 전합니다',
-    community: '어느 집이든 편하게 들어오세요', help: '함께 기도하며 섬깁니다', love: '사랑으로 이웃과 함께 걷습니다', post: '', calendar: '절기와 교회 일정', bulletin: '예배 순서와 교회 소식', bulletins: '날짜를 누르면 그 주의 주보가 열립니다', ask: '함께 기도하겠습니다', welcome: '사영리, 예배 시간 안내, 오시는 길', all: '', note: '말씀을 읽고 빈칸을 채우고 생각을 적어 보세요', share: '주변 분들께 교회 앱을 알려 주세요'
+    community: '어느 집이든 편하게 들어오세요', help: '함께 기도하며 섬깁니다', love: '사랑으로 이웃과 함께 걷습니다', post: '', calendar: '절기와 교회 일정', album: '함께한 날을 사진으로 모았습니다', bulletin: '예배 순서와 교회 소식', bulletins: '날짜를 누르면 그 주의 주보가 열립니다', ask: '함께 기도하겠습니다', welcome: '사영리, 예배 시간 안내, 오시는 길', all: '', note: '말씀을 읽고 빈칸을 채우고 생각을 적어 보세요', share: '주변 분들께 교회 앱을 알려 주세요'
   };
   function page(title, html, sub) {
     var text = sub === undefined ? (location.hash.split('/').length < 3 ? SUB[cur] : '') : sub;
@@ -415,7 +419,7 @@
     home: function () {
       var news = data.news || [];
       var pin = news.filter(function (n) { return n.type === '긴급'; })[0]; // 급한 일이 있을 때만 띠가 보여요
-      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=120" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div id="livetop">' + (L.live ? liveBar() : '') + '</div><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
+      return '<h1 class="sr">창녕중앙교회</h1><div class="hero"><img src="img/hero.jpg?v=121" width="1200" height="1430" alt="동트는 새벽, 멀리 운무 위로 보이는 교회"><div class="over"><div id="livetop">' + (L.live ? liveBar() : '') + '</div><div class="next" id="next">' + nextHtml() + '</div>' + drift() + '</div></div>' +
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu([MENU[0], MENU[2], MENU[3], MENU[5], PAPERS, NOTE]) + '</div><div class="cols"><div class="col">' +
@@ -446,6 +450,7 @@
     },
     times: function () { return VIEWS.welcome(); },
     calendar: function () { return page('교회력', '<div class="stack calbox" id="cal" data-full="1">' + calHtml(true) + '</div>' + pastor(true)); },
+    album: function (id) { return snapPage(id); },
     welcome: function () {
       var info = (data.intro || []).filter(function (i) { return i.type === '새가족 안내'; });
       return page('처음 오셨나요?', gospel() +
@@ -545,7 +550,7 @@
       return page('수요성경강해', wed && wed.length ? wedList(wed) : '<p class="empty">자료를 불러오고 있습니다.</p>');
     },
     praise: function () {
-      return page('찬양·악보', '<section class="song"><img alt="" src="img/hero.jpg?v=120"><svg class="staff" aria-hidden="true" viewBox="0 0 495 132"><defs><linearGradient id="stL" x1="0" x2="495" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE6C2" stop-opacity="0"/><stop offset=".15" stop-color="#FFE6C2" stop-opacity="0.75"/><stop offset=".85" stop-color="#FFE6C2" stop-opacity="0.75"/><stop offset="1" stop-color="#FFE6C2" stop-opacity="0"/></linearGradient><linearGradient id="stN" x1="0" x2="0" y1="0" y2="132" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE9C9"/><stop offset="1" stop-color="#FFC98A"/></linearGradient></defs><g fill="url(#stN)"><path d="M0.0 88.8L12.4 91.3L24.8 93.8L37.1 96.0L49.5 97.9L61.9 99.6L74.2 101.0L86.6 101.9L99.0 102.6L111.4 102.8L123.8 102.6L136.1 102.1L148.5 101.2L160.9 100.0L173.2 98.5L185.6 96.7L198.0 94.7L210.4 92.5L222.8 90.2L235.1 87.9L247.5 85.6L259.9 83.4L272.2 81.3L284.6 79.3L297.0 77.6L309.4 76.1L321.8 75.0L334.1 74.1L346.5 73.6L358.9 73.4L371.2 73.6L383.6 74.1L396.0 74.9L408.4 76.1L420.8 77.5L433.1 79.1L445.5 80.9L457.9 82.8L470.2 84.8L482.6 86.8L495.0 88.8M0.0 79.3L12.4 81.7L24.8 83.9L37.1 86.0L49.5 87.8L61.9 89.3L74.2 90.5L86.6 91.3L99.0 91.8L111.4 91.9L123.8 91.6L136.1 90.9L148.5 89.9L160.9 88.6L173.2 87.0L185.6 85.1L198.0 83.1L210.4 80.9L222.8 78.6L235.1 76.2L247.5 73.9L259.9 71.7L272.2 69.6L284.6 67.7L297.0 66.0L309.4 64.6L321.8 63.5L334.1 62.7L346.5 62.3L358.9 62.2L371.2 62.5L383.6 63.2L396.0 64.1L408.4 65.4L420.8 67.0L433.1 68.7L445.5 70.7L457.9 72.8L470.2 74.9L482.6 77.1L495.0 79.3M0.0 69.8L12.4 72.0L24.8 74.1L37.1 75.9L49.5 77.6L61.9 78.9L74.2 80.0L86.6 80.6L99.0 81.0L111.4 80.9L123.8 80.5L136.1 79.8L148.5 78.6L160.9 77.2L173.2 75.5L185.6 73.6L198.0 71.5L210.4 69.2L222.8 66.9L235.1 64.6L247.5 62.2L259.9 60.0L272.2 57.9L284.6 56.1L297.0 54.4L309.4 53.1L321.8 52.0L334.1 51.4L346.5 51.0L358.9 51.1L371.2 51.5L383.6 52.2L396.0 53.4L408.4 54.8L420.8 56.5L433.1 58.4L445.5 60.5L457.9 62.8L470.2 65.1L482.6 67.4L495.0 69.8M0.0 60.3L12.4 62.3L24.8 64.2L37.1 65.9L49.5 67.4L61.9 68.6L74.2 69.5L86.6 70.0L99.0 70.2L111.4 70.0L123.8 69.5L136.1 68.6L148.5 67.4L160.9 65.9L173.2 64.1L185.6 62.1L198.0 59.9L210.4 57.6L222.8 55.2L235.1 52.9L247.5 50.5L259.9 48.3L272.2 46.3L284.6 44.4L297.0 42.8L309.4 41.5L321.8 40.6L334.1 40.0L346.5 39.7L358.9 39.9L371.2 40.4L383.6 41.3L396.0 42.6L408.4 44.1L420.8 46.0L433.1 48.1L445.5 50.3L457.9 52.8L470.2 55.3L482.6 57.8L495.0 60.3M0.0 50.8L12.4 52.6L24.8 54.4L37.1 55.9L49.5 57.2L61.9 58.2L74.2 59.0L86.6 59.3L99.0 59.4L111.4 59.1L123.8 58.4L136.1 57.4L148.5 56.1L160.9 54.5L173.2 52.6L185.6 50.5L198.0 48.3L210.4 46.0L222.8 43.6L235.1 41.2L247.5 38.8L259.9 36.6L272.2 34.6L284.6 32.8L297.0 31.2L309.4 30.0L321.8 29.1L334.1 28.6L346.5 28.5L358.9 28.7L371.2 29.4L383.6 30.4L396.0 31.8L408.4 33.5L420.8 35.5L433.1 37.7L445.5 40.2L457.9 42.7L470.2 45.4L482.6 48.1L495.0 50.8" fill="none" stroke="url(#stL)" stroke-width="1.05"/><path d="M96.2 91.5C100 91.5 104.6 88 104.6 84.4C104.6 82.2 102.9 80.8 100.5 80.8C95.8 80.8 92 84.3 92 88C92 90.2 93.8 91.5 96.2 91.5Z"/><path d="M103.2 84.5H104.6V49.8H103.2Z"/><path d="M150.4 101.4C154.4 101.4 159.3 97.7 159.3 93.9C159.3 91.6 157.5 90.2 154.9 90.2C150 90.2 146 93.8 146 97.7C146 100 147.9 101.4 150.4 101.4Z"/><path d="M190.5 85.1C194.6 85.1 199.6 81.3 199.6 77.4C199.6 75 197.8 73.5 195.1 73.5C190.1 73.5 186 77.3 186 81.2C186 83.6 188 85.1 190.5 85.1Z"/><path d="M157.8 94.0H159.3V57.1H157.8Z"/><path d="M198.1 77.5H199.6V45.9H198.1Z"/><path d="M157.8 57.1L199.6 45.9V51.5L157.8 62.8Z"/><path d="M244.5 57.8C248.7 57.8 253.8 53.9 253.8 50C253.8 47.6 251.9 46.1 249.3 46.1C244.1 46.1 240 49.9 240 53.9C240 56.3 242 57.8 244.5 57.8Z"/><path d="M240.0 53.8H241.5V91.7H240.0Z"/><path d="M296.5 49.2C300.6 49.2 305.7 45.4 305.7 41.5C305.7 39.1 303.8 37.6 301.2 37.6C296.1 37.6 292 41.4 292 45.4C292 47.8 294 49.2 296.5 49.2Z"/><path d="M336.4 34.4C340.5 34.4 345.4 30.6 345.4 26.7C345.4 24.4 343.6 23 341 23C336 23 332 26.7 332 30.6C332 32.9 334 34.4 336.4 34.4Z"/><path d="M292.0 45.3H293.5V79.0H292.0Z"/><path d="M332.0 30.5H333.5V67.4H332.0Z"/><path d="M292.0 79.0L333.5 67.4V61.6L292.0 73.2Z"/><path d="M394.2 69.1C398.1 69.1 402.8 65.5 402.8 61.8C402.8 59.6 401.1 58.2 398.6 58.2C393.8 58.2 390 61.7 390 65.5C390 67.7 391.9 69.1 394.2 69.1Z"/><path d="M401.4 61.9H402.8V26.7H401.4Z"/></g></svg>' +
+      return page('찬양·악보', '<section class="song"><img alt="" src="img/hero.jpg?v=121"><svg class="staff" aria-hidden="true" viewBox="0 0 495 132"><defs><linearGradient id="stL" x1="0" x2="495" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE6C2" stop-opacity="0"/><stop offset=".15" stop-color="#FFE6C2" stop-opacity="0.75"/><stop offset=".85" stop-color="#FFE6C2" stop-opacity="0.75"/><stop offset="1" stop-color="#FFE6C2" stop-opacity="0"/></linearGradient><linearGradient id="stN" x1="0" x2="0" y1="0" y2="132" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE9C9"/><stop offset="1" stop-color="#FFC98A"/></linearGradient></defs><g fill="url(#stN)"><path d="M0.0 88.8L12.4 91.3L24.8 93.8L37.1 96.0L49.5 97.9L61.9 99.6L74.2 101.0L86.6 101.9L99.0 102.6L111.4 102.8L123.8 102.6L136.1 102.1L148.5 101.2L160.9 100.0L173.2 98.5L185.6 96.7L198.0 94.7L210.4 92.5L222.8 90.2L235.1 87.9L247.5 85.6L259.9 83.4L272.2 81.3L284.6 79.3L297.0 77.6L309.4 76.1L321.8 75.0L334.1 74.1L346.5 73.6L358.9 73.4L371.2 73.6L383.6 74.1L396.0 74.9L408.4 76.1L420.8 77.5L433.1 79.1L445.5 80.9L457.9 82.8L470.2 84.8L482.6 86.8L495.0 88.8M0.0 79.3L12.4 81.7L24.8 83.9L37.1 86.0L49.5 87.8L61.9 89.3L74.2 90.5L86.6 91.3L99.0 91.8L111.4 91.9L123.8 91.6L136.1 90.9L148.5 89.9L160.9 88.6L173.2 87.0L185.6 85.1L198.0 83.1L210.4 80.9L222.8 78.6L235.1 76.2L247.5 73.9L259.9 71.7L272.2 69.6L284.6 67.7L297.0 66.0L309.4 64.6L321.8 63.5L334.1 62.7L346.5 62.3L358.9 62.2L371.2 62.5L383.6 63.2L396.0 64.1L408.4 65.4L420.8 67.0L433.1 68.7L445.5 70.7L457.9 72.8L470.2 74.9L482.6 77.1L495.0 79.3M0.0 69.8L12.4 72.0L24.8 74.1L37.1 75.9L49.5 77.6L61.9 78.9L74.2 80.0L86.6 80.6L99.0 81.0L111.4 80.9L123.8 80.5L136.1 79.8L148.5 78.6L160.9 77.2L173.2 75.5L185.6 73.6L198.0 71.5L210.4 69.2L222.8 66.9L235.1 64.6L247.5 62.2L259.9 60.0L272.2 57.9L284.6 56.1L297.0 54.4L309.4 53.1L321.8 52.0L334.1 51.4L346.5 51.0L358.9 51.1L371.2 51.5L383.6 52.2L396.0 53.4L408.4 54.8L420.8 56.5L433.1 58.4L445.5 60.5L457.9 62.8L470.2 65.1L482.6 67.4L495.0 69.8M0.0 60.3L12.4 62.3L24.8 64.2L37.1 65.9L49.5 67.4L61.9 68.6L74.2 69.5L86.6 70.0L99.0 70.2L111.4 70.0L123.8 69.5L136.1 68.6L148.5 67.4L160.9 65.9L173.2 64.1L185.6 62.1L198.0 59.9L210.4 57.6L222.8 55.2L235.1 52.9L247.5 50.5L259.9 48.3L272.2 46.3L284.6 44.4L297.0 42.8L309.4 41.5L321.8 40.6L334.1 40.0L346.5 39.7L358.9 39.9L371.2 40.4L383.6 41.3L396.0 42.6L408.4 44.1L420.8 46.0L433.1 48.1L445.5 50.3L457.9 52.8L470.2 55.3L482.6 57.8L495.0 60.3M0.0 50.8L12.4 52.6L24.8 54.4L37.1 55.9L49.5 57.2L61.9 58.2L74.2 59.0L86.6 59.3L99.0 59.4L111.4 59.1L123.8 58.4L136.1 57.4L148.5 56.1L160.9 54.5L173.2 52.6L185.6 50.5L198.0 48.3L210.4 46.0L222.8 43.6L235.1 41.2L247.5 38.8L259.9 36.6L272.2 34.6L284.6 32.8L297.0 31.2L309.4 30.0L321.8 29.1L334.1 28.6L346.5 28.5L358.9 28.7L371.2 29.4L383.6 30.4L396.0 31.8L408.4 33.5L420.8 35.5L433.1 37.7L445.5 40.2L457.9 42.7L470.2 45.4L482.6 48.1L495.0 50.8" fill="none" stroke="url(#stL)" stroke-width="1.05"/><path d="M96.2 91.5C100 91.5 104.6 88 104.6 84.4C104.6 82.2 102.9 80.8 100.5 80.8C95.8 80.8 92 84.3 92 88C92 90.2 93.8 91.5 96.2 91.5Z"/><path d="M103.2 84.5H104.6V49.8H103.2Z"/><path d="M150.4 101.4C154.4 101.4 159.3 97.7 159.3 93.9C159.3 91.6 157.5 90.2 154.9 90.2C150 90.2 146 93.8 146 97.7C146 100 147.9 101.4 150.4 101.4Z"/><path d="M190.5 85.1C194.6 85.1 199.6 81.3 199.6 77.4C199.6 75 197.8 73.5 195.1 73.5C190.1 73.5 186 77.3 186 81.2C186 83.6 188 85.1 190.5 85.1Z"/><path d="M157.8 94.0H159.3V57.1H157.8Z"/><path d="M198.1 77.5H199.6V45.9H198.1Z"/><path d="M157.8 57.1L199.6 45.9V51.5L157.8 62.8Z"/><path d="M244.5 57.8C248.7 57.8 253.8 53.9 253.8 50C253.8 47.6 251.9 46.1 249.3 46.1C244.1 46.1 240 49.9 240 53.9C240 56.3 242 57.8 244.5 57.8Z"/><path d="M240.0 53.8H241.5V91.7H240.0Z"/><path d="M296.5 49.2C300.6 49.2 305.7 45.4 305.7 41.5C305.7 39.1 303.8 37.6 301.2 37.6C296.1 37.6 292 41.4 292 45.4C292 47.8 294 49.2 296.5 49.2Z"/><path d="M336.4 34.4C340.5 34.4 345.4 30.6 345.4 26.7C345.4 24.4 343.6 23 341 23C336 23 332 26.7 332 30.6C332 32.9 334 34.4 336.4 34.4Z"/><path d="M292.0 45.3H293.5V79.0H292.0Z"/><path d="M332.0 30.5H333.5V67.4H332.0Z"/><path d="M292.0 79.0L333.5 67.4V61.6L292.0 73.2Z"/><path d="M394.2 69.1C398.1 69.1 402.8 65.5 402.8 61.8C402.8 59.6 401.1 58.2 398.6 58.2C393.8 58.2 390 61.7 390 65.5C390 67.7 391.9 69.1 394.2 69.1Z"/><path d="M401.4 61.9H402.8V26.7H401.4Z"/></g></svg>' +
         '<h2>셀라찬양단 콘티메이커</h2><p>예배 때 부를 찬양의 순서와 <span>콘티를 볼 수 있습니다.</span></p>' + (web(set('콘티메이커')) ? out(set('콘티메이커'), '콘티메이커 열기', 'light') : '') + '</section><div id="conti" class="contis">' + contiHtml() + '</div>' + songsHtml());
     },
     song: function (id) {
@@ -933,7 +938,7 @@
   var L = { live: null, next: null, at: 0, known: false, busy: false, seen: null, over: false };
   function liveBar() {
     var v = L.live, t = liveNext();
-    return '<a class="livebar' + (v ? ' on' : '') + '" href="#/live" data-livebar><img alt="" src="' + (v ? 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg' : 'img/hero.jpg?v=120') + '" onerror="this.remove()"><span class="lb">' +
+    return '<a class="livebar' + (v ? ' on' : '') + '" href="#/live" data-livebar><img alt="" src="' + (v ? 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg' : 'img/hero.jpg?v=121') + '" onerror="this.remove()"><span class="lb">' +
       '<small>' + (v ? '방송 중' : t && t[0] !== '지금은' ? '다음 실시간 예배' : '실시간 예배') + '</small><strong>' + esc(v ? v.title : t ? t[3] : '온라인예배') + '</strong>' +
       (v ? '<span>지금 함께 예배드리고 있습니다</span>' : t ? '<span>' + esc(t[0] === '지금은' ? '방송을 기다리고 있습니다' : t[1] + ' ' + t[2]) + '</span>' : '') +
       '<b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500 19.500 12 7 19.500Z" fill="currentColor"/></svg>' + (v ? '바로 보기' : '실시간 예배 보기') + '</b></span></a>';
@@ -1826,19 +1831,20 @@
     box.innerHTML = shots.map(function (s, i) { return '<div>' + (s.data ? '<img alt="올릴 사진 ' + (i + 1) + '" src="data:image/jpeg;base64,' + s.data + '">' : '<span class="meta">올려 둔 사진 ' + (s.n + 1) + '</span>') + '<button type="button" class="btn line" data-unshot="' + i + '" aria-label="사진 ' + (i + 1) + ' 빼기">빼기</button></div>'; }).join('');
   }
   /** 긴 쪽을 1200px로 줄이고 400KB 아래로 맞춰요. 촬영 위치 정보도 지워져요. */
-  function shrink(file) {
+  function shrink(file, px, cap) {
+    cap = cap || 520000;
     return new Promise(function (ok, no) {
       var u = URL.createObjectURL(file), im = new Image();
       im.onerror = function () { URL.revokeObjectURL(u); no({ code: 'bad_file' }); };
       im.onload = function () {
-        var side = 1200, q = .8, d;
+        var side = px || 1200, q = .8, d;
         do {
           var k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
           c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
           var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
           d = c.toDataURL('image/jpeg', q).split(',')[1] || ''; side *= .85; q = Math.max(.6, q - .05);
-        } while (d.length > 520000 && side > 300);
-        URL.revokeObjectURL(u); if (/^\/9j\//.test(d) && d.length <= 520000) ok(d); else no({ code: 'bad_file' });
+        } while (d.length > cap && side > 150);
+        URL.revokeObjectURL(u); if (/^\/9j\//.test(d) && d.length <= cap) ok(d); else no({ code: 'bad_file' });
       };
       im.src = u;
     });
@@ -1936,6 +1942,135 @@
     if (moved && name !== 'story') taleBack();
     if (rx && (rl = app.querySelector('.reels ul'))) rl.scrollLeft = rx;
   }
+
+  /* ---------- 달력의 미니 사진첩 ----------
+     사진은 누구나 보고, 올리고 지우는 일은 목사님과 전체관리자만 해요. 권한은 서버가 확인해요 */
+  var SN = {}, snFull = {}, snPick = [], snBusy = false;
+  function snapN(d) { return (data.album || {})[d] || 0; }
+  function snapMonths() { var o = {}; Object.keys(data.album || {}).forEach(function (d) { o[d.slice(0, 7)] = 1; }); return Object.keys(o).sort(); }
+  /** when: 하루('2027-01-10')나 한 달('2027-01')의 작은 사진들 */
+  function snapLoad(when) {
+    if (SN[when]) return SN[when];
+    var box = SN[when] = { wait: true };
+    send('albumList', { when: when }).then(function (d) { return { rows: d.rows }; }, function () { return { fail: true }; }).then(function (r) { if (SN[when] !== box) return; SN[when] = r; snapPaint(when); });
+    return box;
+  }
+  function snapPaint(when) {
+    if (when.length === 7) { if (here(/^#\/album/)) render(); return; }
+    var box = document.getElementById('snaps'); if (box && box.dataset.when === when) box.outerHTML = snapHtml(when);
+  }
+  function snapGrid(rows, when) {
+    return '<div class="snaps">' + rows.map(function (r, i) { return '<button type="button" data-snap="' + esc(r.id) + '" data-when="' + when + '" aria-label="' + esc(day(r.date) + ' 사진 ' + (i + 1) + (r.memo ? ', ' + r.memo : '')) + ' 크게 보기"><img alt="" src="data:image/jpeg;base64,' + esc(r.small) + '"></button>'; }).join('') + '</div>';
+  }
+  function memos(rows) { var o = []; rows.forEach(function (r) { if (r.memo && o.indexOf(r.memo) < 0) o.push(r.memo); }); return o.join(', '); }
+  function snapSay(s) { return '<p class="meta" role="status">' + (s.fail ? '사진을 불러오지 못했습니다. <button type="button" class="planfix" data-snapre>다시 불러오기</button>' : '사진을 불러오고 있습니다.') + '</p>'; }
+  function snapHtml(d) {
+    if (!snapN(d)) return '';
+    var s = snapLoad(d);
+    return '<div id="snaps" data-when="' + d + '"><h4>' + icon(CAM) + '이날의 사진</h4>' + (s.rows ? (memos(s.rows) ? '<p class="memo">' + esc(memos(s.rows)) + '</p>' : '') + snapGrid(s.rows, d) : snapSay(s)) + '</div>';
+  }
+  function snapPage(id) {
+    var ms = snapMonths(), m = ms.indexOf(id) >= 0 ? id : ms[ms.length - 1], back = '<a class="btn line" href="#/calendar">달력으로 가기</a>';
+    if (!m) return page('미니 사진첩', '<p class="empty">아직 올라온 사진이 없습니다.</p>' + back);
+    var i = ms.indexOf(m), s = snapLoad(m), by = {};
+    (s.rows || []).forEach(function (r) { (by[r.date] = by[r.date] || []).push(r); });
+    var go = function (k, t) { return ms[k] ? '<a class="btn line" href="#/album/' + ms[k] + '">' + t + ' ' + +ms[k].slice(5) + '월</a>' : ''; };
+    return page('미니 사진첩', '<h2>' + m.slice(0, 4) + '년 ' + +m.slice(5) + '월</h2>' + (s.rows ? Object.keys(by).sort().reverse().map(function (d) { return '<section class="card snapday"><h3>' + esc(day(d)) + '</h3>' + (memos(by[d]) ? '<p class="memo">' + esc(memos(by[d])) + '</p>' : '') + snapGrid(by[d], m) + '</section>'; }).join('') : snapSay(s)) +
+      (ms.length > 1 ? '<div class="two">' + go(i - 1, '이전') + go(i + 1, '다음') + '</div>' : '') + back);
+  }
+  var snap = document.createElement('dialog'); document.body.appendChild(snap);
+  function snapOpen(cls, label, html) {
+    snap.className = cls; snap.setAttribute('aria-label', label); snap.innerHTML = html;
+    if (snap.open) return;
+    if (snap.showModal) snap.showModal(); else snap.setAttribute('open', '');
+    document.documentElement.classList.add('kopen');
+    try { history.pushState({ snap: 1 }, ''); } catch (e) { /* 뒤로 가기로 닫기만 안 돼요 */ }
+  }
+  function snapHide() {
+    if (!snap.open) return;
+    if (snap.close) snap.close(); else snap.removeAttribute('open');
+    snap.innerHTML = ''; snPick = []; document.documentElement.classList.remove('kopen');
+  }
+  function snapBack() { if (snBusy) return; if (history.state && history.state.snap) history.back(); else snapHide(); }
+  window.addEventListener('popstate', snapHide);
+  snap.addEventListener('cancel', function (e) { e.preventDefault(); snapBack(); });
+  /* 크게 보기 */
+  function snapView(when, id) {
+    var rows = (SN[when] || {}).rows || [], at = Math.max(0, rows.map(function (r) { return r.id; }).indexOf(id));
+    if (!rows.length) return;
+    snapOpen('snapv', '사진 크게 보기', '<div class="ktop"><strong></strong><button type="button" data-snapx>닫기</button></div><div class="sl" tabindex="0">' + rows.map(function (r) { return '<figure><img alt="' + esc(r.memo || day(r.date) + ' 사진') + '" src="data:image/jpeg;base64,' + esc(r.small) + '"></figure>'; }).join('') + '</div><p class="cap" aria-live="polite"></p><div class="sk"><button type="button" data-sgo="-1">이전</button>' + (planner() ? '<button type="button" class="del" data-snapdel>지우기</button>' : '') + '<button type="button" data-sgo="1">다음</button></div>');
+    var sl = snap.querySelector('.sl'), now = -1;
+    function on() {
+      var i = Math.max(0, Math.min(rows.length - 1, Math.round(sl.scrollLeft / (sl.clientWidth || 1)))); if (i === now) return; now = i;
+      var r = rows[i]; snap.dataset.id = r.id; snap.dataset.when = when;
+      snap.querySelector('strong').textContent = day(r.date); snap.querySelector('.cap').textContent = (r.memo ? r.memo + ', ' : '') + (i + 1) + ' / ' + rows.length;
+      snap.querySelector('[data-sgo="-1"]').disabled = !i; snap.querySelector('[data-sgo="1"]').disabled = i === rows.length - 1;
+      [i, i + 1].forEach(function (k) {
+        var x = rows[k]; if (!x) return;
+        if (!snFull[x.id]) snFull[x.id] = send('albumPic', { id: x.id }).then(function (d) { return 'data:image/jpeg;base64,' + d.data; });
+        snFull[x.id].then(function (src) { var im = sl.isConnected && sl.children[k] && sl.children[k].firstChild; if (im && im.src !== src) im.src = src; }).catch(function () { delete snFull[x.id]; });
+      });
+    }
+    sl.addEventListener('scroll', on, { passive: true });
+    sl.scrollLeft = at * sl.clientWidth; on();
+  }
+  function snapFail(e) { return { login_again: '로그인 시간이 지났습니다. 맨 아래 관리자를 눌러 다시 로그인해 주세요.', denied: '사진은 목사님과 전체관리자만 올리고 지울 수 있습니다.', many_day: '하루에 30장까지 올릴 수 있습니다.', future: '아직 오지 않은 날에는 사진을 올릴 수 없습니다.', not_found: '이미 지워진 사진입니다.' }[e.code] || boardSay(e); }
+  function snapFresh(d) { delete SN[d]; delete SN[d.slice(0, 7)]; }
+  function calPaint() { var box = document.getElementById('cal'); if (box) box.innerHTML = calHtml(box.dataset.full === '1'); }
+  function snapCount(d, k) { var a = data.album = data.album || {}; a[d] = Math.max(0, (a[d] || 0) + k); if (!a[d]) delete a[d]; snapFresh(d); save(KEY, JSON.stringify(data)); }
+  /* 올리기 */
+  function snapAdd(d) {
+    snPick = [];
+    snapOpen('snapa', '사진 올리기', '<div class="ktop"><strong>' + esc(day(d)) + ' 사진</strong><button type="button" data-snapx>닫기</button></div><form class="stack" data-date="' + d + '" novalidate><label class="snappick">' + icon(CAM) + '<span>사진 고르기</span><input type="file" accept="image/*" multiple></label><div class="snaps" id="snpick"></div>' +
+      '<div class="field"><label for="snm">한 줄 설명 (안 적어도 됩니다)</label><input id="snm" maxlength="60" autocomplete="off"></div><p class="meta">앱을 여는 누구나 보는 사진입니다. 아이들 얼굴이 나온 사진은 부모님께 먼저 여쭤봐 주세요.</p><div class="boardErr" role="alert"></div><button class="btn" type="submit" disabled>사진 올리기</button></form>');
+  }
+  function snapDraw() {
+    snap.querySelector('#snpick').innerHTML = snPick.map(function (s, i) { return '<button type="button" data-snapout="' + i + '" aria-label="고른 사진 ' + (i + 1) + ' 빼기"><img alt="" src="data:image/jpeg;base64,' + s.small + '"><b aria-hidden="true">✕</b></button>'; }).join('');
+    var b = snap.querySelector('[type=submit]'); b.disabled = !snPick.length; b.textContent = snPick.length ? '사진 ' + snPick.length + '장 올리기' : '사진 올리기';
+  }
+  snap.addEventListener('change', function (e) {
+    if (e.target.type !== 'file') return;
+    var inp = e.target, f = inp.form, list = Array.prototype.slice.call(inp.files), t = snap.querySelector('.snappick span'), bad = 0, over = list.length > 30 - snPick.length;
+    boardErr(f, ''); list = list.slice(0, 30 - snPick.length); inp.disabled = true; snap.querySelector('[type=submit]').disabled = true; t.textContent = '사진을 준비하고 있습니다';
+    list.reduce(function (p, x) { return p.then(function () { return shrink(x).then(function (b) { return shrink(x, 360, 44000).then(function (s) { if (f.isConnected) { snPick.push({ data: b, small: s }); snapDraw(); snap.querySelector('[type=submit]').disabled = true; } }); }).catch(function () { bad++; }); }); }, Promise.resolve())
+      .then(function () { if (!f.isConnected) return; inp.value = ''; inp.disabled = false; t.textContent = snPick.length ? '사진 더 고르기' : '사진 고르기'; snapDraw(); if (bad || over) boardErr(f, bad ? '열 수 없는 사진 ' + bad + '장은 뺐습니다.' : '한 번에 30장까지 고를 수 있습니다.'); });
+  });
+  snap.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, d = f.dataset.date, memo = f.querySelector('#snm').value.trim(), b = f.querySelector('[type=submit]'), all = snPick.length, token = '', done = 0;
+    if (!all || snBusy) return;
+    try { token = sessionStorage.getItem('church_admin') || ''; } catch (x) { /* 로그인 안 됨 */ }
+    snBusy = true; boardErr(f, ''); f.querySelectorAll('button,input').forEach(function (x) { x.disabled = true; });
+    function next() {
+      if (!snPick.length) return Promise.resolve();
+      b.textContent = '올리고 있습니다 (' + (done + 1) + ' / ' + all + ')';
+      return send('albumAdd', { token: token, date: d, memo: memo, photo: snPick[0].data, small: snPick[0].small }).then(function () { snPick.shift(); done++; snapCount(d, 1); return next(); });
+    }
+    next().then(function () { snBusy = false; calM = d.slice(0, 7); calD = d; calSay = '사진 ' + all + '장을 올렸습니다.'; if (f.isConnected) snapBack(); calPaint(); }, function (x) {
+      snBusy = false; calPaint(); if (!f.isConnected) return;
+      f.querySelectorAll('button,input').forEach(function (y) { y.disabled = false; }); snapDraw(); boardErr(f, (done ? done + '장은 올라갔고 ' + snPick.length + '장이 남았습니다. ' : '') + snapFail(x));
+    });
+  });
+  snap.addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    if ('snapx' in t.dataset) return snapBack();
+    if (t.dataset.snapout) { snPick.splice(+t.dataset.snapout, 1); return snapDraw(); }
+    var sl = snap.querySelector('.sl'); if (!sl) return;
+    if (t.dataset.sgo) return sl.scrollTo({ left: (Math.round(sl.scrollLeft / sl.clientWidth) + +t.dataset.sgo) * sl.clientWidth, behavior: still() ? 'instant' : 'smooth' });
+    if ('snapdel' in t.dataset && !snBusy && window.confirm('이 사진을 지울까요? 되돌릴 수 없습니다.')) {
+      var id = snap.dataset.id, r = ((SN[snap.dataset.when] || {}).rows || []).filter(function (x) { return x.id === id; })[0], token = '';
+      try { token = sessionStorage.getItem('church_admin') || ''; } catch (x) { /* 로그인 안 됨 */ }
+      snBusy = true; t.disabled = true; t.textContent = '지우는 중';
+      send('albumDrop', { token: token, id: id }).then(function () { snBusy = false; snapCount(r.date, -1); snapBack(); if (here(/^#\/album/)) render(); else { calSay = '사진을 지웠습니다.'; calPaint(); } }, function (x) { snBusy = false; t.disabled = false; t.textContent = '지우기'; snap.querySelector('.cap').textContent = snapFail(x); });
+    }
+  });
+  app.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-snap],[data-snapadd],[data-snapre]'); if (!t) return;
+    if (t.dataset.snap) return snapView(t.dataset.when, t.dataset.snap);
+    if ('snapre' in t.dataset) { Object.keys(SN).forEach(function (k) { if (SN[k].fail) delete SN[k]; }); if (here(/^#\/album/)) render(); else calPaint(); return; }
+    if (calD > iso(korea())) { calSay = '사진은 그날이 되면 올릴 수 있습니다.'; return calPaint(); }
+    snapAdd(calD);
+  });
 
   /* ---------- 관리 화면과 바로 오가기 ----------
      맨 아래 이름이나 '달란트 관리' 같은 기능 단추를 누르면, 로그인돼 있을 때는 바로 열리고 아니면 로그인부터 물어요.
