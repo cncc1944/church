@@ -147,9 +147,9 @@ function allowAll() {
 function doPost(e) {
   try {
     var q = JSON.parse(e.postData.contents);
-    var open = { login: login_, join: join_, ask: ask_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_, pushOn: pushOn_, pushOff: pushOff_, ring: ringText_, noteSend: noteSend_ };
+    var open = { login: login_, join: join_, ask: ask_, recent: recent_, board: board_, post: post_, pic: pic_, write: write_, reply: reply_, erase: erase_, pushOn: pushOn_, pushOff: pushOff_, ring: ringText_, noteSend: noteSend_, albumOpen: albumOpen_, albumList: albumList_, albumPic: albumPic_ };
     var priv = { me: me_, careMark: careMark_, adminRole: adminRole_, logout: logout_, list: list_, save: save_, state: state_, upload: upload_, paperRead: paperRead_, password: password_,
-      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_, careBell: careBell_, score: score_, noteList: noteList_, noteLink: noteLink_, noteMark: noteMark_ };
+      admins: admins_, syncNow: syncNow_, invite: invite_, adminState: adminState_, postView: postView_, postPic: postPic_, staffReply: staffReply_, remove: remove_, careBell: careBell_, score: score_, noteList: noteList_, noteLink: noteLink_, noteMark: noteMark_, albumAdd: albumAdd_, albumDrop: albumDrop_, albumPw: albumPw_ };
     if (has_(open, q.action)) return json_(open[q.action](q));
     if (!has_(priv, q.action)) fail_('bad_request');
     return json_(priv[q.action](q, auth_(q.token)));
