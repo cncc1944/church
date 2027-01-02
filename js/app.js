@@ -417,7 +417,7 @@
         '<div class="wrap sheet home"><div class="stack">' + offline() +
         (pin ? '<a class="notice urgent" href="#/news/' + encodeURIComponent(pin.id) + '"><b>긴급 공지</b><span>' + esc(pin.title) + '</span></a>' : '') +
         menu([MENU[0], MENU[2], MENU[3], MENU[5], PAPERS, NOTE]) + '</div><div class="cols"><div class="col">' +
-        '<section><h2>교회 소식·광고</h2>' + newsList(news.slice(0, 3)) + '<a class="btn line" href="#/news">소식·광고 모두 보기</a></section>' +
+        '<section><h2 class="hicon">' + icon(MENU[4][2]) + MENU[4][1] + '</h2>' + newsList(news.slice(0, 3)) + '<a class="btn line" href="#/news">소식·광고 모두 보기</a></section>' +
         '<section><h2>온라인예배</h2>' + duo() + (data.video ? '<ul class="videos">' + videoCard(data.video) + '</ul>' : '') + '</section>' +
         '<div class="stack">' + album() + '</div></div><div class="col side-b">' +
         '<section><h2>이번 주 일정</h2>' + week() + '</section>' +

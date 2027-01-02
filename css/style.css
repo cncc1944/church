@@ -152,6 +152,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .b-video{background-position:50% 22%}.b-sermon{background-position:50% 88%}.b-news{background-position:50% 74%}.b-praise{background-position:50% 6%}.b-community{background-position:50% 96%}.b-bulletin{background-position:50% 40%}.b-ask{background-position:50% 82%}
 .page{padding-top:1.3rem}
 .sheet h2{letter-spacing:-.02em}
+.hicon{display:flex;align-items:center;gap:.45rem}.hicon svg{flex:none;width:1.7rem;height:1.7rem;color:var(--blue)}
 .btn svg{width:1.45rem;height:1.45rem;margin-right:.45rem;flex-shrink:0}
 .btn.light{background:#fff;color:var(--night)}
 .txt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
