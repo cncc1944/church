@@ -190,3 +190,53 @@ function score_(q, me) {
     return { ok: true, rows: scoreKeep_(org, scoreRows_(org)).rows, ids: ids };
   });
 }
+
+/**
+ * 선생님이 주신 달란트 합계표를 점수판에 한 번만 옮겨요. 서버가 올라간 뒤 앱이 처음 열릴 때 applyPost_()가 불러요.
+ * rows: 점수ID → 항목마다 받은 횟수(items 차례). 이미 받은 횟수는 빼고 모자란 만큼만 더하니 겹치지 않아요.
+ * 학생 이름은 여기에 적지 않아요(공개 저장소). 다른 표를 옮길 때는 통째로 바꾸고 key를 새로 적어요.
+ */
+var TALENT_SET = {
+  key: '2026-total-1', org: 'O03', day: '2026-12-27', by: '2026 합계표',
+  items: [['출석 (주보)', 1], ['빈칸 퀴즈', 2], ['오늘의 M.O.M', 1], ['새친구', 5], ['성탄행사', 5]],
+  rows: {
+    T4df4fe3e79: [9, 8, 0, 0, 1],
+    Tcbdea69a72: [9, 6, 0, 0, 1],
+    T5573ab9de6: [7, 6, 0, 0, 1],
+    Te20e88ea05: [2, 1, 0, 0, 1],
+    T391840c369: [4, 3, 0, 0, 0],
+    T02fa65103a: [11, 6, 0, 0, 0],
+    T7e2bc059e7: [0, 0, 0, 0, 1],
+    Tbdbd963e12: [9, 9, 0, 4, 1],
+    T864cce7c9b: [1, 1, 0, 0, 1],
+    T173c2b89a1: [11, 9, 0, 0, 1]
+  }
+};
+function applyTalent_() {
+  var S = TALENT_SET, props = PropertiesService.getScriptProperties();
+  if (!S || props.getProperty('TALENT_DONE') === S.key) return;
+  try {
+    locked_(function () {
+      if (props.getProperty('TALENT_DONE') === S.key) return;
+      var at = now_(), logs = [], put = [], got = {};
+      talentLog_(S.org).forEach(function (r) { if (r['취소'] !== '예') (got[r['점수ID']] = got[r['점수ID']] || []).push(r); });
+      read_('달란트').forEach(function (r) {
+        var want = S.rows[r['점수ID']], have = {}, sum = 0;
+        if (!want || r['기관ID'] !== S.org || r['상태'] !== '게시') return;
+        tally_(got[r['점수ID']] || []).forEach(function (a) { have[a[0]] = a[1]; });
+        S.items.forEach(function (it, k) {
+          for (var i = have[it[0]] || 0; i < want[k]; i++) {
+            sum += it[1];
+            logs.push({ '기록ID': 'L' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), '기관ID': S.org, '점수ID': r['점수ID'], '이름': r['이름'], '항목': it[0], '점수': String(it[1]), '준날': S.day, '부여자': S.by, '부여자ID': '', '적은시각': at });
+          }
+        });
+        if (sum) put.push({ row: r._row, n: String((Number(r['점수']) || 0) + sum) });
+      });
+      props.setProperty('TALENT_DONE', S.key); // 중간에 멈춰도 두 번 더하지 않게 먼저 적어요
+      appendAll_('달란트기록', logs);
+      put.forEach(function (x) { writeCells_('달란트', x.row, { '점수': x.n, '수정시각': at }); });
+      log_('합계표', '달란트 합계표 옮기기 ' + put.length + '명', '달란트', S.org, null);
+      CacheService.getScriptCache().remove('SCORE3_' + S.org);
+    });
+  } catch (e) { console.error(e && e.stack || e); } // 못 적어도 앱은 그대로 보여요
+}
