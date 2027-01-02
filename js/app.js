@@ -300,14 +300,12 @@
     return (out.length ? planHtml(out) : '<p class="empty">이번 주에 올라온 일정이 없습니다.</p>') + (e.length ? '<p class="meta">' + esc(e.join(', ')) + '입니다.</p>' : '');
   }
 
-  /** 교회 유튜브 채널 바로 가기 (첫 화면) */
-  function channel() {
-    return web(set('유튜브')) ? '<a class="paper" href="' + esc(set('유튜브')) + '" target="_blank" rel="noopener"><span><strong>교회 유튜브 채널</strong><small>바로 가기, 예배와 설교 영상</small></span>' + icon(MENU[1][2]) + '</a>' : '';
-  }
-  /** 교회 네이버 밴드: 행사 사진첩 */
   var PHOTOS = '<rect x="4" y="10" width="29" height="25" rx="4"/><path d="M10 5H34A4 4 0 0 1 38 9V28M5 30 13 22 19 27 24 22 32 30"/><circle cx="23" cy="17" r="2.500"/>';
+  /** 교회 사진첩(네이버 밴드)과 교회 영상(유튜브 채널)을 한 상자에 두 줄로 */
   function album() {
-    return web(set('밴드')) ? '<a class="paper album" href="' + esc(set('밴드')) + '" target="_blank" rel="noopener"><span><strong>교회 사진첩(회원가입)</strong><small>행사·모임 사진, 네이버 밴드</small></span>' + icon(PHOTOS) + '</a>' : '';
+    return [['밴드', 'o-pic', PHOTOS, '교회 사진첩<em>(회원가입)</em>', '네이버 밴드에서 보기'], ['유튜브', 'o-tube', MENU[1][2], '교회 영상', '유튜브 채널에서 보기']].map(function (x) {
+      return web(set(x[0])) ? '<a href="' + esc(set(x[0])) + '" target="_blank" rel="noopener"><i class="' + x[1] + '">' + icon(x[2]) + '</i><span><strong>' + x[3] + '</strong><small>' + x[4] + '</small></span>' + icon('<path d="M16 9 28 21 16 33"/>') + '</a>' : '';
+    }).join('').replace(/^(.+)$/, '<div class="outs">$1</div>');
   }
   /* ---------- 긴급 공지 알림 ----------
      켠 휴대폰마다 서버에 받을 주소 하나만 남아요. 이름은 묻지 않아요. */
@@ -423,7 +421,7 @@
         menu([MENU[0], MENU[2], MENU[3], MENU[5], PAPERS, NOTE]) + '</div><div class="cols"><div class="col">' +
         '<section><h2 class="hicon">' + icon(MENU[4][2]) + MENU[4][1] + '</h2>' + newsList(news.slice(0, 3)) + '<a class="btn line" href="#/news">소식·광고 모두 보기</a></section>' +
         '<section><h2>온라인예배</h2>' + duo() + (data.video ? '<ul class="videos">' + videoCard(data.video) + '</ul>' : '') + '</section>' +
-        '<div class="stack">' + channel() + album() + '</div></div><div class="col side-b">' +
+        '<div class="stack">' + album() + '</div></div><div class="col side-b">' +
         '<section><h2>이번 주 일정</h2>' + week() + '</section>' +
         '<section><h2>교회력</h2><div class="stack calbox" id="cal">' + calHtml() + '</div></section>' + pastor() + '</div><div class="col last">' +
         '<section><h2>함께하기</h2><div class="pair"><a href="#/welcome">' + icon(MORE[4][2]) + '<strong>처음 오셨나요?</strong><small>사영리, 예배 시간 안내</small></a><a href="#/ask">' + icon(MORE[2][2]) + '<strong>기도·심방 부탁</strong><small>' + '담임 목사님만 볼 수 있습니다' + '</small></a></div></section>' +
