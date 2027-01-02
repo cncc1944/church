@@ -84,7 +84,7 @@
     ['#/love', '이웃사랑·나눔', '<path d="M4 20 21 6 38 20M8 18V37H34V18M21 32C15 28 13 26 13 23A4 4 0 0 1 21 22 4 4 0 0 1 29 23C29 26 27 28 21 32Z"/>']
   ];
   var NOTE = ['#/note', '묵상 노트', '<path d="M33 20V8A3 3 0 0 0 30 5H10A3 3 0 0 0 7 8V34A3 3 0 0 0 10 37H20M13 13H27M13 20H24M13 27H19M24 37 25.500 31 35 21.500 39 25.500 29.500 35Z"/>'];
-  var PAPER = '<rect x="8" y="4" width="26" height="34" rx="3"/><path d="M14 13H28M14 20H28M14 27H22"/>';
+  var PAPER = '<path d="M8 6H28A2 2 0 0 1 30 8V36A2 2 0 0 1 28 38H8ZM30 10 36 7.500V33.500L30 37M19 12V26M14 16.500H24M14 32H24"/>'; // 십자가 표지의 접힌 주보
   var PAPERS = ['#/bulletins', '주보', PAPER];
   // 넓은 화면의 왼쪽 메뉴에만 더 보이는 것
   var WIDE = [['news', '#/news', '소식', MENU[4][2]], ['word', '#/word', '말씀', MORE[0][2]], ['calendar', '#/calendar', '교회력', MORE[1][2]], ['bulletins', '#/bulletins', '주보', PAPER], ['ask', '#/ask', '기도·심방', MORE[2][2]]];
@@ -296,8 +296,8 @@
       p.list = p.list.filter(function (x) { return !x.daily; });
       if (p.list.length || feasts(p.date).length) out.push(p);
     }
-    var e = (data.worship || []).filter(daily).map(function (w) { return w.name + '는 매일 ' + w.time; });
-    return (out.length ? planHtml(out) : '<p class="empty">이번 주에 올라온 일정이 없습니다.</p>') + (e.length ? '<p class="meta">' + esc(e.join(', ')) + '입니다.</p>' : '');
+    var e = (data.worship || []).filter(daily).map(function (w) { return '<p class="meta dawnline">' + esc(w.name + '는 매일 ' + String(w.time).replace(/:00$/, '시')) + '입니다.' + (/새벽/.test(w.name) ? ' <small>(월요일은 자율기도)</small>' : '') + '</p>'; });
+    return (out.length ? planHtml(out) : '<p class="empty">이번 주에 올라온 일정이 없습니다.</p>') + e.join('');
   }
 
   var PHOTOS = '<rect x="4" y="10" width="29" height="25" rx="4"/><path d="M10 5H34A4 4 0 0 1 38 9V28M5 30 13 22 19 27 24 22 32 30"/><circle cx="23" cy="17" r="2.500"/>';
@@ -699,11 +699,13 @@
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) {
     document.addEventListener(n, function () {
       var f = fullEl(), o = window.screen && screen.orientation;
-      try { if (f && o && o.lock && cur !== 'story') o.lock('landscape').catch(function () {}); else if (!f && o && o.unlock) o.unlock(); } catch (e) { /* 지원하지 않는 휴대폰 */ }
+      if (!f && taleFull) { taleFull = false; setTimeout(function () { if (taleFrom && here(/^#\/story\//)) history.back(); }, 120); } // 뒤로 가기 한 번에 목록까지 돌아와요
+      try { if (f && o && o.lock && cur !== 'story' && !taleFull) o.lock('landscape').catch(function () {}); else if (!f && o && o.unlock) o.unlock(); } catch (e) { /* 지원하지 않는 휴대폰 */ }
     });
   });
   /* ---------- 중앙교회 스토리 ----------
      교회 채널에 쇼츠를 올리면 저절로 늘어나요. 설교 쇼츠는 설교 화면의 '1분 설교'로 가요. 동그라미를 누르면 세로 화면으로 재생돼요 */
+  var taleFrom = null, taleFull = false; // 1분 설교를 누른 자리, 우리가 연 전체 화면인지
   var lastStory = '', TALES = { stories: ['중앙교회 스토리', '#/community', '기관별 커뮤니티'], talks: ['1분 설교', '#/sermon', '설교·칼럼'] };
   function taleOf(id) { return storyList('talks').some(function (s) { return s.id === id; }) ? 'talks' : 'stories'; }
   function storyList(k) { return (data[k] || []).filter(function (s) { return vid(s.id); }); }
@@ -736,6 +738,8 @@
     var round = k === 'talks' && a.length > 1; // 1분 설교는 끝까지 가면 처음으로 돌아와요
     if (round) setTimeout(talkLoop, 0);
     var go = function (i, t) { if (round) i = (i + a.length) % a.length; return a[i] ? '<a class="btn" data-tale href="#/story/' + a[i].id + '">' + t + '</a>' : '<span></span>'; };
+    // 1분 설교는 단추 없이 화면 가득 나와요. 뒤로 가기가 없는 아이폰과 주소로 바로 연 때만 작은 닫기를 둬요
+    if (k === 'talks') return '<div class="tale full"><div class="tbar"><h1 class="sr">' + esc(a[n].title) + '</h1>' + (IPHONE || !taleFrom ? '<a class="tclose" data-tale href="' + TALES[k][1] + '" aria-label="닫기">' + icon('<path d="M11 11 31 31M31 11 11 31"/>') + '</a>' : '') + '</div>' + player(id, a[n].title, true, round) + '</div>';
     return '<div class="tale"><div class="tbar"><h1>' + esc(a[n].title) + '</h1><a class="btn" data-tale href="' + TALES[k][1] + '">닫기</a></div>' +
       player(id, a[n].title, true, round) + (a.length > 1 ? '<div class="tturn">' + go(n - 1, '앞 영상') + '<span class="tnum">' + (n + 1) + ' / ' + a.length + '</span>' + go(n + 1, '다음 영상') + '</div>' : '') + '</div>';
   }
@@ -789,9 +793,26 @@
     var b = e.target.closest('[data-tale]'); if (!b) return;
     e.preventDefault();
     var m = /^#\/story\/(.+)/.exec(b.getAttribute('href'));
-    if (m && loopNow && loopNow.f.isConnected && taleOf(m[1]) === 'talks') return loopNow.go(m[1]);
+    if (!m && taleFrom) return history.back();
     location.replace(b.getAttribute('href'));
   });
+  /* 1분 설교를 누르면 그 자리를 기억하고 휴대폰 전체 화면으로 열어요. 전체 화면을 못 쓰는 휴대폰은 앱 화면을 가득 채워요 */
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('a.reel[href^="#/story/"]'); if (!b || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var ul = b.closest('ul'), el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen;
+    taleFrom = { h: location.hash, y: window.scrollY, x: ul ? ul.scrollLeft : 0 };
+    if (!f || fullEl()) return;
+    taleFull = true;
+    try { var p = f.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(function () { taleFull = false; }); } catch (x) { taleFull = false; }
+  });
+  /** 1분 설교에서 돌아오면 전체 화면을 닫고, 누르기 전에 보던 자리로 가요 */
+  function taleBack() {
+    var t = taleFrom; taleFrom = null;
+    if (taleFull) { taleFull = false; if (fullEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+    if (!t || t.h !== location.hash) return;
+    window.scrollTo(0, t.y);
+    var ul = app.querySelector('.reels ul'); if (ul) ul.scrollLeft = t.x;
+  }
   function videoCard(v) { return film('#/video/' + v.id, v.id, v.title, day(v.date, true)); }
   function film(href, id, title, sub) {
     return vid(id) ? '<li><a class="film" href="' + esc(href) + '"><span class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg"><svg aria-hidden="true" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="rgba(12,24,44,.62)" stroke="#fff" stroke-width="2"/><path d="M25 19 42 30 25 41Z" fill="#fff"/></svg></span><strong>' + esc(title) + '</strong><small>' + esc(sub) + '</small></a></li>' : '';
@@ -1768,6 +1789,7 @@
     cur = name;
     skin = ''; tone = null;
     var sub = ''; try { sub = decodeURIComponent(p[2] || ''); } catch (e) { /* 잘못된 주소 */ }
+    var rl = !moved && app.querySelector('.reels ul'), rx = rl ? rl.scrollLeft : 0; // 새 내용을 받아 다시 그려도 밀어 둔 자리는 그대로
     app.innerHTML = VIEWS[name](id, sub);
     document.body.className = ('app ' + skin).trim(); document.body.style.cssText = toneCss(tone);
     slideNo = 0;
@@ -1785,6 +1807,8 @@
     document.getElementById('churchName').textContent = set('교회이름');
     if (!id && lastStory) { var tl = document.getElementById('tales'), ta = tl && tl.querySelector('[href$="/' + lastStory + '"]'); if (ta) tl.scrollLeft = ta.offsetLeft - tl.offsetLeft - 16; }
     if (moved) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
+    if (moved && name !== 'story') taleBack();
+    if (rx && (rl = app.querySelector('.reels ul'))) rl.scrollLeft = rx;
   }
 
   /* ---------- 관리 화면과 바로 오가기 ----------

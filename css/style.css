@@ -97,6 +97,7 @@ html.big .pair{grid-template-columns:1fr}
 .row{min-height:76px;padding:.6rem 0;display:flex;flex-direction:column;justify-content:center;color:var(--ink);text-decoration:none;line-height:1.4}
 .row strong{font-weight:600}
 .row small,.meta{font-size:.9rem;color:var(--soft)}
+.dawnline{white-space:nowrap;font-size:min(.9rem,4vw,19px);letter-spacing:-.03em}.dawnline small{font-size:.76em}
 .btn{min-height:64px;padding:.5rem .8rem;border:0;border-radius:18px;background:var(--blue);color:#fff;font-size:1.1rem;line-height:1.3;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
 .btn:hover{background:var(--blue-dark);color:#fff}
 .btn.line{background:transparent;border:1.5px solid var(--edge);color:var(--blue)}
@@ -253,11 +254,11 @@ html.big .order em{grid-column:2;text-align:left}
 .legend span{display:inline-flex;align-items:center;gap:.35rem}
 .legend .sea{margin-left:auto;padding:.08rem .6rem;border-radius:999px;background:var(--f);color:#fff;font-weight:600}
 .pick{display:flex;flex-direction:column;gap:.6rem}
-.pick h3{color:var(--blue-dark)}
+.cal~.pick{background:#FFF1DC;border-left:8px solid #EB8A1C;border-radius:14px}.pick h3{color:#7A3F00}
 .pick ul{display:flex;flex-direction:column;gap:.6rem}
-.pick li{padding-left:.8rem;border-left:3px solid var(--line);line-height:1.4}
+.pick li{line-height:1.4}
 .pick li strong,.pick li small{display:block}
-.pick small{font-size:.9rem;color:var(--soft)}
+.pick small{font-size:.9rem;color:#5B4A35}
 .pick a{display:inline-flex;align-items:center;min-height:60px;font-weight:600}
 .feast{display:inline-block;padding:.1rem .65rem;border-radius:999px;background:var(--f);color:#fff;font-size:.9rem;font-weight:600;line-height:1.55}
 .fline{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;line-height:1.5}
@@ -1040,6 +1041,8 @@ html.big .tales li{flex-basis:7rem}html.big .orb{margin:auto}
 .tale .tturn>:last-child{justify-self:end}
 .tale .tnum{font-size:1rem;font-variant-numeric:tabular-nums}
 body.telling{overflow:hidden}
+.tale.full{display:block;padding:0;background:#000}.app .tale.full .player{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0}.tale.full .screen{width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+.tale .tclose{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + .5rem);left:.5rem;display:grid;place-items:center;width:2.9rem;height:2.9rem;border-radius:50%;background:rgba(0,0,0,.45);color:#fff}.tclose svg{width:1.5rem;height:1.5rem}
 #nav a{letter-spacing:-.04em}
 @media (orientation:landscape) and (max-height:500px){
 .tale{display:grid;grid-template:auto 1fr auto/minmax(0,1fr) auto minmax(0,1fr)}
