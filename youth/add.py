@@ -35,6 +35,11 @@ for r in R:
     if re.search(r'01[016-9][-. ]?\d{3,4}[-. ]?\d{4}', r['제목'] + r['본문']): bad.append(r['기관소식ID'] + '에 휴대폰 번호가 있어요. 빼 주세요.')
 if d.get('note') and not re.search(r'\[\s*\]|\[\s*적기\s*\]', d['note']['body']): bad.append('묵상 노트에 [ ] 빈칸이나 [적기] 줄이 없어요.')
 if d.get('note') and len(re.findall(r'\[\s*\]|^\s*\[\s*적기\s*\]\s*$', d['note']['body'], re.M)) > 30: bad.append('묵상 노트 칸은 30개까지예요.')
+if d.get('note'):
+    B = d['note']['body']
+    if re.search(r'^[\s\[(<|]*(봉헌|헌금|결단|파송) ?(찬양|찬송|특송)', B, re.M): bad.append('묵상 노트에 봉헌 찬양이 있어요. 제목과 가사를 모두 빼 주세요.')
+    for q in re.split(r'^(?=\d{1,2}\. )', B, flags=re.M):
+        if re.match(r'\d', q) and not re.search(r'\[\s*\]|^\s*\[\s*적기\s*\]\s*$', q, re.M): bad.append('묵상 노트 %s번에 답 쓸 칸이 없어요. 서술형이면 [적기] 줄을 넣어 주세요.' % q.split('.')[0])
 if d.get('duty'):
     L = [l.split('|') for l in d['duty']['body'].split('\n') if l.strip()]
     if any(len(l) != len(L[0]) for l in L): bad.append('예배위원 표의 칸 수가 줄마다 달라요. 합친 칸은 비워 두고 | 는 그대로 적어요.')

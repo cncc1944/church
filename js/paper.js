@@ -158,6 +158,15 @@
     return { title: y + '년 ' + mo + '월 예배위원', body: ['일자 | 대표기도 | 헌금위원 | 설교'].concat(rows.map(function (r) { return r.join(' | '); })).join('\n') };
   }
   function verse(t) { return t.replace(/[\s+*xX]+$/, '').replace(/\s*\[\s*([^\]]*?)\s*\]\s*/, function (_, v) { return ' (' + v + ')'; }).replace(/(\d+)장 ?(\d+)(절?) ?([~-]) ?(\d+)절/, '$1:$2~$5').replace(/(\d+)장 ?(\d+)절/, '$1:$2').trim(); }
+  var HYMN = /^[\s\[(<|]*(봉헌|헌금|결단|파송) ?(찬양|찬송|특송)/;
+  /** 묵상 노트 마무리: 봉헌 찬양부터는 빼고, 답 쓸 곳이 없는 문제에는 길게 적는 칸을 둬요 */
+  function answers(body) {
+    var L = String(body || '').split('\n'), at = L.findIndex(function (l) { return HYMN.test(l); }), out = [], open = false, has = false;
+    if (at >= 0) L = L.slice(0, at);
+    var end = function () { if (!open || has) return; var k = out.length; while (k && !out[k - 1].trim()) k--; out.splice(k, 0, '[적기]'); };
+    L.forEach(function (l) { if (/^\s*\d{1,2}[.)] /.test(l)) { end(); open = true; has = false; } if (/\[\s*\]|^\s*\[\s*적기\s*\]\s*$/.test(l)) has = true; out.push(l); });
+    end(); return out.join('\n').trim();
+  }
   function noteOf(L) {
     var title = '', o = [], buf = [], num = 0, asked = false;
     var flush = function () { if (buf.length) { var j = join(buf); o = o.concat(j); buf = []; } };
@@ -165,18 +174,21 @@
     for (var i = 0; i < L.length; i++) {
       var l = tidy(L[i]).replace(/\[\s*\]|\(\s{2,}\)|_{3,}/g, '[ ]').replace(/\[ \](?=[가-힣])/g, '[ ]').replace(/\s+\[ \]/g, ' [ ]'), m;
       if (!l || /^(오늘의 )?묵상 ?노트$/.test(l)) continue;
-      if (/^(봉헌|헌금|결단|파송) ?찬양/.test(l)) break; // 가사는 옮기지 않아요
+      if (HYMN.test(l)) break; // 가사는 옮기지 않아요
       if (!title && (m = /^(?:제목|말씀 제목) ?: ?(.+)$/.exec(l))) { title = verse(m[1]); continue; }
+      if (num && /^(말씀 ?(이해|나누)하?기|(오늘의 ?)?실천하기)$/.test(l)) l = (num + 1) + '. ' + l; // 번호를 못 읽은 큰 제목
+      // 줄이 바뀌며 끊긴 문제의 끝 (주셨을까 + 요?)
+      if (!buf.length && o.length && /^\d{1,2}\. .{18,}[^.!?]$/.test(o[o.length - 1]) && /^.{1,14}[?.!]$/.test(l)) { o[o.length - 1] = glue(o[o.length - 1], l); continue; }
       if ((m = /^(\d{1,2})[.)] ?(.+)$/.exec(l))) { space(); flush(); num++; o.push(m[1] + '. ' + m[2]); asked = !/\[ \]/.test(m[2]); if (/^\d{1,2}절/.test((L[i + 1] || '').replace(/^[^\d가-힣]+/, ''))) asked = false; continue; }
       if (/\[ \]/.test(l)) asked = false;
-      if (/제목 ?:$/.test(l)) l = l.replace(/ ?:$/, '');
+      if (/제목 ?:$|^나의 .*:$/.test(l)) l = l.replace(/ ?:$/, '');
       if (/^나의 /.test(l)) { flush(); }
       buf.push(l);
     }
     flush();
     // 빈칸이 있는 문제는 빈칸이 답이고, 나머지는 길게 적는 칸을 둬요
     var out = [], has = false, open = false; o.forEach(function (l) { if (/^\d{1,2}\. /.test(l)) { if (open && !has) out.push('[적기]'); open = true; has = false; } if (l === '[적기]') return; if (/\[ \]/.test(l)) has = true; out.push(l); }); if (open && !has) out.push('[적기]');
-    return num || /\[ \]/.test(out.join('')) ? { title: title, body: out.join('\n') } : null;
+    return num || /\[ \]/.test(out.join('')) ? { title: title, body: answers(out.join('\n')) } : null;
   }
   function newsOf(L) {
     var o = [], cur = null, plan = [], ptitle = '';
@@ -208,5 +220,5 @@
       note: noteOf(by('묵상노트').length ? by('묵상노트') : one ? every : []), news: newsOf(by('광고').length ? by('광고') : one ? every : []),
       pages: P.slice().sort(function (a, b) { return rank[a.kind] - rank[b.kind] || a.i - b.i; }).map(function (p) { return { i: p.i, kind: p.kind }; }) };
   }
-  window.CHURCH_PAPER = { sort: sort, load: load, turn: turn, corners: corners, flat: flat, halves: halves, lines: lines, jpeg: jpeg };
+  window.CHURCH_PAPER = { sort: sort, answers: answers, load: load, turn: turn, corners: corners, flat: flat, halves: halves, lines: lines, jpeg: jpeg };
 })();

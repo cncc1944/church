@@ -743,6 +743,7 @@
       submit(function (v) {
         if (!v.pd || !v.pt.trim()) return Promise.reject({ code: 'need', detail: '날짜와 제목' });
         var L = items.map(function (x, i) { return { x: x, i: i, title: (v['it' + i] || '').trim(), body: (v['ib' + i] || '').trim(), pin: !!v['ip' + i], on: !!v['on' + i] }; }).filter(function (x) { return x.on; });
+        L.forEach(function (x) { if (x.x.kind === '묵상 노트') x.body = K.answers(x.body); }); // 문제마다 답 칸이 있게, 봉헌 찬양은 빠지게
         var no = L.filter(function (x) { return !x.title; })[0]; if (no) return Promise.reject({ code: 'need', detail: no.x.kind + ' 제목' });
         var risky = CAREFUL.exec([v.po].concat(L.map(function (x) { return x.title + '\n' + x.body; })).join('\n'));
         if (risky && !window.confirm("'" + risky[0] + "'이(가) 들어 있습니다. 누구나 보는 글이니 그대로 올려도 되는지 확인해 주세요. 그대로 올릴까요?")) return;
