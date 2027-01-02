@@ -43,7 +43,9 @@ function talentLog_(org) { return read_('달란트기록').filter(function (r) {
 
 /** 누구나 보는 현황: 점수, 이번 달에 모은 달란트(m), 방금 준 달란트(feed). 누가 주었는지는 내보내지 않아요. */
 function scoreKeep_(org, rows) {
-  var month = now_().slice(0, 7), log = talentLog_(org).filter(function (r) { return r['취소'] !== '예'; }), sum = {}, name = {};
+  var month = now_().slice(0, 7), fresh = {}, log = talentLog_(org).filter(function (r) { return r['취소'] !== '예'; }), sum = {}, name = {};
+  log.forEach(function (r, i) { if (r['항목'] === MOVES[1]) fresh[r['점수ID']] = i; });
+  log = log.filter(function (r, i) { return !(i <= fresh[r['점수ID']]); }); // '새로 시작' 앞의 기록은 일지에만 남고 현황판에는 안 나와요
   log.forEach(function (r) { if (r['준날'].slice(0, 7) === month && MOVES.indexOf(r['항목']) < 0) sum[r['점수ID']] = (sum[r['점수ID']] || 0) + Number(r['점수']); });
   var got = {};
   log.forEach(function (r) { (got[r['점수ID']] = got[r['점수ID']] || []).push(r); });
@@ -189,4 +191,36 @@ function score_(q, me) {
     log_(me.id, what, '달란트', q.id || org, null);
     return { ok: true, rows: scoreKeep_(org, scoreRows_(org)).rows, ids: ids };
   });
+}
+
+/**
+ * 부탁받은 점수판 정리를 한 번만 해요. 서버가 올라간 뒤 앱이 처음 열릴 때 applyPost_()가 불러요.
+ * zero: 모두 0점(명단과 부여 일지는 그대로), add: [앞사람 점수ID, 그 바로 뒤에 넣을 이름]
+ */
+var TALENT_ONCE = { key: '2027-01-02-start', org: 'O03', zero: true, add: [['T864cce7c9b', '연우']] };
+function applyTalent_() {
+  var S = TALENT_ONCE, props = PropertiesService.getScriptProperties();
+  if (!S || props.getProperty('TALENT_DONE') === S.key) return;
+  try {
+    locked_(function () {
+      if (props.getProperty('TALENT_DONE') === S.key) return;
+      var at = now_(), rows = function () { return read_('달란트').filter(function (r) { return r['점수ID'] && r['기관ID'] === S.org && r['상태'] === '게시'; }); };
+      if (S.zero) {
+        var hot = rows().filter(function (r) { return Number(r['점수']); });
+        appendAll_('달란트기록', hot.map(function (r) { return { '기록ID': 'L' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), '기관ID': S.org, '점수ID': r['점수ID'], '이름': r['이름'], '항목': MOVES[1], '점수': String(-Number(r['점수'])), '준날': at.slice(0, 10), '부여자': '새 학기 준비', '부여자ID': '', '적은시각': at }; }));
+        hot.forEach(function (r) { writeCells_('달란트', r._row, { '점수': '0', '수정시각': at }); });
+      }
+      S.add.forEach(function (x) {
+        var now = rows(), prev = now.filter(function (r) { return r['점수ID'] === x[0]; })[0], sh = sheet_('달란트'), head = head_(sh, '달란트');
+        if (!prev || now.some(function (r) { return r['이름'] === x[1]; })) return;
+        var o = { '점수ID': 'T' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), '기관ID': S.org, '이름': x[1], '점수': '0', '상태': '게시', '수정시각': at };
+        sh.insertRowAfter(prev._row);
+        sh.getRange(prev._row + 1, 1, 1, head.length).setNumberFormat('@').setValues([head.map(function (h) { return cell_(o[h]); })]);
+      });
+      props.setProperty('TALENT_DONE', S.key);
+      log_('정리', '달란트 새로 시작, 명단 추가', '달란트', S.org, null);
+      SpreadsheetApp.flush();
+      CacheService.getScriptCache().remove('SCORE3_' + S.org);
+    });
+  } catch (e) { console.error(e && e.stack || e); } // 못 해도 앱은 그대로 보여요
 }
