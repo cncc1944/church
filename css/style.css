@@ -862,6 +862,12 @@ button.nm,button.pname{border:0;color:inherit;font-family:inherit;line-height:in
 .pstick strong{display:grid;place-items:center;background:#B9C4FF;font-size:1.12rem;font-weight:800}
 .pd{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;align-content:center;padding:.5rem .1rem .5rem .45rem}.pd i{width:100%}
 .pstick b{display:grid;place-items:center end;padding-right:.7rem;font-size:1.5rem;font-weight:900;font-variant-numeric:tabular-nums}
+.pd i.no{border-color:#C9C6DA;background:#F3F2F9;box-shadow:none}
+.pastbtn{margin-bottom:.9rem}
+.ytile.talnow{padding:1rem .7rem .8rem}.talnow h2{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:0 .2rem .6rem}.talnow .tlive{flex-shrink:0;color:#fff}
+.talnow .pstick{overflow:hidden;border:3px solid #0a0a14;border-radius:16px;color:#111022}.talnow .pstick li{display:grid;grid-template-columns:3.6rem minmax(0,1fr) 3rem;background:#fff}.talnow .pstick li+li{border-top:2px solid #2C4FA8}
+.talnow .pstick b{color:#111022;align-content:center}.talnow .pstick .sr{position:absolute}.talnow .pstick strong{min-height:2.5rem}
+@media (min-width:700px){.talnow .pd,.past1 .pd{max-width:20rem}}
 .past1 details{margin:.7rem 0 0}.past1 summary{min-height:48px;padding:.7rem 1.1rem;font-weight:800;cursor:pointer}.past1 details table{margin-top:0}
 @media (prefers-reduced-motion:reduce){.who1[open]{animation:none}}
 @media (max-width:389px){.who1 ul{padding:.2rem .7rem}.who1 li{gap:.5rem}.who1 li img{width:2.2rem;height:2.2rem}.who1 .x{font-size:1.15rem;gap:.25rem}.who1 .x i{width:1rem;height:1rem}.who1 .t strong{font-size:1rem}.wtop h3{font-size:1.5rem}.wtop p{font-size:.9rem}.wsum{margin-inline:.7rem}.wclose{width:calc(100% - 1.4rem);margin-inline:.7rem}}
