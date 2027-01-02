@@ -248,8 +248,7 @@ html.big .order em{grid-column:2;text-align:left}
 .cal u{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2F7DE1}
 .cal u.p{background:#EB8A1C}
 .grid .now{box-shadow:inset 0 0 0 2px var(--dawn)}
-.grid button[aria-pressed="true"]{background:var(--night)}
-.grid button[aria-pressed="true"] b,.grid button[aria-pressed="true"] i{color:#fff}
+.grid button[aria-pressed="true"]{background:rgba(47,125,225,.18)}
 .legend{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .9rem;margin:.6rem .5rem 0;font-size:.85rem;color:var(--soft)}
 .legend span{display:inline-flex;align-items:center;gap:.35rem}
 .legend .sea{margin-left:auto;padding:.08rem .6rem;border-radius:999px;background:var(--f);color:#fff;font-weight:600}
