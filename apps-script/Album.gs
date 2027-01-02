@@ -1,9 +1,8 @@
 /**
  * 달력의 미니 사진첩. 그날 찍은 사진을 목사님과 전체관리자가 올려요.
- * 사진은 링크로 공개하지 않고 해마다 따로 만든 시트에 넣어 두었다가, 볼 수 있는 분에게만 서버가 보내요.
- * 누구나 보는 홈 자료에는 '어느 날 몇 장'만 나가요.
+ * 앱을 여는 누구나 봐요(사용자가 2027-01-02에 정함). 사진은 해마다 따로 만든 시트에 넣어 두고 서버가 꺼내 보내요.
+ * 홈 자료에는 '어느 날 몇 장'만 넣어요.
  */
-var ALBUM_VIEW = 'pw'; // pw: 사진 비밀번호를 아는 분, all: 누구나, staff: 목사님과 전체관리자만
 var ALBUM_DAY = 30; // 하루에 30장까지
 
 function albumRows_() { return read_('사진첩').filter(function (r) { return r['사진ID'] && r['상태'] === '게시'; }); }
@@ -14,33 +13,12 @@ function albumDays_(ss) {
   return o;
 }
 
-/* ---------- 볼 수 있는지 ---------- */
-
-function albumHash_() { return PropertiesService.getScriptProperties().getProperty('ALBUM_PW') || ''; }
-/** 비밀번호를 바꾸면 전에 받은 열쇠는 모두 못 써요 */
-function albumKey_(hash) { return sha_('album|' + hash); }
-function albumOpen_(q) {
-  var hash = albumHash_(), cache = CacheService.getScriptCache(), n = Number(cache.get('ALBUM_F') || 0);
-  if (!hash) fail_('no_album_pw');
-  if (n >= 30) fail_('locked');
-  if (!checkPw_(String(q.pw || ''), hash)) { cache.put('ALBUM_F', String(n + 1), LOCK_SEC); fail_('wrong_album_pw'); }
-  return { ok: true, key: albumKey_(hash) };
-}
-function albumSee_(q) {
-  if (ALBUM_VIEW === 'all') return;
-  if (q.token) { var me = null; try { me = auth_(q.token); } catch (e) { if (!e.say) throw e; } if (me && all_(me)) return; }
-  var hash = albumHash_();
-  if (ALBUM_VIEW === 'pw' && hash && q.key === albumKey_(hash)) return;
-  fail_('album_locked');
-}
-
 /* ---------- 보기 ---------- */
 
 /** when: '2027-01-10' 하루 또는 '2027-01' 한 달. 작은 사진을 함께 보내요 */
 function albumList_(q) {
   var when = str_(q.when, 10);
   if (!/^\d{4}-\d\d(-\d\d)?$/.test(when)) fail_('bad_request');
-  albumSee_(q);
   var rows = albumRows_().filter(function (r) { return ymd_(r['날짜']).indexOf(when) === 0; });
   if (!rows.length) return { ok: true, rows: [] };
   var sh = albumSheet_(when.slice(0, 4)), last = sh.getLastRow(), small = {};
@@ -48,7 +26,6 @@ function albumList_(q) {
   return { ok: true, rows: rows.map(function (r) { return { id: r['사진ID'], date: ymd_(r['날짜']), memo: r['설명'], small: small[r['사진ID']] || '' }; }) };
 }
 function albumPic_(q) {
-  albumSee_(q);
   var r = albumFind_(q.id), sh = albumSheet_(ymd_(r['날짜']).slice(0, 4)), at = picRow_(sh, r['사진ID']);
   if (!at) fail_('not_found');
   return { ok: true, data: sh.getRange(at, 4, 1, PIC_CELLS).getDisplayValues()[0].join('').replace(/\s/g, '') };
@@ -95,15 +72,6 @@ function albumDrop_(q, me) {
     return { ok: true };
   });
 }
-function albumPw_(q, me) {
-  if (!all_(me)) fail_('denied');
-  var hash = writerPw_(q.pw);
-  PropertiesService.getScriptProperties().setProperty('ALBUM_PW', hash);
-  CacheService.getScriptCache().remove('ALBUM_F');
-  log_(me.id, '사진 비밀번호 바꾸기', '사진첩', '', '');
-  return { ok: true, key: albumKey_(hash) };
-}
-
 /** 사진은 해마다 다른 시트에 넣어요. 한 시트가 너무 커지지 않게 */
 function albumSheet_(year) {
   var props = PropertiesService.getScriptProperties(), k = 'ALBUM_DB_' + year, id = props.getProperty(k);

@@ -105,7 +105,6 @@ function home_() {
     }),
     events: events_(ss),
     album: albumDays_(ss),
-    albumView: ALBUM_VIEW,
     bulletin: bulletinRows_(ss).slice(0, 1).map(function (b) { return { id: b.id, date: b.date, title: b.title }; })[0] || null,
     words: words_(ss),
     helps: rows_(ss, '돕는곳').filter(function (r) { return r['이름'] && shown_(r); }).sort(byOrder_).map(function (r) {
