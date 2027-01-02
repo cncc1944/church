@@ -194,32 +194,39 @@ function score_(q, me) {
 }
 
 /**
- * 부탁받은 점수판 정리를 한 번만 해요. 서버가 올라간 뒤 앱이 처음 열릴 때 applyPost_()가 불러요.
- * zero: 모두 0점(명단과 부여 일지는 그대로), add: [앞사람 점수ID, 그 바로 뒤에 넣을 이름]
+ * 부탁받은 달란트 정리를 한 번만 해요. 서버가 올라간 뒤 앱이 처음 열릴 때 applyPost_()가 불러요.
+ * wipe: 그날 적은(적은시각) 그 기관의 부여 일지를 모두 지워요. 준 것, 취소한 것, '새로 시작'까지요.
+ * 지우기 전에 비공개 시트의 '달란트기록보관' 탭에 그대로 옮겨 두고, 점수는 지운 기록만큼 되돌려요. 명단은 그대로예요.
  */
-var TALENT_ONCE = { key: '2027-01-02-start', org: 'O03', zero: true, add: [['T864cce7c9b', '연우']] };
+var TALENT_ONCE = { key: '2027-01-02-wipe', org: 'O03', wipe: '2027-01-02' };
 function applyTalent_() {
   var S = TALENT_ONCE, props = PropertiesService.getScriptProperties();
   if (!S || props.getProperty('TALENT_DONE') === S.key) return;
   try {
     locked_(function () {
       if (props.getProperty('TALENT_DONE') === S.key) return;
-      var at = now_(), rows = function () { return read_('달란트').filter(function (r) { return r['점수ID'] && r['기관ID'] === S.org && r['상태'] === '게시'; }); };
-      if (S.zero) {
-        var hot = rows().filter(function (r) { return Number(r['점수']); });
-        appendAll_('달란트기록', hot.map(function (r) { return { '기록ID': 'L' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), '기관ID': S.org, '점수ID': r['점수ID'], '이름': r['이름'], '항목': MOVES[1], '점수': String(-Number(r['점수'])), '준날': at.slice(0, 10), '부여자': '새 학기 준비', '부여자ID': '', '적은시각': at }; }));
-        hot.forEach(function (r) { writeCells_('달란트', r._row, { '점수': '0', '수정시각': at }); });
-      }
-      S.add.forEach(function (x) {
-        var now = rows(), prev = now.filter(function (r) { return r['점수ID'] === x[0]; })[0], sh = sheet_('달란트'), head = head_(sh, '달란트');
-        if (!prev || now.some(function (r) { return r['이름'] === x[1]; })) return;
-        var o = { '점수ID': 'T' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), '기관ID': S.org, '이름': x[1], '점수': '0', '상태': '게시', '수정시각': at };
-        sh.insertRowAfter(prev._row);
-        sh.getRange(prev._row + 1, 1, 1, head.length).setNumberFormat('@').setValues([head.map(function (h) { return cell_(o[h]); })]);
-      });
-      props.setProperty('TALENT_DONE', S.key);
-      log_('정리', '달란트 새로 시작, 명단 추가', '달란트', S.org, null);
+      var TAB = '달란트기록', KEEP = '달란트기록보관', at = now_(), sum = {};
+      var hits = talentLog_(S.org).filter(function (r) { return r['적은시각'].slice(0, 10) === S.wipe; });
+      var kept = {}; read_(KEEP).forEach(function (r) { kept[r['기록ID']] = true; });
+      appendAll_(KEEP, hits.filter(function (r) { return !kept[r['기록ID']]; }));
       SpreadsheetApp.flush();
+      kept = {}; read_(KEEP).forEach(function (r) { kept[r['기록ID']] = true; });
+      if (!hits.every(function (r) { return kept[r['기록ID']]; })) throw new Error('보관하지 못해 지우지 않음');
+      props.setProperty('TALENT_DONE', S.key); // 중간에 멈춰도 점수를 두 번 되돌리지 않게 먼저 적어요
+      hits.forEach(function (r) { if (r['취소'] !== '예') sum[r['점수ID']] = (sum[r['점수ID']] || 0) + Number(r['점수']); });
+      read_('달란트').forEach(function (r) {
+        if (r['기관ID'] === S.org && sum[r['점수ID']]) writeCells_('달란트', r._row, { '점수': String(Math.max(0, (Number(r['점수']) || 0) - sum[r['점수ID']])), '수정시각': at });
+      });
+      var sh = sheet_(TAB); // 아래에서부터, 이어진 줄은 한꺼번에
+      for (var i = hits.length - 1; i >= 0; i--) {
+        var end = hits[i]._row, top = end;
+        while (i > 0 && hits[i - 1]._row === top - 1) { i--; top--; }
+        sh.deleteRows(top, end - top + 1);
+      }
+      log_('정리', '달란트 일지 지우기 ' + S.wipe + ' ' + hits.length + '건', TAB, S.org, null);
+      SpreadsheetApp.flush();
+      var left = talentLog_(S.org).filter(function (r) { return r['적은시각'].slice(0, 10) === S.wipe; }).length;
+      props.setProperty('TALENT_SAID', S.key + ' 지움 ' + hits.length + ' 남음 ' + left); // ping에서 봐요. 이름은 없어요
       CacheService.getScriptCache().remove('SCORE3_' + S.org);
     });
   } catch (e) { console.error(e && e.stack || e); } // 못 해도 앱은 그대로 보여요

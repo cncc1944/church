@@ -5,7 +5,7 @@
  *   → 구글 시트 '창녕중앙교회 웹앱 DB'가 만들어지고 탭 15개와 기본 내용이 들어가요.
  * 이 파일은 공개 저장소에 있으니 비밀번호, 교인 코드, 교인 이름은 적지 마세요.
  */
-var SERVER_VER = '2027-01-02.5';
+var SERVER_VER = '2027-01-02.6';
 var DB_KEY = 'DB_ID';
 var CACHE_KEY = 'home_v13';
 var CACHE_SEC = 60;
@@ -27,6 +27,7 @@ var TABS = {
   '묵상노트': ['노트ID', '제목', '날짜', '본문', '자료사진', '상태', '작성자ID', '작성시각', '수정시각'],
   '묵상제출': ['제출ID', '기관ID', '기관소식ID', '이름', '내용', '제출시각', '확인', '상태', '열쇠'],
   '달란트기록': ['기록ID', '기관ID', '점수ID', '이름', '항목', '점수', '준날', '부여자', '부여자ID', '적은시각', '취소', '취소한사람', '취소시각'],
+  '달란트기록보관': ['기록ID', '기관ID', '점수ID', '이름', '항목', '점수', '준날', '부여자', '부여자ID', '적은시각', '취소', '취소한사람', '취소시각'],
   '돕는곳': ['곳ID', '구분', '이름', '담당', '소개', '연결주소', '순서', '표시', '수정시각'],
   '나눔': ['기사ID', '제목', '신문사', '날짜', '주소', '종류', '큰제목', '표시', '가져온시각', '사진', '사진보이기', '교회사진'],
   '알림': ['주소', '켠시각', '목회자ID', '목회자열쇠'],
@@ -41,7 +42,7 @@ var TABS = {
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || 'home';
   try {
-    if (action === 'ping') return json_({ ok: true, ver: SERVER_VER, ready: !!dbId_(), seal: unseal_(seal_('기도 확인')) === '기도 확인' });
+    if (action === 'ping') return json_({ ok: true, ver: SERVER_VER, ready: !!dbId_(), tidy: PropertiesService.getScriptProperties().getProperty('TALENT_SAID') || '', seal: unseal_(seal_('기도 확인')) === '기도 확인' });
     if (action === 'urgent') return json_(urgent_());
     if (action === 'home') return json_(home_());
     if (action === 'scores') return json_(scores_(e.parameter.org));
